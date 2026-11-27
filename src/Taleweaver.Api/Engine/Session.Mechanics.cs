@@ -164,7 +164,10 @@ internal sealed partial class Session
             var track = encounter.InitiativeTrack;
             var cards = encounter.Combatants
                 .Where(c => !c.Defeated && (c.Family == family || BaseFamilyOf(c) == family))
-                .SelectMany(c => c.InitiativeCards).Distinct().Where(track.Contains).OrderBy(track.IndexOf).ToList();
+                .SelectMany(c => c.InitiativeCards)
+                // A story ally of that family ("move the ally to the back of the track") has its own card
+                .Concat(encounter.Allies.Where(a => !a.Defeated && a.Family == family).Select(a => a.TrackCard))
+                .Distinct().Where(track.Contains).OrderBy(track.IndexOf).ToList();
             foreach (var each in action.To == Front || (action.To is null && (action.Amount ?? 0) > 0) ? Enumerable.Reverse(cards) : cards)
             {
                 MoveTo(each, action.To, action.Amount ?? 0);

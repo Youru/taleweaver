@@ -38,7 +38,8 @@ public class RepositoryContentTests(RepositoryFactory factory) : IClassFixture<R
         report!.Errors.Should().BeEmpty();
         // As in the book: The MAST: Day 1 is blocked (the party pushes the rock into the pits), the Red Exit of Bombing the
         // Sickles and two vault encounters lie past pits, some families outnumber their cards, bosses are hidden cards,
-        // the mod's tiles clash, a cave is set up apart from the board (diagram 11). Where a boss hides is left unnamed.
+        // the mod's tiles clash, a cave is set up apart from the board (diagram 11), a satchel hangs over a pit. Where a boss
+        // hides is left unnamed.
         report.Warnings.Select(w => (w.Code, w.Code == "Scenarios.HiddenCard" ? "(boss)" : w.Where)).Should().Equal(
             ("Scenarios.JumpNeeded", "the-mast-day-1/map"),
             ("Scenarios.BeyondCards", "bombing-the-sickles"),
@@ -53,7 +54,18 @@ public class RepositoryContentTests(RepositoryFactory factory) : IClassFixture<R
             ("Scenarios.BeyondCards", "bungled-caper"),
             ("Scenarios.ThemesApart", "bungled-caper"),
             ("Scenarios.TilesApart", "bungled-caper"),
-            ("Scenarios.HiddenCard", "(boss)"));
+            ("Scenarios.HiddenCard", "(boss)"),
+            ("Scenarios.BeyondCards", "gevaudan-ambush"),
+            ("Scenarios.ThemesApart", "gevaudan-ambush"),
+            ("Scenarios.BeyondCards", "a-team-split-apart"),
+            ("Scenarios.BeyondCards", "treacherous-rivulet"),
+            ("Scenarios.BeyondCards", "treacherous-rivulet"),
+            ("Scenarios.ThemesApart", "treacherous-rivulet"),
+            ("Scenarios.ColoursApart", "treacherous-rivulet"),
+            ("Scenarios.ColoursApart", "treacherous-rivulet"),
+            ("Scenarios.ThemesApart", "sticking-to-the-road"),
+            ("Scenarios.ColoursApart", "sticking-to-the-road"),
+            ("Scenarios.JumpNeeded", "sticking-to-the-road/map"));
     }
 
     /// <summary>reference/act1/item-cards/symbols.json, through tools/build_items.py: the weapons' band reaches the duel.</summary>

@@ -253,12 +253,70 @@ public class Act1PilotPlaythroughTests
         }
 
         game.Answer(game.State.Prompt.Options[1].Id);
+        while (game.State.Campaign.CurrentNode != "rhamsted-recreation")
+        {
+            game.Continue();
+        }
+
+        // The second Side Quest: the party does not pay, then plays the dice game and all four stay in
+        var gold = game.State.Campaign.Gold;
+        game.Answer("explore");
+        game.Answer("quest:a-curious-game");
+        SkipTexts(game);
+        game.Answer(game.State.Prompt!.Options[1].Id);
+        while (game.State.Prompt?.Kind != PromptKinds.Abraxis)
+        {
+            game.Continue();
+        }
+
+        while (game.State.Abraxis is { } abraxis)
+        {
+            game.Do(GameCommand.AnswerAbraxis(abraxis.Players.Where(p => p.Points > 0).Select(_ => 0).ToList()));
+        }
+
+        game.State.Campaign.Gold.Should().Be(gold + 25, "four survivors: every tier, the second one is gold");
+        while (game.State.Campaign.CurrentNode != "rhamsted-recreation")
+        {
+            game.Continue();
+        }
+
+        // The first Side Quest: a story ally fights beside the party, which takes the other way, then leaves empty-handed
+        game.Answer("explore");
+        game.Answer("quest:padrics-lost-shotgun");
+        while (game.State.Encounter is null)
+        {
+            game.Continue();
+        }
+
+        game.Encounter.Node.Should().Be("gevaudan-ambush");
+        game.Encounter.Allies.Should().ContainSingle("the ally plays with its Command card");
+        game.Encounter.InitiativeTrack[^1].Should().Be(game.Encounter.Allies[0].TrackCard, "the ally starts at the back");
+        game.Do(GameCommand.ActivateToken("totem:green"));
+        SkipTexts(game);
+        game.Do(GameCommand.ReachEndCondition("win-red"));
+        while (game.State.Encounter is null || game.Encounter.Node == "gevaudan-ambush")
+        {
+            game.Continue();
+        }
+
+        game.Encounter.Node.Should().Be("a-team-split-apart");
+        game.Do(GameCommand.ReachEndCondition("win")).Continue();
+        game.Encounter.Node.Should().Be("treacherous-rivulet");
+        game.Do(GameCommand.ReachEndCondition("lose-empty-handed"));
+        while (game.State.Campaign.CurrentNode != "rhamsted-recreation")
+        {
+            game.Continue();
+        }
+
+        game.State.Campaign.Variables["padric-discount"].GetBoolean().Should().BeTrue("leaving empty-handed: half price");
+        game.Answer("explore");
+        game.Answer("venture:0");
         while (game.State.Status == GameStatus.InProgress)
         {
             game.Continue();
         }
 
-        game.State.Ending.Should().Be("@chapter-2-rhamsted-recreation");
+        game.State.Ending.Should().Be("@chapter-2-imprisoned-by-mistake");
         // Sickles Upon Sickles calls 6 more Cave Sickles than their cards allow (p. 59): only those cannot spawn
         game.Codes.Should().NotContain(["manualAction", "unknownNode", "unknownEndCondition"]);
         game.Codes.Count(c => c == "spawnImpossible").Should().Be(1);
