@@ -311,12 +311,63 @@ public class Act1PilotPlaythroughTests
         game.State.Campaign.Variables["padric-discount"].GetBoolean().Should().BeTrue("leaving empty-handed: half price");
         game.Answer("explore");
         game.Answer("venture:0");
+
+        // The Main Quest: one member is taken away (Unselectable), the story ally fights in their place
+        while (game.State.Encounter is null)
+        {
+            game.Continue();
+        }
+
+        game.Encounter.Node.Should().Be("rhamsted-cliffsides");
+        game.State.Campaign.Party.Single(a => a.Name == "Remi").Unselectable.Should().BeTrue();
+        game.Encounter.Allies.Should().ContainSingle("the story ally plays with its Command card");
+        game.Do(GameCommand.ReachEndCondition("win"));
+        while (game.State.Encounter is null || game.Encounter.Node == "rhamsted-cliffsides")
+        {
+            game.Continue();
+        }
+
+        // The member escapes and can be chosen again; the party loses, then the board is kept for the boss
+        game.Encounter.Node.Should().Be("more-monsters-more-problems");
+        game.State.Campaign.Party.Single(a => a.Name == "Remi").Unselectable.Should().BeFalse();
+        game.Do(GameCommand.ReachEndCondition("lose"));
+        while (game.State.Encounter is null || game.Encounter.Node == "more-monsters-more-problems")
+        {
+            game.Continue();
+        }
+
+        game.State.Campaign.Variables["leg-wound"].GetBoolean().Should().BeTrue();
+        game.Encounter.Combatants.Should().HaveCount(11, "the kept board and the two figures of the final fight");
+
+        // The boss falls; the wounded member passes the check, the party hands the prisoner to the ally
+        game.Do(GameCommand.ReachEndCondition("win"));
+        while (game.State.Prompt?.Kind != PromptKinds.SkillCheck)
+        {
+            game.Continue();
+        }
+
+        game.Answer("pass-0");
+        while (game.State.Prompt?.Options.Count != 2)
+        {
+            game.Continue();
+        }
+
+        game.Answer("0");
+        while (game.State.Campaign.StoryRound is null)
+        {
+            game.Continue();
+        }
+
+        game.State.Campaign.StoryRound.Node.Should().Be("dragon-arms");
+        game.State.Campaign.Variables["padric-free-item"].GetBoolean().Should().BeTrue();
+        game.Answer("explore");
+        game.Answer("venture:0");
         while (game.State.Status == GameStatus.InProgress)
         {
             game.Continue();
         }
 
-        game.State.Ending.Should().Be("@chapter-2-imprisoned-by-mistake");
+        game.State.Ending.Should().Be("@chapter-3-traveling-the-distance");
         // Sickles Upon Sickles calls 6 more Cave Sickles than their cards allow (p. 59): only those cannot spawn
         game.Codes.Should().NotContain(["manualAction", "unknownNode", "unknownEndCondition"]);
         game.Codes.Count(c => c == "spawnImpossible").Should().Be(1);

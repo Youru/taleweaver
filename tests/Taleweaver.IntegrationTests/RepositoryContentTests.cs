@@ -40,7 +40,7 @@ public class RepositoryContentTests(RepositoryFactory factory) : IClassFixture<R
         // Sickles and two vault encounters lie past pits, some families outnumber their cards, bosses are hidden cards,
         // the mod's tiles clash, a cave is set up apart from the board (diagram 11), a satchel hangs over a pit. Where a boss
         // hides is left unnamed.
-        report.Warnings.Select(w => (w.Code, w.Code == "Scenarios.HiddenCard" ? "(boss)" : w.Where)).Should().Equal(
+        report.Warnings.Select(w => (w.Code, w.Code == "Scenarios.HiddenCard" || w.Where?.StartsWith("boss-fight-") == true ? "(boss)" : w.Where)).Should().Equal(
             ("Scenarios.JumpNeeded", "the-mast-day-1/map"),
             ("Scenarios.BeyondCards", "bombing-the-sickles"),
             ("Scenarios.ThemesApart", "bombing-the-sickles"),
@@ -65,7 +65,12 @@ public class RepositoryContentTests(RepositoryFactory factory) : IClassFixture<R
             ("Scenarios.ColoursApart", "treacherous-rivulet"),
             ("Scenarios.ThemesApart", "sticking-to-the-road"),
             ("Scenarios.ColoursApart", "sticking-to-the-road"),
-            ("Scenarios.JumpNeeded", "sticking-to-the-road/map"));
+            ("Scenarios.JumpNeeded", "sticking-to-the-road/map"),
+            ("Scenarios.BeyondCards", "rhamsted-cliffsides"),
+            ("Scenarios.ThemesApart", "rhamsted-cliffsides"),
+            ("Scenarios.BeyondCards", "more-monsters-more-problems"),
+            ("Scenarios.ThemesApart", "more-monsters-more-problems"),
+            ("Scenarios.ThemesApart", "(boss)"));
     }
 
     /// <summary>reference/act1/item-cards/symbols.json, through tools/build_items.py: the weapons' band reaches the duel.</summary>
