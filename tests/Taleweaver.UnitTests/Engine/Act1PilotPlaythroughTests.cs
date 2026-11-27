@@ -362,12 +362,66 @@ public class Act1PilotPlaythroughTests
         game.State.Campaign.Variables["padric-free-item"].GetBoolean().Should().BeTrue();
         game.Answer("explore");
         game.Answer("venture:0");
+
+        // Chapter 3: the road to the next town, whatever the checks answer, up to its Story Round
+        while (game.State.Campaign.StoryRound?.Node != "hyde")
+        {
+            if (game.State.Prompt?.Options.Count == 2)
+            {
+                game.Answer(game.State.Prompt.Options[0].Id);
+            }
+            else
+            {
+                game.Continue();
+            }
+        }
+
+        // A Side Quest: an ally joins from the setup and a counter is set; the party wins, then defies the decision
+        game.Answer("explore");
+        game.Answer("quest:a-distress-call");
+        while (game.State.Encounter is null)
+        {
+            game.Continue();
+        }
+
+        game.Encounter.Allies.Should().ContainSingle("the ally of the setup plays with its Command card");
+        game.State.Campaign.Counters.Should().ContainSingle(c => c.Id == "time");
+        game.Do(GameCommand.ReachEndCondition("win"));
+        while (game.State.Prompt?.Options.Count != 2)
+        {
+            game.Continue();
+        }
+
+        game.Answer(game.State.Prompt.Options[1].Id);
+        while (game.State.Encounter is null)
+        {
+            game.Continue();
+        }
+
+        // The boss fight keeps the board and the counter of the encounter before
+        game.Encounter.Node.Should().StartWith("boss-fight-");
+        game.State.Campaign.Counters.Should().ContainSingle(c => c.Id == "time");
+        game.Encounter.Allies.Should().ContainSingle();
+        game.Do(GameCommand.ReachEndCondition("win"));
+        while (game.State.Prompt?.Options.Count != 2)
+        {
+            game.Continue();
+        }
+
+        game.Answer(game.State.Prompt.Options[1].Id);
+        while (game.State.Campaign.CurrentNode != "hyde")
+        {
+            game.Continue();
+        }
+
+        game.Answer("explore");
+        game.Answer("venture:0");
         while (game.State.Status == GameStatus.InProgress)
         {
             game.Continue();
         }
 
-        game.State.Ending.Should().Be("@chapter-3-traveling-the-distance");
+        game.State.Ending.Should().Be("@the-hyde-estate");
         // Sickles Upon Sickles calls 6 more Cave Sickles than their cards allow (p. 59): only those cannot spawn
         game.Codes.Should().NotContain(["manualAction", "unknownNode", "unknownEndCondition"]);
         game.Codes.Count(c => c == "spawnImpossible").Should().Be(1);
