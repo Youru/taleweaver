@@ -337,7 +337,11 @@ public readonly record struct Cell(int X, int Y) : IComparable<Cell>
     public override string ToString() => $"({X}, {Y})";
 }
 
-public sealed record Zone(string Id, string? Kind, Rect Rect);
+/// <summary>An area of the map; a starting zone may be one <see cref="Adventurer"/>'s own square (the setup names who starts where).</summary>
+public sealed record Zone(string Id, string? Kind, Rect Rect)
+{
+    public string? Adventurer { get; init; }
+}
 
 public sealed record Current
 {

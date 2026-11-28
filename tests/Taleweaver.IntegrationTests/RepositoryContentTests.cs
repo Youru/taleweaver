@@ -110,7 +110,6 @@ public class RepositoryContentTests(RepositoryFactory factory) : IClassFixture<R
             ("Scenarios.BeyondCards", "gatekeepers-of-gehenna"),
             ("Scenarios.ThemesApart", "gatekeepers-of-gehenna"),
             ("Scenarios.TilesApart", "gatekeepers-of-gehenna"),
-            ("Scenarios.NoWayThrough", "gatekeepers-of-gehenna/map"),
             ("Scenarios.ColoursApart", "dangers-in-the-dark"),
             ("Scenarios.TilesApart", "dangers-in-the-dark"),
             ("Scenarios.JumpNeeded", "dangers-in-the-dark/map"),

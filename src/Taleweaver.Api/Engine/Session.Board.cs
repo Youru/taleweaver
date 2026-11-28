@@ -15,21 +15,29 @@ internal sealed partial class Session
     /// <summary>
     /// The adventurers stand on the squares of the starting zone, in the party's order: the one the setup
     /// names, else every starting zone of the map in turn (The MAST: Day 1 has two of 2 squares).
-    /// Those left without a square are placed by the GM.
+    /// A starting zone that names an adventurer is theirs; the others take the shared zones, then
+    /// the named squares left free. Those left without a square are placed by the GM.
     /// </summary>
     private void PlaceAdventurers(BoardMap? map, Setup? setup)
     {
         var zones = map?.Zones ?? [];
         var named = zones.FirstOrDefault(z => z.Id == setup?.AdventurersStart);
         var starts = named is not null ? [named] : zones.Where(z => z.Kind == "startingZone").ToList();
-        var squares = starts.SelectMany(z => RowByRow(z.Rect)).ToList();
+        var own = starts.Where(z => z.Adventurer is not null)
+            .GroupBy(z => z.Adventurer!, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => RowByRow(g.First().Rect).First(), StringComparer.OrdinalIgnoreCase);
+        var party = ActiveParty.ToList();
+        var shared = new Queue<Cell>(starts.Where(z => z.Adventurer is null).SelectMany(z => RowByRow(z.Rect))
+            .Concat(own.Where(o => !party.Any(a => string.Equals(a.Name, o.Key, StringComparison.OrdinalIgnoreCase)))
+                .Select(o => o.Value)));
         // A NAVIGATE moves them: their Effects stay.
         var before = Encounter.Adventurers.ToDictionary(a => a.Name);
-        Encounter.Adventurers = ActiveParty
-            .Select((adventurer, i) => new AdventurerFigure
+        Encounter.Adventurers = party
+            .Select(adventurer => new AdventurerFigure
             {
                 Name = adventurer.Name,
-                Position = i < squares.Count ? squares[i] : null,
+                Position = own.TryGetValue(adventurer.Name, out var square) ? square
+                    : shared.TryDequeue(out var next) ? next : null,
                 Effects = before.TryGetValue(adventurer.Name, out var figure) ? figure.Effects : [],
             })
             .ToList();

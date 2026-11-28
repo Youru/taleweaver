@@ -134,15 +134,45 @@ function drawn(layer: { key: string; faded: boolean; terrainOnly?: boolean; map:
     ...layer.map.tiles.map((tile) => ({ x: tile.x, y: tile.y, w: TILE, h: TILE })),
     ...tokens.filter((tk) => !tk.round).map((tk) => tk.r),
   ]
-  const figures = layer.setup.combatants.flatMap((c, i) => {
-    if (!c.at || !c.family) return []
-    const n =
-      (props.pieces?.figures[c.family]?.baseSize ?? props.pieces?.families[c.family]?.baseSize) === '2x2' ? 2 : 1
+  const placed = layer.setup.combatants.flatMap((c, i) => {
+    if (!c.at) return []
+    // A family, else the figure a card or a scene figure names (its picture, or its family's)
+    const figure = typeof c.figure === 'string' ? c.figure : undefined
+    const named = nameOfRef(c.ref)
+    const family = c.family ?? named
+    const piece = [figure, family].map((k) => (k ? props.pieces?.figures[k] : undefined)).find((p) => !!p)
+    const n = (piece?.baseSize ?? (family ? props.pieces?.families[family]?.baseSize : undefined)) === '2x2' ? 2 : 1
     // The round portrait of the books' diagrams, else the standee
-    const art = figureArt(props.pieces, c.family)
-    const label = nameOf(props.pieces?.families[c.family]?.name) || c.family
-    return [{ key: i, x: c.at.x, y: c.at.y, n, href: assetUrl(art.image), portrait: art.portrait, label }]
+    const art = figureArt(props.pieces, figure, family)
+    const label = nameOf(family ? props.pieces?.families[family]?.name : undefined) || family || figure || '?'
+    return [
+      { key: `c${i}`, x: c.at.x, y: c.at.y, n, href: assetUrl(art.image), portrait: art.portrait, label, own: false },
+    ]
   })
+  // The adventurers the setup puts on their own square (a starting zone that names them)
+  const starters = layer.map.zones.flatMap((z) => {
+    const who = typeof z.adventurer === 'string' ? z.adventurer : undefined
+    if (z.kind !== START_ZONE || !who) return []
+    const art = figureArt(props.pieces, who.toLowerCase())
+    return [
+      {
+        key: `z-${z.id}`,
+        x: z.rect.x,
+        y: z.rect.y,
+        n: 1,
+        href: assetUrl(art.image),
+        portrait: art.portrait,
+        label: who,
+        own: true,
+      },
+    ]
+  })
+  // Two cards on one figure (a rider and its mount) show it once
+  const same = (a: { x: number; y: number; href?: string }, b: { x: number; y: number; href?: string }) =>
+    a.x === b.x && a.y === b.y && !!a.href && a.href === b.href
+  const figures = [...placed, ...starters].filter(
+    (f, i, all) => all.findIndex((o) => same(o, f)) === -1 || all.findIndex((o) => same(o, f)) === i,
+  )
   // The currents: an arrow in the middle of their area, pointing the way they flow
   type Current = { rect?: { x: number; y: number; w: number; h: number }; tile?: string; direction?: string }
   const currents = ((layer.map.currents ?? []) as Current[]).flatMap((c, i) => {
@@ -151,9 +181,28 @@ function drawn(layer: { key: string; faded: boolean; terrainOnly?: boolean; map:
     const area = c.rect ?? (tile && { x: tile.x, y: tile.y, w: TILE, h: TILE })
     return angle === undefined || !area ? [] : [{ key: i, x: area.x + area.w / 2, y: area.y + area.h / 2, angle }]
   })
-  return { key: layer.key, faded: layer.faded, ground, tiles, zones: layer.map.zones, tokens, figures, currents }
+  // The starting zones over the terrain they lie on (a start drawn on water), under the round tokens
+  const zones = layer.map.zones.filter((z) => z.kind !== START_ZONE || typeof z.adventurer !== 'string')
+  return {
+    key: layer.key,
+    faded: layer.faded,
+    ground,
+    tiles,
+    zones,
+    terrain: tokens.filter((tk) => !tk.round),
+    tokens: tokens.filter((tk) => tk.round),
+    figures,
+    currents,
+  }
 }
 const FLOW: Record<string, number> = { east: 0, south: 90, west: 180, north: 270 }
+/** The figure a placement's card names: "um1:combatant/brea-command" and "figure:ursy" give brea and ursy. */
+const TIER = /-(mundane|common|uncommon|rare|epic|legendary|command|intelligent)$/
+function nameOfRef(ref: unknown): string | undefined {
+  if (typeof ref !== 'string' || !ref) return undefined
+  const id = ref.startsWith('figure:') ? ref.slice('figure:'.length) : (ref.split('/').pop() ?? '')
+  return id.replace(TIER, '') || undefined
+}
 const drawing = computed(() => layers.value.map(drawn))
 </script>
 
@@ -197,6 +246,68 @@ const drawing = computed(() => layers.value.map(drawn))
             :transform="`rotate(${tile.rotation ?? 0} ${(tile.x + TILE / 2) * S} ${(tile.y + TILE / 2) * S})`"
           />
           <rect :x="tile.x * S" :y="tile.y * S" :width="TILE * S" :height="TILE * S" class="edge" />
+        </g>
+        <g v-for="token in layer.terrain" :key="token.id">
+          <image
+            v-if="token.href"
+            :href="token.href"
+            :x="(token.r.x + token.r.w / 2 - (token.turned ? token.r.h : token.r.w) / 2) * S + 6"
+            :y="(token.r.y + token.r.h / 2 - (token.turned ? token.r.w : token.r.h) / 2) * S + 6"
+            :width="(token.turned ? token.r.h : token.r.w) * S - 12"
+            :height="(token.turned ? token.r.w : token.r.h) * S - 12"
+            preserveAspectRatio="none"
+            :clip-path="token.round ? `url(#${clipId})` : undefined"
+            :transform="
+              token.turned
+                ? `rotate(90 ${(token.r.x + token.r.w / 2) * S} ${(token.r.y + token.r.h / 2) * S})`
+                : undefined
+            "
+          />
+          <!-- No picture: the colour of a round token, a dark square for terrain, and the name -->
+          <circle
+            v-if="!token.href && token.round"
+            class="blank"
+            :cx="(token.r.x + token.r.w / 2) * S"
+            :cy="(token.r.y + token.r.h / 2) * S"
+            :r="token.r.w * S * 0.44"
+            :style="{ fill: token.ring }"
+          />
+          <rect
+            v-if="!token.href && !token.round"
+            class="blank"
+            :x="token.r.x * S + 6"
+            :y="token.r.y * S + 6"
+            :width="token.r.w * S - 12"
+            :height="token.r.h * S - 12"
+            :style="{ fill: token.frame ?? '#555' }"
+          />
+          <!-- A framed terrain is told by its frame (and the setup list); a round token by its name -->
+          <text
+            v-if="!token.href && !token.frame"
+            class="name"
+            :x="(token.r.x + token.r.w / 2) * S"
+            :y="(token.r.y + token.r.h / 2) * S"
+            :style="{ fontSize: `${fit(token.label, token.r.w)}px` }"
+          >
+            {{ token.label }}
+          </text>
+          <rect
+            v-if="token.frame"
+            class="frame"
+            :x="token.r.x * S + 5"
+            :y="token.r.y * S + 5"
+            :width="token.r.w * S - 10"
+            :height="token.r.h * S - 10"
+            :style="{ stroke: token.frame }"
+          />
+          <circle
+            v-if="token.round"
+            class="token-ring"
+            :cx="(token.r.x + token.r.w / 2) * S"
+            :cy="(token.r.y + token.r.h / 2) * S"
+            :r="token.r.w * S * 0.44"
+            :style="{ stroke: token.ring }"
+          />
         </g>
         <g v-for="zone in layer.zones" :key="zone.id" :class="['zone', zone.kind]">
           <rect
@@ -289,7 +400,7 @@ const drawing = computed(() => layers.value.map(drawn))
           <path class="under" d="M -120 0 L 80 0 M 40 -40 L 100 0 L 40 40" />
           <path d="M -120 0 L 80 0 M 40 -40 L 100 0 L 40 40" />
         </g>
-        <g v-for="f in layer.figures" :key="f.key">
+        <g v-for="f in layer.figures" :key="f.key" :class="{ own: f.own }">
           <circle class="base" :cx="(f.x + f.n / 2) * S" :cy="(f.y + f.n / 2) * S" :r="f.n * S * 0.44" />
           <image
             v-if="f.href"
@@ -422,6 +533,10 @@ const drawing = computed(() => layers.value.map(drawn))
   fill: none;
   stroke: #b91c1c;
   stroke-width: 8;
+}
+/* An adventurer's own starting square: ringed in the starting zone's cyan */
+.own .ring {
+  stroke: #3fb6d8;
 }
 /* White on a dark edge: seen on the water as on paper */
 .current path {

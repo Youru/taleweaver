@@ -364,6 +364,41 @@ public class GameEngineTests
     }
 
     [Fact]
+    public void EnterEncounter_StartingZonesNamingAdventurers_PutsEachOnTheirsAndTheOthersOnTheFreeOnes()
+    {
+        var scenario = new Scenario
+        {
+            Id = "hb:scenario/own-starts",
+            Title = En("Own starts"),
+            Start = "fight",
+            Nodes =
+            [
+                new Node
+                {
+                    Id = "fight",
+                    Type = Node.EncounterType,
+                    LootLevel = "common",
+                    Map = new BoardMap
+                    {
+                        Tiles = [new MapTile("hb:tile/meadow", 0, 0, 0, null)],
+                        Zones =
+                        [
+                            new Zone("start-rook", "startingZone", new Rect(5, 5)) { Adventurer = "Rook" },
+                            new Zone("start-somebody", "startingZone", new Rect(2, 3)) { Adventurer = "Somebody" },
+                            new Zone("start-nightingale", "startingZone", new Rect(0, 1)) { Adventurer = "nightingale" },
+                        ],
+                    },
+                },
+            ],
+        };
+
+        var game = new EngineDriver(scenario, Catalog, "Nightingale", "Rook", "Remi");
+
+        game.Encounter.Adventurers.Select(a => (a.Name, a.Position))
+            .Should().Equal(("Nightingale", new Cell(0, 1)), ("Rook", new Cell(5, 5)), ("Remi", new Cell(2, 3)));
+    }
+
+    [Fact]
     public void EnterEncounter_StartingZone_PlacesTheAdventurersRowByRow()
     {
         var game = Game().Continue();
