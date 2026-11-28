@@ -129,6 +129,7 @@ public class RepositoryContentTests(RepositoryFactory factory) : IClassFixture<R
             ("Scenarios.HiddenCard", "(boss)"),
             ("Scenarios.HiddenCard", "(boss)"),
             ("Scenarios.HiddenCard", "(boss)"),
+            ("Scenarios.HiddenCard", "(boss)"),
             ("Scenarios.HiddenCard", "(boss)"));
     }
 
