@@ -534,7 +534,7 @@ public class Act1PilotPlaythroughTests
             game.Continue();
         }
 
-        game.State.Ending.Should().Be("@trapped-in-the-dark");
+        game.State.Ending.Should().Be("@gatekeepers-of-gehenna");
         // Sickles Upon Sickles calls 6 more Cave Sickles than their cards allow (p. 59): only those cannot spawn
         game.Codes.Should().NotContain(["manualAction", "unknownNode", "unknownEndCondition"]);
         game.Codes.Count(c => c == "spawnImpossible").Should().Be(1);
