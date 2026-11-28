@@ -112,7 +112,7 @@ export function encounterSheet(
   const ends = (node.endConditions ?? []).map((e) => {
     // The reward's own actions (XP, Restore…) are in its text; only its checks are printed
     const checks = printBlocks(e.mechanics as DraftAction[] | undefined, language, () => undefined, (id) => caption(id)!)
-      .filter((b) => b.kind === 'check')
+      .filter((b) => b.kind !== 'text')
     return {
       kind: e.kind === 'lose' ? ('lose' as const) : ('win' as const),
       ...(e.kind !== 'lose' && wins++ > 0 ? { alternate: true } : {}),

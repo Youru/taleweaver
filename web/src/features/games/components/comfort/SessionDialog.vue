@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DiceText from '@/shared/components/DiceText.vue'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
@@ -214,7 +215,7 @@ const shared = computed(
           <ul>
             <li v-for="kept in notes" :key="kept.id">
               <small>{{ new Date(kept.at).toLocaleDateString(language) }}</small>
-              <span class="text">{{ kept.text }}</span>
+              <span class="text"><DiceText :text="kept.text" /></span>
               <Button
                 icon="pi pi-times"
                 text
@@ -266,7 +267,7 @@ const shared = computed(
             <summary>{{ titleOf(node) }}</summary>
             <p v-if="node.lootLevel">{{ t('comfort.next.loot', { level: node.lootLevel }) }}</p>
             <p v-for="rule in node.specialRules ?? []" :key="rule.id">
-              <strong>{{ pick(rule.name, language) }}</strong> {{ pick(rule.text, language) }}
+              <strong>{{ pick(rule.name, language) }}</strong> <DiceText :text="pick(rule.text, language)" />
             </p>
             <MaterialList :material="materialOf(node)" :storage-key="`material:${gameId}:${node.id}`" />
           </details>
@@ -276,7 +277,7 @@ const shared = computed(
           <ul>
             <li v-for="kept in rulings" :key="kept.id">
               <small v-if="kept.page">{{ t('comfort.session.cited', { page: kept.page }) }}</small>
-              <span class="text">{{ kept.text }}</span>
+              <span class="text"><DiceText :text="kept.text" /></span>
               <Button
                 icon="pi pi-times"
                 text

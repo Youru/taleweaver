@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DiceText from '@/shared/components/DiceText.vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
@@ -119,7 +120,7 @@ function labelOf(kind: 'end' | 'achievement', id: string) {
     <details v-if="reminders.length" class="reminders">
       <summary>{{ t('comfort.reminders', { names: reminders.map((r) => pick(r.name, language)).join(', ') }) }}</summary>
       <p v-for="rule in reminders" :key="rule.id">
-        <strong>{{ pick(rule.name, language) }}</strong> {{ pick(rule.text, language) }}
+        <strong>{{ pick(rule.name, language) }}</strong> <DiceText :text="pick(rule.text, language)" />
       </p>
     </details>
   </div>

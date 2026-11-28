@@ -1,14 +1,15 @@
 <script setup lang="ts">
+import DiceText from '@/shared/components/DiceText.vue'
 import { computed, inject, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { assetUrl } from '@/shared/api/assets'
 import { pageBackground } from '../lib/pageArt'
 import type { PrintBlock } from '../lib/printChecks'
+import { assetUrl } from '@/shared/api/assets'
 import { OUTSIDE_RANGE } from '../lib/pageRange'
 
 /**
  * One scene (a story, an interlude) on US Letter sheets, laid out as the books print their stories
- * (The Cave Sickle Queen, "A Glimpse of Sentience"): red header, the text in two justified columns,
+ * (The Cave Sickle Queen, "A Glimpse of Sentience"): teal header (orange for a Side Quest), the text in two justified columns,
  * each paragraph indented, running onto as many sheets as it needs ("Continued ▶", then the title
  * followed by "(continued)"); where it leads closes the last column in a box.
  * As for the encounters, the text is laid out once as columns running to the right; each sheet shows
@@ -24,12 +25,16 @@ const props = defineProps<{
   leads: { label?: string; to: string }[]
   /** Page number of its first sheet (booklet): each sheet prints its own, at the outer corner. */
   firstPage?: number
+  /** A Side Quest's story: orange header instead of the main quest's teal. */
+  side?: boolean
 }>()
 
 const { t } = useI18n()
 const outside = inject(OUTSIDE_RANGE, () => false)
-const art = (path: string) => assetUrl(`assets/templates/encounter/${path}`)
-const header = computed(() => ({ backgroundImage: `url('${art('top/red-header.png')}')` }))
+// The book's bands (taken from its pages, title removed): teal for the main quest, orange for a Side Quest
+const header = computed(() => ({
+  backgroundImage: `url('${assetUrl(`assets/templates/encounter/top/${props.side ? 'orange' : 'teal'}-band.jpg`)}')`,
+}))
 const paragraphs = computed(() => props.narrative.split('\n').filter((p) => p.trim()))
 
 // Two columns of 3.55 in, 0.2 in apart: a sheet shows 7.3 in, and the next one starts 7.5 in further
@@ -69,26 +74,38 @@ const folio = (index: number) => (props.firstPage ? props.firstPage + index : un
       </header>
       <div ref="viewport" class="viewport" :aria-hidden="k > 1 ? 'true' : undefined">
         <div class="flow" :style="{ transform: `translateX(${-(k - 1) * STRIDE}px)` }">
-          <p v-for="(paragraph, i) in paragraphs" :key="i" class="narrative">{{ paragraph }}</p>
+          <p v-for="(paragraph, i) in paragraphs" :key="i" class="narrative"><DiceText :text="paragraph" /></p>
           <template v-for="(block, i) in blocks" :key="`m-${i}`">
-            <div v-if="block.kind === 'check'" class="check">
+            <div v-if="block.kind === 'cases'" class="check">
               <p class="check-question">
                 <strong v-if="block.title" class="flagged">{{ block.title }}</strong>
-                {{ block.body }}
+                <DiceText :text="block.body" />
+              </p>
+              <div v-for="(item, n) in block.cases" :key="`case-${n}`" class="answer">
+                <p class="answer-head">{{ item.label ?? t('workshop.print.otherwise') }} :</p>
+                <p v-for="(line, j) in item.outcome.lines" :key="j" class="answer-line"><DiceText :text="line" /></p>
+                <p v-if="item.outcome.to" class="answer-line">{{ item.outcome.to }}</p>
+                <p v-else-if="item.outcome.below" class="answer-line">{{ t('workshop.print.checkBelow') }}</p>
+              </div>
+            </div>
+            <div v-else-if="block.kind === 'check'" class="check">
+              <p class="check-question">
+                <strong v-if="block.title" class="flagged">{{ block.title }}</strong>
+                <DiceText :text="block.body" />
               </p>
               <div v-for="answer in (['yes', 'no'] as const)" :key="answer" class="answer">
                 <p class="answer-head">
                   <span class="box" :class="answer" aria-hidden="true">{{ answer === 'yes' ? '✓' : '✕' }}</span>
                   {{ t(`workshop.print.${answer}`) }}
                 </p>
-                <p v-for="(line, j) in block[answer].lines" :key="j" class="answer-line">{{ line }}</p>
+                <p v-for="(line, j) in block[answer].lines" :key="j" class="answer-line"><DiceText :text="line" /></p>
                 <p v-if="block[answer].to" class="answer-line">{{ block[answer].to }}</p>
                 <p v-else-if="block[answer].below" class="answer-line">{{ t('workshop.print.checkBelow') }}</p>
               </div>
             </div>
             <p v-else class="notice">
               <strong v-if="block.title" class="flagged">{{ block.title }}</strong>
-              {{ block.body }}
+              <DiceText :text="block.body" />
             </p>
           </template>
           <p v-if="question" class="question">{{ question }}</p>
@@ -150,7 +167,7 @@ const folio = (index: number) => (props.firstPage ? props.firstPage + index : un
 .head {
   flex: none;
   height: 1.04in;
-  background: var(--rust) center / cover;
+  background: #1c7580 center / cover;
   display: flex;
   align-items: flex-end;
   padding: 0 0.55in 0.2in 0.6in;

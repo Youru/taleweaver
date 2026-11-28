@@ -17,6 +17,45 @@ export interface PrintOutcome {
 export type PrintBlock =
   | { kind: 'text'; title?: string; body: string }
   | { kind: 'check'; title?: string; body: string; yes: PrintOutcome; no: PrintOutcome }
+  | { kind: 'cases'; title?: string; body: string; cases: PrintCase[] }
+
+/** One value of a remembered answer and what it leads to ("Nightingale: Continue to …"). */
+export interface PrintCase {
+  /** Undefined: any other value. */
+  label?: string
+  outcome: PrintOutcome
+}
+
+/** The variable and value a branch tests when it is a single "is it X?" test. */
+function equalsTest(action: DraftAction | undefined): { var: string; value: unknown } | undefined {
+  if (action?.do !== 'branch') return undefined
+  const tests = action.if as { var?: string; op?: string; value?: unknown }[] | undefined
+  const only = tests?.length === 1 ? tests[0] : undefined
+  return only?.var && only.op === '==' && typeof only.value === 'string' ? { var: only.var, value: only.value } : undefined
+}
+
+/**
+ * The tests of one remembered answer chained by their NO ("Is it A? NO: is it B?…"), each with its
+ * YES actions, then what is left when none matches; undefined for fewer than three values.
+ */
+function caseChain(branch: DraftAction): { values: [string, DraftAction[]][]; rest: DraftAction[] } | undefined {
+  const first = equalsTest(branch)
+  if (!first) return undefined
+  const values: [string, DraftAction[]][] = []
+  let at: DraftAction | undefined = branch
+  let rest: DraftAction[] = []
+  while (at) {
+    values.push([String((at.if as { value: unknown }[])[0]!.value), (at.then as DraftAction[] | undefined) ?? []])
+    const otherwise: DraftAction[] = (at.else as DraftAction[] | undefined) ?? []
+    const next = otherwise.length === 1 ? equalsTest(otherwise[0]) : undefined
+    if (next?.var === first.var) at = otherwise[0]
+    else {
+      rest = otherwise
+      at = undefined
+    }
+  }
+  return values.length >= 3 ? { values, rest } : undefined
+}
 
 /** Actions the text before them already says ("Mark the Story Flag…"): nothing more to print. */
 const SILENT = new Set(['setFlag', 'setVar', 'addVar', 'setInjured', 'setUnselectable', 'askChoice', 'goToNode'])
@@ -65,10 +104,17 @@ export function printBlocks(
   /** The check, then the checks its answers continue to (printed below it). */
   function check(branch: DraftAction, question: { title?: string; body: string }): PrintBlock[] {
     const after: PrintBlock[] = []
-    const outcome = (answer: DraftAction[] | undefined): PrintOutcome => {
+    const chain = caseChain(branch)
+    if (chain) {
+      // A remembered answer read as a list, as the books print it ("Nightingale: Continue to …")
+      const cases: PrintCase[] = chain.values.map(([label, then]) => ({ label, outcome: outcome(then) }))
+      if (chain.rest.length) cases.push({ outcome: outcome(chain.rest) })
+      return [{ kind: 'cases', ...question, cases }, ...after]
+    }
+    function outcome(answer: DraftAction[] | undefined): PrintOutcome {
       const nested = printBlocks(answer, language, describe, target)
       const goto = (answer ?? []).find((x) => x.do === 'goToNode')?.node
-      const checks = nested.filter((b) => b.kind === 'check')
+      const checks = nested.filter((b) => b.kind !== 'text')
       after.push(...checks)
       return {
         lines: nested.filter((b) => b.kind === 'text').map((b) => (b.title ? `${b.title} ${b.body}` : b.body)),

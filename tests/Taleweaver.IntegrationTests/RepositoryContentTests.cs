@@ -138,7 +138,16 @@ public class RepositoryContentTests(RepositoryFactory factory) : IClassFixture<R
             ("Scenarios.BeyondCards", "night-fighting"),
             ("Scenarios.ThemesApart", "night-fighting"),
             ("Scenarios.ColoursApart", "night-fighting"),
-            ("Scenarios.BeyondCards", "fresh-meat"));
+            ("Scenarios.BeyondCards", "fresh-meat"),
+            ("Scenarios.HiddenCard", "(boss)"),
+            ("Scenarios.ColoursApart", "(boss)"),
+            ("Scenarios.ColoursApart", "(boss)"),
+            ("Scenarios.ColoursApart", "(boss)"),
+            ("Scenarios.BeyondCards", "escorting-a-coffin"),
+            ("Scenarios.BeyondCards", "trapped-souls"),
+            ("Scenarios.BeyondCards", "trapped-souls"),
+            ("Scenarios.ColoursApart", "trapped-souls"),
+            ("Scenarios.ColoursApart", "trapped-souls"));
     }
 
     /// <summary>reference/act1/item-cards/symbols.json, through tools/build_items.py: the weapons' band reaches the duel.</summary>

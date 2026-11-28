@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { storeOf } from '../lib/storyRound'
+import { sideQuestSteps } from '../lib/sideQuests'
 import { computed, provide, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { printBlocks, type PrintBlock } from '../lib/printChecks'
@@ -139,6 +140,7 @@ const diagrams = computed(() =>
     },
   ),
 )
+const sideSteps = computed(() => sideQuestSteps(scenario.value?.nodes ?? []))
 const encounters = computed(() => (scenario.value?.nodes ?? []).filter((n) => n.type === 'encounter'))
 const options = computed(() => [
   { value: '@booklet', label: t('workshop.print.booklet') },
@@ -399,6 +401,7 @@ const backTo = computed(() =>
             :question="choiceOf(node) ? pick(choiceOf(node)!.question, language) : undefined"
             :leads="leads(node)"
             :first-page="pageOfNode(node.id)"
+            :side="sideSteps.has(node.id)"
             @sheets="onSheets"
           />
         </template>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DiceText from '@/shared/components/DiceText.vue'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
@@ -221,7 +222,7 @@ function pickEffect(event: SelectChangeEvent) {
     </header>
 
     <p v-if="tokenHelp" class="rule-help">
-      <strong>{{ pick(tokenHelp.name, language) }}</strong> : {{ pick(tokenHelp.text, language) }}
+      <strong>{{ pick(tokenHelp.name, language) }}</strong> : <DiceText :text="pick(tokenHelp.text, language)" />
     </p>
     <template v-if="vitalsTarget">
       <div class="vitals">

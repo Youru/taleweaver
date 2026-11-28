@@ -56,3 +56,26 @@ describe('flag checks', () => {
     ])
   })
 })
+
+describe('a remembered answer tested value by value', () => {
+  const is = (value: string, then: DraftAction[], otherwise: DraftAction[]): DraftAction => ({
+    do: 'branch',
+    if: [{ var: 'who', op: '==', value }],
+    then,
+    else: otherwise,
+  })
+  it('prints as a list of values, not as nested YES and NO', () => {
+    const actions = [show('Depending on who was taken, continue.'), is('A', [go('a')], [is('B', [go('b')], [is('C', [go('c')], [])])])]
+    expect(printBlocks(actions, 'en', () => undefined, (id) => `Continue to ${id}`)).toEqual([
+      {
+        kind: 'cases',
+        body: 'Depending on who was taken, continue.',
+        cases: [
+          { label: 'A', outcome: { lines: [], to: 'Continue to a' } },
+          { label: 'B', outcome: { lines: [], to: 'Continue to b' } },
+          { label: 'C', outcome: { lines: [], to: 'Continue to c' } },
+        ],
+      },
+    ])
+  })
+})

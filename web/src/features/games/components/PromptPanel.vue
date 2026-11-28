@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DiceText from '@/shared/components/DiceText.vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
@@ -70,7 +71,7 @@ function severity(option: Prompt['options'][number]) {
 <template>
   <section class="prompt" role="region" :aria-label="t(`prompt.${prompt.kind}`)">
     <p v-if="heading" class="heading">{{ heading }}</p>
-    <p v-if="question" class="question">{{ question }}</p>
+    <p v-if="question" class="question"><DiceText :text="question" /></p>
     <p v-if="prompt.decider" class="decider">{{ t('prompt.decides', { name: prompt.decider }) }}</p>
     <SpecialAnswer :prompt="prompt" :pending="pending" @answer="emit('answer', $event)" />
     <p v-if="suggestion" class="suggestion">

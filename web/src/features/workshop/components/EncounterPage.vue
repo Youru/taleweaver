@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DiceText from '@/shared/components/DiceText.vue'
 import { computed, inject, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { BoardPieces } from '@/features/table'
@@ -37,7 +38,8 @@ const { t } = useI18n()
 const outside = inject(OUTSIDE_RANGE, () => false)
 const endingLabel = useEndingLabel()
 const art = (path: string) => assetUrl(`assets/templates/encounter/${path}`)
-const header = computed(() => ({ backgroundImage: `url('${art('top/red-header.png')}')` }))
+// The book's red band (taken from its pages, title removed)
+const header = { backgroundImage: `url('${art('top/red-band.jpg')}')` }
 const veil = computed(() => ({
   backgroundImage: `linear-gradient(rgb(245 205 190 / 0.4), rgb(245 205 190 / 0.4)), url("${art('content/totem/hide-text.png')}")`,
 }))
@@ -186,7 +188,7 @@ const folio = (index: number) => (props.firstPage ? props.firstPage + index : un
               <h3>{{ endTitle(end) }}</h3>
               <p v-if="end.later" class="activation">{{ t('workshop.print.later') }}</p>
               <p :class="{ veiled: veiled && end.later }" :style="veiled && end.later ? veil : undefined">
-                {{ end.text }}
+                <DiceText :text="end.text" />
               </p>
               <div v-if="end.reward || end.next" class="reward">
                 <div class="reward-body">
@@ -198,15 +200,23 @@ const folio = (index: number) => (props.firstPage ? props.firstPage + index : un
               <div v-for="(check, c) in end.checks ?? []" :key="`c-${c}`" class="check">
                 <p class="check-question">
                   <strong v-if="check.title" class="flagged">{{ check.title }}</strong>
-                  {{ check.body }}
+                  <DiceText :text="check.body" />
                 </p>
+                <template v-if="check.kind === 'cases'">
+                  <div v-for="(item, n) in check.cases" :key="`case-${n}`" class="answer">
+                <p class="answer-head">{{ item.label ?? t('workshop.print.otherwise') }} :</p>
+                <p v-for="(line, j) in item.outcome.lines" :key="j" class="answer-line"><DiceText :text="line" /></p>
+                <p v-if="item.outcome.to" class="answer-line">{{ nextLabel(item.outcome.to) }}</p>
+                <p v-else-if="item.outcome.below" class="answer-line">{{ t('workshop.print.checkBelow') }}</p>
+              </div>
+                </template>
                 <template v-if="check.kind === 'check'">
                   <div v-for="answer in (['yes', 'no'] as const)" :key="answer" class="answer">
                     <p class="answer-head">
                       <span class="box" aria-hidden="true">{{ answer === 'yes' ? '✓' : '✕' }}</span>
                       {{ t(`workshop.print.${answer}`) }}
                     </p>
-                    <p v-for="(line, j) in check[answer].lines" :key="j" class="answer-line">{{ line }}</p>
+                    <p v-for="(line, j) in check[answer].lines" :key="j" class="answer-line"><DiceText :text="line" /></p>
                     <p v-if="check[answer].to" class="answer-line">{{ nextLabel(check[answer].to) }}</p>
                     <p v-else-if="check[answer].below" class="answer-line">{{ t('workshop.print.checkBelow') }}</p>
                   </div>
@@ -218,7 +228,7 @@ const folio = (index: number) => (props.firstPage ? props.firstPage + index : un
             <h2>{{ t('workshop.print.specialRules') }}</h2>
             <div v-for="(rule, i) in sheet.rules" :key="i" class="rule">
               <h3>{{ rule.name }}</h3>
-              <p>{{ rule.text }}</p>
+              <p><DiceText :text="rule.text" /></p>
             </div>
           </section>
           <section v-if="sheet.achievements?.length">
@@ -233,7 +243,7 @@ const folio = (index: number) => (props.firstPage ? props.firstPage + index : un
             <h2>{{ t('workshop.print.hiddenRules') }}</h2>
             <div v-for="(rule, i) in sheet.hiddenRules" :key="i" class="rule">
               <h3>{{ rule.name }}</h3>
-              <p :class="{ veiled }" :style="veiled ? veil : undefined">{{ rule.text }}</p>
+              <p :class="{ veiled }" :style="veiled ? veil : undefined"><DiceText :text="rule.text" /></p>
             </div>
           </section>
           <section v-for="section in sheet.hidden" :key="section.group">
@@ -256,7 +266,7 @@ const folio = (index: number) => (props.firstPage ? props.firstPage + index : un
                 :class="['branch', { long: (block.label?.length ?? 0) > 3 }]"
               >
                 <strong v-if="block.label" class="branch-label">{{ block.label }}</strong>
-                <p :class="['secret', { veiled }]" :style="veiled ? veil : undefined">{{ block.text }}</p>
+                <p :class="['secret', { veiled }]" :style="veiled ? veil : undefined"><DiceText :text="block.text" /></p>
               </div>
             </div>
           </section>

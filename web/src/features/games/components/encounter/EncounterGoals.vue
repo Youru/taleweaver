@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DiceText from '@/shared/components/DiceText.vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
@@ -53,7 +54,7 @@ const tokens = computed(() => {
           :value="end.kind === 'win' ? t('play.win') : t('play.lose')"
           :severity="end.kind === 'win' ? 'success' : 'danger'"
         />
-        <span>{{ pick(end.text, language) }}</span>
+        <span><DiceText :text="pick(end.text, language)" /></span>
         <Button
           :label="t('play.reached')"
           size="small"
@@ -103,7 +104,7 @@ const tokens = computed(() => {
       <dl>
         <template v-for="rule in node.specialRules" :key="rule.id">
           <dt>{{ pick(rule.name, language) }}</dt>
-          <dd>{{ pick(rule.text, language) }}</dd>
+          <dd><DiceText :text="pick(rule.text, language)" /></dd>
         </template>
       </dl>
     </template>

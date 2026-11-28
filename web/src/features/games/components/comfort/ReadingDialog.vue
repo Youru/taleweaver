@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DiceText from '@/shared/components/DiceText.vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
@@ -41,10 +42,10 @@ const hueOf = (name: string) => [...name].reduce((sum, letter) => sum * 31 + let
         <template v-for="(part, j) in parts" :key="j">
           <span v-if="part.who" class="speech" :style="{ '--voice': `hsl(${hueOf(part.who)} 60% 45%)` }">
             <small>{{ part.who }}</small>
-            {{ part.text }}
+            <DiceText :text="part.text" />
           </span>
-          <strong v-else-if="part.speech">{{ part.text }}</strong>
-          <template v-else>{{ part.text }}</template>
+          <strong v-else-if="part.speech"><DiceText :text="part.text" /></strong>
+          <template v-else><DiceText :text="part.text" /></template>
         </template>
       </p>
     </div>

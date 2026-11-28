@@ -1105,6 +1105,7 @@ export const messages = {
         yes: 'OUI',
         no: 'NON',
         checkBelow: 'Continuez vers le contrôle ci-dessous.',
+        otherwise: 'Sinon',
         made: 'Scénario maison · Taleweaver',
         kind: { bounty: 'Prime', exploration: 'Exploration', adventure: 'Aventure' },
         group: {
@@ -3261,6 +3262,7 @@ export const messages = {
         yes: 'YES',
         no: 'NO',
         checkBelow: 'Continue to the check below.',
+        otherwise: 'Otherwise',
         made: 'Homebrew scenario · Taleweaver',
         kind: { bounty: 'Bounty', exploration: 'Exploration', adventure: 'Adventure' },
         group: {

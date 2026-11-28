@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DiceText from '@/shared/components/DiceText.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
@@ -116,7 +117,7 @@ onBeforeUnmount(() => observer?.disconnect())
             <small v-if="block.line.story.detail" class="detail">{{ block.line.story.detail }}</small>
           </header>
           <div v-if="block.line.text" class="page" :class="{ long: block.line.text.length > 280 }">
-            <p v-for="(paragraph, i) in paragraphs(block.line.text)" :key="i">{{ paragraph }}</p>
+            <p v-for="(paragraph, i) in paragraphs(block.line.text)" :key="i"><DiceText :text="paragraph" /></p>
           </div>
         </li>
         <!-- What the party won, together -->
@@ -126,14 +127,14 @@ onBeforeUnmount(() => observer?.disconnect())
               <i class="pi pi-check-circle" aria-hidden="true" />
               <div>
                 <strong>{{ gain.title }}</strong>
-                <p v-if="gain.text">{{ gain.text }}</p>
+                <p v-if="gain.text"><DiceText :text="gain.text" /></p>
               </div>
             </li>
           </ul>
         </li>
         <li v-else-if="block.kind === 'line'" :class="[block.line.tone, { mine: block.line.mine }]">
           <strong v-if="block.line.title">{{ block.line.title }}</strong>
-          <p v-if="block.line.text">{{ block.line.text }}</p>
+          <p v-if="block.line.text"><DiceText :text="block.line.text" /></p>
           <Button
             v-if="revertible"
             class="back"
