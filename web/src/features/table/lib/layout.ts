@@ -96,6 +96,8 @@ export interface FigureShape {
   size: number
   acting: boolean
   aggro: boolean
+  /** On the adventurers' side (an adventurer, an ally, a figure of the players' camp): ringed in green as in the books. */
+  friendly?: boolean
 }
 
 export interface UnplacedFigure {
@@ -207,6 +209,7 @@ export function boardLayout(
         size: piece?.baseSize === '2x2' ? 2 : 1,
         acting: c.instance === acting,
         aggro: c.aggro,
+        friendly: c.side === 'players',
       },
     ]
   })

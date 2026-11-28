@@ -123,7 +123,8 @@ function drawn(layer: { key: string; faded: boolean; terrainOnly?: boolean; map:
         round,
         href: lightImage(assetUrl(tokenImage(token, piece))),
         frame: round ? undefined : terrainFrame(token.type),
-        ring: (token.color && TOKEN_COLORS[token.color]) || '#f5f5f5',
+        // A combatant token (a Poppet, a Root) is an opponent: ringed in red as the figures
+        ring: (token.color && TOKEN_COLORS[token.color]) || (piece?.category === 'combatant' ? '#b91c1c' : '#f5f5f5'),
         label: nameOf(piece?.name).replace(/\s+\d+\s*[xX]\s*\d+$/, ''),
       }
     })
@@ -146,7 +147,16 @@ function drawn(layer: { key: string; faded: boolean; terrainOnly?: boolean; map:
     const art = figureArt(props.pieces, figure, family)
     const label = nameOf(family ? props.pieces?.families[family]?.name : undefined) || family || figure || '?'
     return [
-      { key: `c${i}`, x: c.at.x, y: c.at.y, n, href: assetUrl(art.image), portrait: art.portrait, label, own: false },
+      {
+        key: `c${i}`,
+        x: c.at.x,
+        y: c.at.y,
+        n,
+        href: assetUrl(art.image),
+        portrait: art.portrait,
+        label,
+        own: friendlyOf(c),
+      },
     ]
   })
   // The adventurers the setup puts on their own square (a starting zone that names them)
@@ -196,6 +206,17 @@ function drawn(layer: { key: string; faded: boolean; terrainOnly?: boolean; map:
   }
 }
 const FLOW: Record<string, number> = { east: 0, south: 90, west: 180, north: 270 }
+/** On the adventurers' side: a Command card (an ally), or a figure of the players' camp. */
+function friendlyOf(c: { ref?: unknown; side?: unknown }): boolean {
+  if (c.side === 'players') return true
+  if (typeof c.ref !== 'string') return false
+  if (c.ref.startsWith('figure:')) {
+    const id = c.ref.slice('figure:'.length)
+    const figures = (props.node as { figures?: { id: string; side?: string }[] }).figures ?? []
+    return figures.find((f) => f.id === id)?.side === 'players'
+  }
+  return c.ref.endsWith('-command')
+}
 /** The figure a placement's card names: "um1:combatant/brea-command" and "figure:ursy" give brea and ursy. */
 const TIER = /-(mundane|common|uncommon|rare|epic|legendary|command|intelligent)$/
 function nameOfRef(ref: unknown): string | undefined {
@@ -534,9 +555,9 @@ const drawing = computed(() => layers.value.map(drawn))
   stroke: #b91c1c;
   stroke-width: 8;
 }
-/* An adventurer's own starting square: ringed in the starting zone's cyan */
+/* The books' colours: the adventurers' side (adventurers, allies) in green, the opponents in red */
 .own .ring {
-  stroke: #3fb6d8;
+  stroke: #4caf3e;
 }
 /* White on a dark edge: seen on the water as on paper */
 .current path {

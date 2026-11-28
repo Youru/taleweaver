@@ -388,6 +388,7 @@ function select(selection: Selection) {
             faded: !!marks && marks.attacker !== figure.id && marks.target !== figure.id,
             acting: figure.acting,
             aggro: figure.aggro,
+            friendly: figure.friendly,
             selected: isSelected('figure', figure.id),
             dragged: drag?.id === figure.id,
           },
@@ -557,8 +558,10 @@ svg {
   stroke: #dc2626;
   stroke-width: 7;
 }
-.figure.adventurer .ring {
-  stroke: #2563eb;
+/* The books' colours: the adventurers' side in green, the opponents in red */
+.figure.adventurer .ring,
+.figure.friendly .ring {
+  stroke: #4caf3e;
 }
 .figure.aggro .ring {
   stroke-dasharray: 14 8;
