@@ -122,7 +122,14 @@ public class RepositoryContentTests(RepositoryFactory factory) : IClassFixture<R
             ("Scenarios.AmbiguousDefeat", "nymphs-in-peril"),
             ("Scenarios.ThemesApart", "nymphs-in-peril"),
             ("Scenarios.NoWayThrough", "nymphs-in-peril/map"),
-            ("Scenarios.ThemesApart", "the-lich-wurm-alana"));
+            ("Scenarios.ThemesApart", "the-lich-wurm-alana"),
+            ("Scenarios.HiddenCard", "(boss)"),
+            ("Scenarios.HiddenCard", "(boss)"),
+            ("Scenarios.HiddenCard", "(boss)"),
+            ("Scenarios.HiddenCard", "(boss)"),
+            ("Scenarios.HiddenCard", "(boss)"),
+            ("Scenarios.HiddenCard", "(boss)"),
+            ("Scenarios.HiddenCard", "(boss)"));
     }
 
     /// <summary>reference/act1/item-cards/symbols.json, through tools/build_items.py: the weapons' band reaches the duel.</summary>

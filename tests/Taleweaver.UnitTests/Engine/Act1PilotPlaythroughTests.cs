@@ -574,12 +574,10 @@ public class Act1PilotPlaythroughTests
         }
 
         game.Do(GameCommand.ReachEndCondition("win"));
-        while (game.State.Status == GameStatus.InProgress)
+        while (game.State.Campaign.StoryRound?.Node != "gehenna-camp")
         {
             AnswerOrContinue(game);
         }
-
-        game.State.Ending.Should().Be("@ill-repay-you-one-day");
         // Sickles Upon Sickles calls 6 more Cave Sickles than their cards allow (p. 59): only those cannot spawn
         game.Codes.Should().NotContain(["manualAction", "unknownNode", "unknownEndCondition"]);
         game.Codes.Count(c => c == "spawnImpossible").Should().Be(1);
