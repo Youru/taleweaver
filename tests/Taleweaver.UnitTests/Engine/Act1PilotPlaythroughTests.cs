@@ -529,15 +529,73 @@ public class Act1PilotPlaythroughTests
         }
 
         game.Do(GameCommand.ReachEndCondition("win"));
-        while (game.State.Status == GameStatus.InProgress)
+        while (game.State.Encounter is null || game.State.Encounter.Node != "gatekeepers-of-gehenna")
         {
             game.Continue();
         }
 
-        game.State.Ending.Should().Be("@gatekeepers-of-gehenna");
+        // A dual encounter: the GM says how the second setup ended
+        var xp = game.State.Campaign.Party.Single(a => a.Name == "Nightingale").Xp;
+        game.Do(GameCommand.ReachEndCondition("win"));
+        while (game.State.Encounter is null || game.State.Encounter.Node != "dangers-in-the-dark")
+        {
+            AnswerOrContinue(game);
+        }
+
+        game.State.Campaign.Party.Single(a => a.Name == "Nightingale").Xp.Should().Be(xp + 1);
+
+        // A second dual encounter: Remi untouched in the second setup marks a flag that the next scene checks
+        game.Do(GameCommand.ReachEndCondition("win"));
+        while (game.State.Encounter is null || game.State.Encounter.Node != "can-of-wurms"
+               || game.State.Prompt?.Kind == PromptKinds.Choice)
+        {
+            AnswerOrContinue(game);
+        }
+
+        // The Wurm retreats: the GM records the damage dealt and the Time tokens for later
+        game.Do(GameCommand.ReachEndCondition("win"));
+        while (game.State.Encounter is null || game.State.Encounter.Node != "critical-timing")
+        {
+            if (game.State.Prompt?.Kind == PromptKinds.Number)
+            {
+                game.Do(GameCommand.AnswerNumber(7));
+            }
+            else
+            {
+                AnswerOrContinue(game);
+            }
+        }
+
+        // Nightingale's jail break: Ursy reaches the exit, then the party reunites for the boss fight
+        game.Do(GameCommand.ReachEndCondition("win"));
+        while (game.State.Encounter is null || game.State.Encounter.Node != "the-lich-wurm-alana")
+        {
+            AnswerOrContinue(game);
+        }
+
+        game.Do(GameCommand.ReachEndCondition("win"));
+        while (game.State.Status == GameStatus.InProgress)
+        {
+            AnswerOrContinue(game);
+        }
+
+        game.State.Ending.Should().Be("@ill-repay-you-one-day");
         // Sickles Upon Sickles calls 6 more Cave Sickles than their cards allow (p. 59): only those cannot spawn
         game.Codes.Should().NotContain(["manualAction", "unknownNode", "unknownEndCondition"]);
         game.Codes.Count(c => c == "spawnImpossible").Should().Be(1);
+    }
+
+    /// <summary>Takes the first option of a choice, or reads on.</summary>
+    private static void AnswerOrContinue(EngineDriver game)
+    {
+        if (game.State.Prompt?.Kind == PromptKinds.Choice)
+        {
+            game.Answer(game.State.Prompt.Options[0].Id);
+        }
+        else
+        {
+            game.Continue();
+        }
     }
 
     /// <summary>Reads on through the texts shown to the GM, up to the next question.</summary>

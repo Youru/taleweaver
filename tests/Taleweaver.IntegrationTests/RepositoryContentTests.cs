@@ -106,7 +106,23 @@ public class RepositoryContentTests(RepositoryFactory factory) : IClassFixture<R
             ("Scenarios.TilesApart", "chasm-games"),
             ("Scenarios.BeyondCards", "traps-on-traps"),
             ("Scenarios.ThemesApart", "traps-on-traps"),
-            ("Scenarios.ColoursApart", "traps-on-traps"));
+            ("Scenarios.ColoursApart", "traps-on-traps"),
+            ("Scenarios.BeyondCards", "gatekeepers-of-gehenna"),
+            ("Scenarios.ThemesApart", "gatekeepers-of-gehenna"),
+            ("Scenarios.TilesApart", "gatekeepers-of-gehenna"),
+            ("Scenarios.NoWayThrough", "gatekeepers-of-gehenna/map"),
+            ("Scenarios.ColoursApart", "dangers-in-the-dark"),
+            ("Scenarios.TilesApart", "dangers-in-the-dark"),
+            ("Scenarios.JumpNeeded", "dangers-in-the-dark/map"),
+            ("Scenarios.ColoursApart", "can-of-wurms"),
+            ("Scenarios.ColoursApart", "can-of-wurms"),
+            ("Scenarios.AmbiguousDefeat", "critical-timing"),
+            ("Scenarios.ThemesApart", "critical-timing"),
+            ("Scenarios.NoWayThrough", "critical-timing/map"),
+            ("Scenarios.AmbiguousDefeat", "nymphs-in-peril"),
+            ("Scenarios.ThemesApart", "nymphs-in-peril"),
+            ("Scenarios.NoWayThrough", "nymphs-in-peril/map"),
+            ("Scenarios.ThemesApart", "the-lich-wurm-alana"));
     }
 
     /// <summary>reference/act1/item-cards/symbols.json, through tools/build_items.py: the weapons' band reaches the duel.</summary>
