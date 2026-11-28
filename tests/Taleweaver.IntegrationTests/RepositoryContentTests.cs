@@ -40,12 +40,14 @@ public class RepositoryContentTests(RepositoryFactory factory) : IClassFixture<R
         // Sickles and two vault encounters lie past pits, some families outnumber their cards, bosses are hidden cards,
         // the mod's tiles clash, a cave is set up apart from the board (diagram 11), a satchel hangs over a pit, a boss keeps
         // the Loot of the board before and stands walled in. Where a boss hides is left unnamed.
-        report.Warnings.Select(w => (w.Code, w.Code == "Scenarios.HiddenCard" || w.Where?.StartsWith("boss-fight-") == true ? "(boss)" : w.Where)).Should().Equal(
+        // An encounter that sets up a hidden card is a boss too, whatever its id
+        var bosses = report.Warnings.Where(w => w.Code == "Scenarios.HiddenCard").Select(w => w.Where ?? "").ToHashSet();
+        report.Warnings.Select(w => (w.Code, w.Where?.StartsWith("boss-fight-") == true || (w.Where is { } at && bosses.Contains(at)) ? "(boss)" : w.Where)).Should().Equal(
             ("Scenarios.JumpNeeded", "the-mast-day-1/map"),
             ("Scenarios.BeyondCards", "bombing-the-sickles"),
             ("Scenarios.ThemesApart", "bombing-the-sickles"),
             ("Scenarios.JumpNeeded", "bombing-the-sickles/map"),
-            ("Scenarios.BeyondCards", "sickles-upon-sickles"),
+            ("Scenarios.BeyondCards", "(boss)"),
             ("Scenarios.HiddenCard", "(boss)"),
             ("Scenarios.JumpNeeded", "retracing-their-steps/map"),
             ("Scenarios.BeyondCards", "an-alternate-path"),
@@ -147,7 +149,10 @@ public class RepositoryContentTests(RepositoryFactory factory) : IClassFixture<R
             ("Scenarios.BeyondCards", "trapped-souls"),
             ("Scenarios.BeyondCards", "trapped-souls"),
             ("Scenarios.ColoursApart", "trapped-souls"),
-            ("Scenarios.ColoursApart", "trapped-souls"));
+            ("Scenarios.ColoursApart", "trapped-souls"),
+            ("Scenarios.HiddenCard", "(boss)"),
+            ("Scenarios.ColoursApart", "(boss)"),
+            ("Scenarios.ColoursApart", "(boss)"));
     }
 
     /// <summary>reference/act1/item-cards/symbols.json, through tools/build_items.py: the weapons' band reaches the duel.</summary>
