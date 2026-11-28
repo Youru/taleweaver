@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest'
+import type { DraftAction, DraftNode } from '../api/types'
+import { exitsOf, newScene, setExit } from './graph'
+import { printBlocks } from './printChecks'
+
+const show = (en: string): DraftAction => ({ do: 'showText', text: { en } })
+const go = (node: string): DraftAction => ({ do: 'goToNode', node })
+const ifFlag = (flag: string, then: DraftAction[], otherwise: DraftAction[]): DraftAction => ({
+  do: 'branch',
+  if: [{ var: flag, op: '==', value: true }],
+  then,
+  else: otherwise,
+})
+
+// A new flag, then two checks: the second one is the NO of the first
+const mechanics: DraftAction[] = [
+  show('New Story Flag: Mark the Story Flag Book on the Adventure Sheet.'),
+  { do: 'setFlag', flag: 'book' },
+  show('Flag Check: Does the party have the Story Flag Rested?'),
+  ifFlag('rested', [go('a')], [show('Flag Check: Does the party have the Story Flag Guide?'), ifFlag('guide', [go('b')], [go('c')])]),
+]
+const scene: DraftNode = { ...newScene('girl', 'en', 'A girl'), mechanics }
+
+describe('flag checks', () => {
+  it('are exits of the scene, YES then NO, nested ones included', () => {
+    expect(exitsOf(scene).map((e) => [e.key, e.kind, e.label?.en, e.target])).toEqual([
+      ['goto:0', 'check', 'Yes', 'a'],
+      ['goto:1', 'check', 'No › Yes', 'b'],
+      ['goto:2', 'check', 'No › No', 'c'],
+    ])
+  })
+
+  it('lead elsewhere when their exit is changed', () => {
+    const changed = setExit(scene, 'goto:2', 'd')
+    expect(exitsOf(changed).map((e) => e.target)).toEqual(['a', 'b', 'd'])
+  })
+
+  it('print as the books do: the notice, the check, then the check its NO continues to', () => {
+    const blocks = printBlocks(mechanics, 'en', () => undefined, (id) => `Continue to ${id}`)
+    expect(blocks).toEqual([
+      { kind: 'text', title: 'New Story Flag:', body: 'Mark the Story Flag Book on the Adventure Sheet.' },
+      {
+        kind: 'check',
+        title: 'Flag Check:',
+        body: 'Does the party have the Story Flag Rested?',
+        yes: { lines: [], to: 'Continue to a' },
+        no: { lines: [], below: true },
+      },
+      {
+        kind: 'check',
+        title: 'Flag Check:',
+        body: 'Does the party have the Story Flag Guide?',
+        yes: { lines: [], to: 'Continue to b' },
+        no: { lines: [], to: 'Continue to c' },
+      },
+    ])
+  })
+})

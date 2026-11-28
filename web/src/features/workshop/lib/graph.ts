@@ -6,7 +6,7 @@ import type { DraftAction, DraftEnd, DraftNode, DraftScenario, Position } from '
  * The scenario as a graph: each node has exits (its "next", the options of a choice, its end
  * conditions), and each exit leads to a node or to an ending ("@victory", "@defeat"…).
  */
-export type ExitKind = 'next' | 'option' | 'win' | 'lose' | 'sideQuest' | 'ventureForth'
+export type ExitKind = 'next' | 'option' | 'check' | 'win' | 'lose' | 'sideQuest' | 'ventureForth'
 
 export interface Exit {
   /** Stable within the node: "next", "option:0", "end:<id>". */
@@ -23,6 +23,44 @@ export const isEnding = (target: string | undefined) => !!target?.startsWith('@'
 const goTo = (node: string | undefined): DraftAction[] => (node ? [{ do: 'goToNode', node }] : [])
 const targetOf = (actions: DraftAction[] | undefined) => actions?.find((a) => a.do === 'goToNode')?.node
 
+const YES: LocalizedText = { en: 'Yes', fr: 'Oui' }
+const NO: LocalizedText = { en: 'No', fr: 'Non' }
+const joined = (a: LocalizedText | undefined, b: LocalizedText): LocalizedText =>
+  a ? { en: `${a.en ?? ''} › ${b.en}`, fr: `${a.fr ?? a.en ?? ''} › ${b.fr}` } : b
+
+/**
+ * The steps a list of actions goes to, in reading order: those of its checks (a "branch": YES, then NO,
+ * a check nested in a NO reads "No › Yes") and any plain "go to". A choice's options are not followed.
+ */
+export function gotosOf(actions: DraftAction[] | undefined, label?: LocalizedText): { label?: LocalizedText; target: string }[] {
+  return (actions ?? []).flatMap((a) => {
+    if (a.do === 'goToNode') return a.node ? [{ label, target: a.node }] : []
+    if (a.do !== 'branch') return []
+    return [
+      ...gotosOf(a.then as DraftAction[] | undefined, joined(label, YES)),
+      ...gotosOf(a.else as DraftAction[] | undefined, joined(label, NO)),
+    ]
+  })
+}
+
+/** The actions with their n-th "go to" (reading order of gotosOf) leading to `target`, or removed. */
+function retarget(actions: DraftAction[], index: number, target: string | undefined): DraftAction[] {
+  let n = 0
+  const walk = (list: DraftAction[]): DraftAction[] =>
+    list.flatMap((a) => {
+      if (a.do === 'goToNode' && a.node) return n++ === index ? (target ? [{ ...a, node: target }] : []) : [a]
+      if (a.do !== 'branch') return [a]
+      return [
+        {
+          ...a,
+          then: walk((a.then as DraftAction[] | undefined) ?? []),
+          else: walk((a.else as DraftAction[] | undefined) ?? []),
+        },
+      ]
+    })
+  return walk(actions)
+}
+
 /** The players' choice of a scene, when it has one. */
 export function choiceOf(node: DraftNode): DraftAction | undefined {
   return node.mechanics?.find((a) => a.do === 'askChoice')
@@ -30,12 +68,21 @@ export function choiceOf(node: DraftNode): DraftAction | undefined {
 
 export function exitsOf(node: DraftNode): Exit[] {
   if (node.type === 'encounter')
-    return (node.endConditions ?? []).filter((end) => !end.continues).map((end) => ({
-      key: `end:${end.id}`,
-      kind: end.kind === 'lose' ? 'lose' : 'win',
-      label: end.text,
-      target: end.next,
-    }))
+    return (node.endConditions ?? [])
+      .filter((end) => !end.continues)
+      .flatMap((end): Exit[] => {
+        const kind = end.kind === 'lose' ? 'lose' : 'win'
+        // A check after the reward decides the next step (its "next" is only the engine's fallback)
+        const gotos = gotosOf(end.mechanics as DraftAction[] | undefined)
+        if (gotos.length)
+          return gotos.map((g, i) => ({
+            key: `end:${end.id}:goto:${i}`,
+            kind,
+            label: g.label ? joined(end.text, g.label) : end.text,
+            target: g.target,
+          }))
+        return [{ key: `end:${end.id}`, kind, label: end.text, target: end.next }]
+      })
   if (node.type === 'storyRound')
     return [
       ...(node.sideQuests ?? []).map((q, i) => ({
@@ -59,6 +106,13 @@ export function exitsOf(node: DraftNode): Exit[] {
       label: option.label,
       target: targetOf(option.actions),
     }))
+  // Flag checks: each YES and NO leads somewhere
+  const gotos = gotosOf(node.mechanics)
+  if (gotos.length)
+    return [
+      ...gotos.map((g, i) => ({ key: `goto:${i}`, kind: 'check' as const, label: g.label, target: g.target })),
+      ...(node.next ? [{ key: 'next', kind: 'next' as const, target: node.next }] : []),
+    ]
   return [{ key: 'next', kind: 'next', target: node.next }]
 }
 
@@ -72,6 +126,19 @@ export function setExit(node: DraftNode, key: string, target: string | undefined
       return { ...node, [list]: (node[list] ?? []).map((x, i) => (i === index ? { ...x, node: target ?? '' } : x)) }
     }
   }
+  const gotoAt = key.indexOf('goto:')
+  if (key.startsWith('end:') && gotoAt > 0) {
+    const id = key.slice(4, gotoAt - 1)
+    const index = Number(key.slice(gotoAt + 5))
+    return {
+      ...node,
+      endConditions: (node.endConditions ?? []).map((e) =>
+        e.id === id ? { ...e, mechanics: retarget((e.mechanics as DraftAction[] | undefined) ?? [], index, target) } : e,
+      ),
+    }
+  }
+  if (key.startsWith('goto:'))
+    return { ...node, mechanics: retarget(node.mechanics ?? [], Number(key.slice(5)), target) }
   if (key.startsWith('end:')) {
     const id = key.slice(4)
     return {

@@ -3,6 +3,7 @@ import { computed, inject, nextTick, onMounted, ref, useTemplateRef, watch } fro
 import { useI18n } from 'vue-i18n'
 import { assetUrl } from '@/shared/api/assets'
 import { pageBackground } from '../lib/pageArt'
+import type { PrintBlock } from '../lib/printChecks'
 import { OUTSIDE_RANGE } from '../lib/pageRange'
 
 /**
@@ -17,8 +18,8 @@ const props = defineProps<{
   id: string
   title: string
   narrative: string
-  /** What the GM does, then the question the players answer, in words. */
-  mechanics: string[]
+  /** What the GM reads after the story (notices, checks with their YES and NO), then the players' question. */
+  blocks: PrintBlock[]
   question?: string
   leads: { label?: string; to: string }[]
   /** Page number of its first sheet (booklet): each sheet prints its own, at the outer corner. */
@@ -45,7 +46,7 @@ async function measure() {
   sheets.value = Math.max(1, Math.ceil((el.scrollWidth + GAP - 2) / STRIDE))
 }
 onMounted(measure)
-watch(() => [props.narrative, props.mechanics, props.question, props.leads], measure, { deep: true })
+watch(() => [props.narrative, props.blocks, props.question, props.leads], measure, { deep: true })
 
 const emit = defineEmits<{ sheets: [id: string, count: number] }>()
 watch(sheets, (count) => emit('sheets', props.id, count), { immediate: true })
@@ -69,12 +70,31 @@ const folio = (index: number) => (props.firstPage ? props.firstPage + index : un
       <div ref="viewport" class="viewport" :aria-hidden="k > 1 ? 'true' : undefined">
         <div class="flow" :style="{ transform: `translateX(${-(k - 1) * STRIDE}px)` }">
           <p v-for="(paragraph, i) in paragraphs" :key="i" class="narrative">{{ paragraph }}</p>
-          <p v-for="(line, i) in mechanics" :key="`m-${i}`" class="mechanic">{{ line }}</p>
+          <template v-for="(block, i) in blocks" :key="`m-${i}`">
+            <div v-if="block.kind === 'check'" class="check">
+              <p class="check-question">
+                <strong v-if="block.title" class="flagged">{{ block.title }}</strong>
+                {{ block.body }}
+              </p>
+              <div v-for="answer in (['yes', 'no'] as const)" :key="answer" class="answer">
+                <p class="answer-head">
+                  <span class="box" :class="answer" aria-hidden="true">{{ answer === 'yes' ? '✓' : '✕' }}</span>
+                  {{ t(`workshop.print.${answer}`) }}
+                </p>
+                <p v-for="(line, j) in block[answer].lines" :key="j" class="answer-line">{{ line }}</p>
+                <p v-if="block[answer].to" class="answer-line">{{ block[answer].to }}</p>
+                <p v-else-if="block[answer].below" class="answer-line">{{ t('workshop.print.checkBelow') }}</p>
+              </div>
+            </div>
+            <p v-else class="notice">
+              <strong v-if="block.title" class="flagged">{{ block.title }}</strong>
+              {{ block.body }}
+            </p>
+          </template>
           <p v-if="question" class="question">{{ question }}</p>
           <ul v-if="leads.length" class="leads">
             <li v-for="(lead, i) in leads" :key="i">
-              <strong v-if="lead.label">{{ lead.label }} → </strong>
-              <template v-else>{{ `${t('workshop.print.then')} ` }}</template>{{ lead.to }}
+              <strong v-if="lead.label">{{ lead.label }} → </strong>{{ lead.to }}
             </li>
           </ul>
         </div>
@@ -174,10 +194,57 @@ h1 small {
   hyphens: auto;
   text-indent: 1.5em;
 }
-.mechanic,
 .question {
   margin: 0.08in 0 0;
   font-weight: 700;
+}
+/* The GM's part, as the books print it: a notice, or a check with its YES and NO bars */
+.notice,
+.check {
+  margin: 0.12in 0 0;
+  padding: 0.07in 0.1in;
+  border-radius: 0.08in;
+  background: rgb(150 115 70 / 0.25);
+  break-inside: avoid;
+}
+.notice strong,
+.check-question strong {
+  display: block;
+}
+.check-question {
+  margin: 0 0 0.05in;
+}
+.flagged::before {
+  content: '⚑ ';
+  color: #c0571b;
+}
+.answer {
+  margin-top: 0.05in;
+  background: rgb(255 248 232 / 0.45);
+  border-radius: 0.04in;
+}
+.answer-head {
+  margin: 0;
+  padding: 0.03in 0.08in;
+  background: rgb(150 115 70 / 0.3);
+  font-weight: 700;
+}
+.box {
+  display: inline-block;
+  width: 1.1em;
+  height: 1.1em;
+  margin-right: 0.3em;
+  border-radius: 0.2em;
+  background: var(--ink);
+  color: #f3e9d8;
+  font-size: 0.8em;
+  line-height: 1.1em;
+  text-align: center;
+}
+.answer-line {
+  margin: 0;
+  padding: 0.03in 0.08in;
+  font-style: italic;
 }
 /* Where it leads: a box closing the text, as "Continue to …, Pg. 10" */
 .leads {

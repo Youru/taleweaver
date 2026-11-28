@@ -1,9 +1,10 @@
 import { tokenImage, type BoardPieces } from '@/features/table'
 import { pick, type Language, type LocalizedText } from '@/shared/lib/localized'
-import type { DraftNode, DraftScenario } from '../api/types'
+import type { DraftAction, DraftNode, DraftScenario } from '../api/types'
 import { printedAchievements } from './achievements'
 import { eventsOf, eventsOfToken, tokenRulesOf } from './events'
 import { captionOf } from './graph'
+import { printBlocks, type PrintBlock } from './printChecks'
 import { mapOf, setupOf, tokenKey, type DraftMap, type DraftSetup } from './map'
 
 /**
@@ -42,6 +43,8 @@ export interface PrintedEnd {
   reward: string
   /** Where it leads: a step's caption, or an ending ("@victory"…). */
   next?: string
+  /** The checks after the reward ("Flag Check: …? YES: Continue to …"): they say where it leads instead. */
+  checks?: PrintBlock[]
   /** Only in play once an event adds it: printed under the red filter. */
   later?: boolean
 }
@@ -106,14 +109,19 @@ export function encounterSheet(
     return step ? stepCaption(step) : target
   }
   let wins = 0
-  const ends = (node.endConditions ?? []).map((e) => ({
-    kind: e.kind === 'lose' ? ('lose' as const) : ('win' as const),
-    ...(e.kind !== 'lose' && wins++ > 0 ? { alternate: true } : {}),
-    text: text(e.text),
-    reward: text(e.reward),
-    next: caption(e.next),
-    ...(e.active === false ? { later: true } : {}),
-  }))
+  const ends = (node.endConditions ?? []).map((e) => {
+    // The reward's own actions (XP, Restore…) are in its text; only its checks are printed
+    const checks = printBlocks(e.mechanics as DraftAction[] | undefined, language, () => undefined, (id) => caption(id)!)
+      .filter((b) => b.kind === 'check')
+    return {
+      kind: e.kind === 'lose' ? ('lose' as const) : ('win' as const),
+      ...(e.kind !== 'lose' && wins++ > 0 ? { alternate: true } : {}),
+      text: text(e.text),
+      reward: text(e.reward),
+      ...(checks.length ? { checks } : { next: caption(e.next) }),
+      ...(e.active === false ? { later: true } : {}),
+    }
+  })
 
   const rules = (node.specialRules ?? []).map((r) => ({ name: text(r.name), text: text(r.text) }))
 

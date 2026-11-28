@@ -195,6 +195,23 @@ const folio = (index: number) => (props.firstPage ? props.firstPage + index : un
                 </div>
                 <p v-if="end.next" class="next">{{ nextLabel(end.next) }}</p>
               </div>
+              <div v-for="(check, c) in end.checks ?? []" :key="`c-${c}`" class="check">
+                <p class="check-question">
+                  <strong v-if="check.title" class="flagged">{{ check.title }}</strong>
+                  {{ check.body }}
+                </p>
+                <template v-if="check.kind === 'check'">
+                  <div v-for="answer in (['yes', 'no'] as const)" :key="answer" class="answer">
+                    <p class="answer-head">
+                      <span class="box" aria-hidden="true">{{ answer === 'yes' ? '✓' : '✕' }}</span>
+                      {{ t(`workshop.print.${answer}`) }}
+                    </p>
+                    <p v-for="(line, j) in check[answer].lines" :key="j" class="answer-line">{{ line }}</p>
+                    <p v-if="check[answer].to" class="answer-line">{{ nextLabel(check[answer].to) }}</p>
+                    <p v-else-if="check[answer].below" class="answer-line">{{ t('workshop.print.checkBelow') }}</p>
+                  </div>
+                </template>
+              </div>
             </div>
           </section>
           <section v-if="sheet.rules.length">
@@ -564,5 +581,48 @@ p {
   margin-left: auto;
   font-variant: small-caps;
   letter-spacing: 0.05em;
+}
+/* A check after the reward, as the books print it: the question, then its YES and NO bars */
+.check {
+  margin-top: 0.06in;
+  break-inside: avoid;
+}
+.check-question {
+  margin: 0 0 0.04in;
+}
+.check-question strong {
+  display: block;
+}
+.flagged::before {
+  content: '⚑ ';
+  color: #c0571b;
+}
+.answer {
+  margin-top: 0.04in;
+  background: rgb(255 248 232 / 0.45);
+  border-radius: 0.04in;
+}
+.answer-head {
+  margin: 0;
+  padding: 0.02in 0.06in;
+  background: rgb(150 115 70 / 0.3);
+  font-weight: 700;
+}
+.box {
+  display: inline-block;
+  width: 1.1em;
+  height: 1.1em;
+  margin-right: 0.3em;
+  border-radius: 0.2em;
+  background: #1d1712;
+  color: #f3e9d8;
+  font-size: 0.8em;
+  line-height: 1.1em;
+  text-align: center;
+}
+.answer-line {
+  margin: 0;
+  padding: 0.02in 0.06in;
+  font-style: italic;
 }
 </style>

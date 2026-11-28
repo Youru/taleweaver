@@ -2,6 +2,7 @@
 import { storeOf } from '../lib/storyRound'
 import { computed, provide, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { printBlocks, type PrintBlock } from '../lib/printChecks'
 import { useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import Button from 'primevue/button'
@@ -176,21 +177,45 @@ function choose(value: string) {
 
 /** What a scene leads to, in words: "The ambush, p. 3". */
 const leads = (node: DraftNode) =>
-  exitsOf(node).map((exit) => ({
+  exitsOf(node)
+    // A check's answers are printed in its box
+    .filter((exit) => exit.kind !== 'check')
+    .map((exit) => ({
     label:
       exit.kind === 'sideQuest' || exit.kind === 'ventureForth'
         ? `${t(`workshop.${exit.kind}`)} : ${pick(exit.label, language.value)}`
         : pick(exit.label, language.value),
-    to: exit.target?.startsWith('@') ? endingLabel(exit.target) : exit.target ? stepLabel(exit.target) : '—',
+    to:
+      exit.kind === 'next' && exit.target
+        ? goTo(exit.target)
+        : exit.target?.startsWith('@')
+          ? endingLabel(exit.target)
+          : exit.target
+            ? stepLabel(exit.target)
+            : '—',
   }))
 const stepLabel = (id: string) => {
   const caption = stepCaption(scenario.value!.nodes.find((n) => n.id === id)!)
   const page = pageOfNode(id)
   return page ? t('workshop.print.stepAt', { step: caption, number: page }) : caption
 }
-const otherMechanics = (node: DraftNode) => [
-  ...(node.mechanics ?? []).filter((a) => a !== choiceOf(node)).map((a: DraftAction) => actionLine(a)),
-  ...(node.type === 'storyRound' ? storyRoundLines(node) : []),
+/** "Continue to The ambush Pg. 3", or an ending. */
+const goTo = (id: string) => {
+  if (id.startsWith('@')) return endingLabel(id)
+  const step = scenario.value!.nodes.find((n) => n.id === id)
+  const caption = step ? stepCaption(step) : id
+  const page = pageOfNode(id)
+  return page ? t('workshop.print.goToAt', { step: caption, number: page }) : t('workshop.print.goTo', { step: caption })
+}
+/** What the GM reads after the story: notices and checks as the books print them, then a Story Round's phases. */
+const blocksOf = (node: DraftNode): PrintBlock[] => [
+  ...printBlocks(
+    (node.mechanics ?? []).filter((a) => a !== choiceOf(node)),
+    language.value,
+    (a: DraftAction) => actionLine(a),
+    goTo,
+  ),
+  ...(node.type === 'storyRound' ? storyRoundLines(node).map((body) => ({ kind: 'text' as const, body })) : []),
 ]
 /** A Story Round's three phases, as the books print them (p. 13). */
 function storyRoundLines(node: DraftNode): string[] {
@@ -370,7 +395,7 @@ const backTo = computed(() =>
             :id="node.id"
             :title="captionOf(node, language)"
             :narrative="pick(node.narrative, language)"
-            :mechanics="otherMechanics(node)"
+            :blocks="blocksOf(node)"
             :question="choiceOf(node) ? pick(choiceOf(node)!.question, language) : undefined"
             :leads="leads(node)"
             :first-page="pageOfNode(node.id)"

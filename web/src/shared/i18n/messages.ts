@@ -1100,6 +1100,11 @@ export const messages = {
         stepAt: '{step}, p. {number}',
         stepInChapter: '{step} ({chapter})',
         then: 'Ensuite :',
+        goTo: 'Continuez vers {step}',
+        goToAt: 'Continuez vers {step} p. {number}',
+        yes: 'OUI',
+        no: 'NON',
+        checkBelow: 'Continuez vers le contrôle ci-dessous.',
         made: 'Scénario maison · Taleweaver',
         kind: { bounty: 'Prime', exploration: 'Exploration', adventure: 'Aventure' },
         group: {
@@ -3251,6 +3256,11 @@ export const messages = {
         stepAt: '{step} Pg. {number}',
         stepInChapter: '{step} ({chapter})',
         then: 'Then:',
+        goTo: 'Continue to {step}',
+        goToAt: 'Continue to {step} Pg. {number}',
+        yes: 'YES',
+        no: 'NO',
+        checkBelow: 'Continue to the check below.',
         made: 'Homebrew scenario · Taleweaver',
         kind: { bounty: 'Bounty', exploration: 'Exploration', adventure: 'Adventure' },
         group: {
