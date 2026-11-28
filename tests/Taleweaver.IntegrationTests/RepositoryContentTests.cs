@@ -129,7 +129,15 @@ public class RepositoryContentTests(RepositoryFactory factory) : IClassFixture<R
             ("Scenarios.HiddenCard", "(boss)"),
             ("Scenarios.HiddenCard", "(boss)"),
             ("Scenarios.HiddenCard", "(boss)"),
-            ("Scenarios.HiddenCard", "(boss)"));
+            ("Scenarios.HiddenCard", "(boss)"),
+            ("Scenarios.BeyondCards", "dense-foliage"),
+            ("Scenarios.BeyondCards", "dense-foliage"),
+            ("Scenarios.ThemesApart", "dense-foliage"),
+            ("Scenarios.ColoursApart", "dense-foliage"),
+            ("Scenarios.TilesApart", "dense-foliage"),
+            ("Scenarios.BeyondCards", "night-fighting"),
+            ("Scenarios.ThemesApart", "night-fighting"),
+            ("Scenarios.ColoursApart", "night-fighting"));
     }
 
     /// <summary>reference/act1/item-cards/symbols.json, through tools/build_items.py: the weapons' band reaches the duel.</summary>
