@@ -98,7 +98,15 @@ public class RepositoryContentTests(RepositoryFactory factory) : IClassFixture<R
             ("Scenarios.JumpNeeded", "through-the-rubble/map"),
             ("Scenarios.HiddenCard", "(boss)"),
             ("Scenarios.ThemesApart", "miner-rescue"),
-            ("Scenarios.NoWayThrough", "miner-rescue/map"));
+            ("Scenarios.NoWayThrough", "miner-rescue/map"),
+            ("Scenarios.BeyondCards", "sunken-streets-of-gehenna"),
+            ("Scenarios.BeyondCards", "chasm-games"),
+            ("Scenarios.BeyondCards", "chasm-games"),
+            ("Scenarios.ThemesApart", "chasm-games"),
+            ("Scenarios.TilesApart", "chasm-games"),
+            ("Scenarios.BeyondCards", "traps-on-traps"),
+            ("Scenarios.ThemesApart", "traps-on-traps"),
+            ("Scenarios.ColoursApart", "traps-on-traps"));
     }
 
     /// <summary>reference/act1/item-cards/symbols.json, through tools/build_items.py: the weapons' band reaches the duel.</summary>

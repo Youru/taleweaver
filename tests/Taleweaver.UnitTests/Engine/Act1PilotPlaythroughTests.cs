@@ -497,13 +497,44 @@ public class Act1PilotPlaythroughTests
         }
 
         game.Answer(game.State.Prompt.Options[0].Id);
-        while (game.State.Status == GameStatus.InProgress)
+
+        // The next chapter: one encounter, then a Story Round
+        while (game.State.Encounter is null)
         {
             game.Continue();
         }
 
         game.State.Campaign.Party.Should().HaveCount(members + 1);
-        game.State.Ending.Should().Be("@traveling-to-gehenna");
+        game.Do(GameCommand.ReachEndCondition("win"));
+        while (game.State.Campaign.StoryRound?.Node != "lakshmi-the-traveling-merchant")
+        {
+            game.Continue();
+        }
+
+        game.Answer("explore");
+        game.Answer("venture:0");
+        while (game.State.Encounter is null)
+        {
+            game.Continue();
+        }
+
+        // The party falls: one member is Injured, another is separated from it (Unselectable)
+        game.State.Campaign.Party.Single(a => a.Name == "Remi").Injured.Should().BeTrue();
+        game.State.Campaign.Party.Single(a => a.Name == "Nightingale").Unselectable.Should().BeTrue();
+        var fall = game.State.Encounter!.Node;
+        game.Do(GameCommand.ReachEndCondition("win"));
+        while (game.State.Encounter is null || game.State.Encounter.Node == fall)
+        {
+            game.Continue();
+        }
+
+        game.Do(GameCommand.ReachEndCondition("win"));
+        while (game.State.Status == GameStatus.InProgress)
+        {
+            game.Continue();
+        }
+
+        game.State.Ending.Should().Be("@trapped-in-the-dark");
         // Sickles Upon Sickles calls 6 more Cave Sickles than their cards allow (p. 59): only those cannot spawn
         game.Codes.Should().NotContain(["manualAction", "unknownNode", "unknownEndCondition"]);
         game.Codes.Count(c => c == "spawnImpossible").Should().Be(1);
