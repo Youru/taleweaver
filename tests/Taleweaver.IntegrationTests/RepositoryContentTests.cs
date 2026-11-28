@@ -152,6 +152,9 @@ public class RepositoryContentTests(RepositoryFactory factory) : IClassFixture<R
             ("Scenarios.ColoursApart", "trapped-souls"),
             ("Scenarios.HiddenCard", "(boss)"),
             ("Scenarios.ColoursApart", "(boss)"),
+            ("Scenarios.ColoursApart", "(boss)"),
+            ("Scenarios.HiddenCard", "(boss)"),
+            ("Scenarios.ColoursApart", "(boss)"),
             ("Scenarios.ColoursApart", "(boss)"));
     }
 
