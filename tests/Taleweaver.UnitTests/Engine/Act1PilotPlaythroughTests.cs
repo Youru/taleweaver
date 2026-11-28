@@ -414,14 +414,96 @@ public class Act1PilotPlaythroughTests
             game.Continue();
         }
 
+        // Another Side Quest: a flag check picks one of two encounters; after the win, a decision marks a story flag
+        game.Answer("explore");
+        game.Answer("quest:patel-family-influences");
+        while (game.State.Encounter is null)
+        {
+            game.Continue();
+        }
+
+        var flags = game.State.Campaign.Variables.Values.Count(v => v.ValueKind == System.Text.Json.JsonValueKind.True);
+        game.Do(GameCommand.ReachEndCondition("win"));
+        while (game.State.Prompt?.Options.Count != 2)
+        {
+            game.Continue();
+        }
+
+        game.Answer(game.State.Prompt.Options[1].Id);
+        while (game.State.Campaign.CurrentNode != "hyde")
+        {
+            game.Continue();
+        }
+
+        game.State.Campaign.Variables.Values.Count(v => v.ValueKind == System.Text.Json.JsonValueKind.True).Should().Be(flags + 1);
+        // The Main Quest: a failed group Check leads through two encounters; a new member joins before the next Story Round
         game.Answer("explore");
         game.Answer("venture:0");
+        while (game.State.Prompt?.Kind != PromptKinds.SkillCheck)
+        {
+            game.Continue();
+        }
+
+        game.Answer("fail");
+        var members = game.State.Campaign.Party.Count;
+        while (game.State.Encounter is null)
+        {
+            game.Continue();
+        }
+
+        game.Do(GameCommand.ReachEndCondition("win"));
+        while (game.State.Encounter?.Node.StartsWith("boss-fight-", StringComparison.Ordinal) != true)
+        {
+            game.Continue();
+        }
+
+        game.Do(GameCommand.ReachEndCondition("win"));
+
+        while (game.State.Campaign.StoryRound?.Node != "hyde-exploration")
+        {
+            game.Continue();
+        }
+
+        game.State.Campaign.Party.Should().HaveCount(members + 1);
+        game.Answer("explore");
+        game.Answer("venture:0");
+
+        // Four encounters in a row, the last a boss fight, then the next Story Round
+        string? previous = null;
+        for (var i = 0; i < 4; i++)
+        {
+            while (game.State.Encounter is null || game.State.Encounter.Node == previous)
+            {
+                game.Continue();
+            }
+
+            previous = game.State.Encounter.Node;
+
+            game.Do(GameCommand.ReachEndCondition("win"));
+        }
+
+        while (game.State.Campaign.StoryRound?.Node != "hyde-the-aftermath")
+        {
+            game.Continue();
+        }
+
+        // The Main Quest: a decision, then another member joins and the chapter ends
+        members = game.State.Campaign.Party.Count;
+        game.Answer("explore");
+        game.Answer("venture:0");
+        while (game.State.Prompt?.Options.Count != 2)
+        {
+            game.Continue();
+        }
+
+        game.Answer(game.State.Prompt.Options[0].Id);
         while (game.State.Status == GameStatus.InProgress)
         {
             game.Continue();
         }
 
-        game.State.Ending.Should().Be("@the-hyde-estate");
+        game.State.Campaign.Party.Should().HaveCount(members + 1);
+        game.State.Ending.Should().Be("@traveling-to-gehenna");
         // Sickles Upon Sickles calls 6 more Cave Sickles than their cards allow (p. 59): only those cannot spawn
         game.Codes.Should().NotContain(["manualAction", "unknownNode", "unknownEndCondition"]);
         game.Codes.Count(c => c == "spawnImpossible").Should().Be(1);

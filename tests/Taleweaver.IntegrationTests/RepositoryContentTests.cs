@@ -75,7 +75,30 @@ public class RepositoryContentTests(RepositoryFactory factory) : IClassFixture<R
             ("Scenarios.TokenNeverPlaced", "(boss)"),
             ("Scenarios.TokenNeverPlaced", "(boss)"),
             ("Scenarios.TokenNeverPlaced", "(boss)"),
-            ("Scenarios.JumpNeeded", "(boss)"));
+            ("Scenarios.JumpNeeded", "(boss)"),
+            ("Scenarios.BeyondCards", "a-collection-of-corpses"),
+            ("Scenarios.BeyondCards", "the-corpse-pond"),
+            ("Scenarios.BeyondCards", "the-hidden-tunnel"),
+            ("Scenarios.TokenNeverPlaced", "the-hidden-tunnel"),
+            ("Scenarios.TokenNeverPlaced", "the-hidden-tunnel"),
+            ("Scenarios.TokenNeverPlaced", "the-hidden-tunnel"),
+            ("Scenarios.TokenNeverPlaced", "the-hidden-tunnel"),
+            ("Scenarios.NoWayThrough", "the-hidden-tunnel/map"),
+            ("Scenarios.HiddenCard", "(boss)"),
+            ("Scenarios.HiddenCard", "(boss)"),
+            ("Scenarios.HiddenCard", "(boss)"),
+            ("Scenarios.BeyondCards", "the-mines-of-hyde"),
+            ("Scenarios.BeyondCards", "the-mines-of-hyde"),
+            ("Scenarios.ThemesApart", "the-mines-of-hyde"),
+            ("Scenarios.NoWayThrough", "the-mines-of-hyde/map"),
+            ("Scenarios.ThemesApart", "monsters-monsters-everywhere"),
+            ("Scenarios.BeyondCards", "through-the-rubble"),
+            ("Scenarios.BeyondCards", "through-the-rubble"),
+            ("Scenarios.ThemesApart", "through-the-rubble"),
+            ("Scenarios.JumpNeeded", "through-the-rubble/map"),
+            ("Scenarios.HiddenCard", "(boss)"),
+            ("Scenarios.ThemesApart", "miner-rescue"),
+            ("Scenarios.NoWayThrough", "miner-rescue/map"));
     }
 
     /// <summary>reference/act1/item-cards/symbols.json, through tools/build_items.py: the weapons' band reaches the duel.</summary>
