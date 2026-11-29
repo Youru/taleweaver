@@ -3,7 +3,7 @@ import type { Combatant } from '@/features/catalog'
 import type { Cell, EncounterState, LogEntry, Prompt } from '@/features/games'
 import type { BoardLayout } from '@/features/table'
 import { parseCondition, suggest, type Suggestion } from './conditions'
-import { key, printedElevation, printedTerrain, terrainOf, type Board, type BoardFigure, type Terrain } from './grid'
+import { key, printedTerrain, terrainOf, type Board, type BoardFigure, type Terrain } from './grid'
 import { planTurn, type Advice } from './instructions'
 import { isOpen, strikesOfTurn } from './strikes'
 import { seenTokens, type SeenToken } from './totems'
@@ -55,14 +55,8 @@ export function readBoard(layout: BoardLayout, encounter: EncounterState): Board
       for (let x = token.x; x < token.x + token.w; x++)
         for (let y = token.y; y < token.y + token.h; y++) terrain.set(key({ x, y }), type)
   }
-  // Elevation printed on the tiles, then the scenario's Elevation areas, more precise where given
-  const elevation = new Map<string, number>()
-  for (const tile of layout.tiles)
-    if (!tile.hidden) for (const [at, level] of printedElevation(tile)) elevation.set(at, level)
-  for (const area of layout.elevation)
-    if (area.level)
-      for (let x = area.x; x < area.x + area.w; x++)
-        for (let y = area.y; y < area.y + area.h; y++) elevation.set(key({ x, y }), area.level)
+  // Elevation printed on the tiles, then the scenario's Elevation areas (worked out with the layout)
+  const elevation = new Map(layout.levels)
   return { squares, figures, terrain, elevation }
 }
 

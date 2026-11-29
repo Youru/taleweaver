@@ -8,6 +8,7 @@ import type { Cell } from '@/features/games'
 import { pick } from '@/shared/lib/localized'
 import { usePreferences } from '@/shared/lib/preferences'
 import type { BoardLayout, FigureShape, Selection } from '../lib/layout'
+import { lanePath, LATE_START } from '../lib/boardLines'
 import { cellAt, fitBox, panBox, zoomBox, type ViewBox } from '../lib/viewport'
 
 /**
@@ -195,9 +196,15 @@ function isSelected(kind: Selection['kind'], id: string) {
 }
 
 function figureTransform(figure: FigureShape) {
-  if (drag.value?.id !== figure.id) return undefined
-  const half = (figure.size * S) / 2
-  return `translate(${drag.value.x - figure.x * S - half} ${drag.value.y - figure.y * S - half})`
+  if (drag.value?.id === figure.id) {
+    const half = (figure.size * S) / 2
+    return `translate(${drag.value.x - figure.x * S - half} ${drag.value.y - figure.y * S - half})`
+  }
+  if (!figure.onToken) return undefined
+  // On a round token: smaller, against the square's bottom right corner, so the token shows
+  const cx = (figure.x + figure.size) * S
+  const cy = (figure.y + figure.size) * S
+  return `translate(${cx} ${cy}) scale(0.6) translate(${-cx} ${-cy})`
 }
 
 function select(selection: Selection) {
@@ -292,12 +299,21 @@ function select(selection: Selection) {
           />
           <rect v-else class="missing" :x="tile.x * S" :y="tile.y * S" :width="tile.w * S" :height="tile.h * S" />
         </template>
+        <rect
+          v-if="tile.masked"
+          class="masked"
+          :x="tile.x * S"
+          :y="tile.y * S"
+          :width="tile.w * S"
+          :height="tile.h * S"
+        >
+          <title>{{ t('table.masked') }}</title>
+        </rect>
         <rect class="tile-edge" :x="tile.x * S" :y="tile.y * S" :width="tile.w * S" :height="tile.h * S" />
       </g>
 
-      <g v-for="area in layout.elevation" :key="area.key" class="elevation">
-        <rect :x="area.x * S" :y="area.y * S" :width="area.w * S" :height="area.h * S" />
-        <text :x="(area.x + 0.1) * S" :y="(area.y + 0.3) * S">{{ t('table.elevation', { level: area.level }) }}</text>
+      <g class="elevation" aria-hidden="true">
+        <line v-for="l in layout.ledges" :key="l.key" :x1="l.x1 * S" :y1="l.y1 * S" :x2="l.x2 * S" :y2="l.y2 * S" />
       </g>
 
       <g v-for="zone in layout.zones" :key="zone.key" class="zone">
@@ -309,7 +325,9 @@ function select(selection: Selection) {
             zone.h > zone.w ? `rotate(-90 ${(zone.x + zone.w / 2) * S} ${(zone.y + zone.h / 2) * S})` : undefined
           "
         >
-          {{ zone.kind === 'startingZone' ? t('table.start') : zone.key }}
+          {{
+            zone.kind === 'startingZone' ? t('table.start') : zone.kind === LATE_START ? t('table.lateStart') : zone.key
+          }}
         </text>
       </g>
 
@@ -317,10 +335,12 @@ function select(selection: Selection) {
         v-for="current in layout.currents"
         :key="current.key"
         class="current"
+        :class="{ rapid: current.rapid }"
         :transform="`translate(${current.x * S} ${current.y * S}) rotate(${current.angle})`"
       >
         <title>{{ t('table.current', { strength: current.strength }) }}</title>
-        <path d="M -120 0 L 80 0 M 40 -40 L 100 0 L 40 40" />
+        <path class="under" :d="lanePath(current.length, S)" />
+        <path :d="lanePath(current.length, S)" />
       </g>
 
       <g
@@ -497,15 +517,14 @@ svg {
 .current {
   pointer-events: none;
 }
-.elevation rect {
-  fill: rgb(255 255 255 / 0.06);
+.elevation line {
   stroke: #fff;
-  stroke-dasharray: 12 8;
-  stroke-width: 3;
+  stroke-dasharray: 10 8;
+  stroke-width: 5;
+  stroke-linecap: round;
 }
-.elevation text {
-  fill: #fff;
-  font-size: 22px;
+.masked {
+  fill: rgb(20 22 26 / 0.62);
 }
 .zone rect {
   fill: rgb(56 189 248 / 0.18);
@@ -526,11 +545,17 @@ svg {
 }
 .current path {
   fill: none;
-  stroke: #bae6fd;
-  stroke-width: 10;
+  stroke: #38bdf8;
+  stroke-width: 7;
   stroke-linecap: round;
   stroke-linejoin: round;
-  opacity: 0.85;
+}
+.current.rapid path {
+  stroke: #4ade80;
+}
+.current path.under {
+  stroke: rgb(0 0 0 / 0.55);
+  stroke-width: 13;
 }
 .token,
 .figure {

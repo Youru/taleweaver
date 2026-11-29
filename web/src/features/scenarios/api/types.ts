@@ -109,6 +109,8 @@ export interface MapTile {
   rotation?: number | null
   /** Fog area of the tile. */
   area?: string
+  /** Not played on (a board kept from the encounter before): greyed. */
+  masked?: boolean
 }
 
 export interface MapToken {
@@ -135,6 +137,8 @@ export interface Current {
   tile?: string
   direction?: string
   strength: number
+  /** Its arrows are printed on the tiles or the water tokens: nothing drawn over them. */
+  printed?: boolean
   note?: LocalizedText
 }
 

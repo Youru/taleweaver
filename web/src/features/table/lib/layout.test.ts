@@ -97,10 +97,11 @@ describe('boardLayout', () => {
     expect(layout.tiles.map((t) => t.label)).toEqual(['UM15'])
   })
 
-  it('points a current of a tile from the centre of that tile', () => {
+  it('draws a current of a tile as one line per column of the tile, the way it flows', () => {
     const layout = boardLayout(node, encounter(), pieces)
 
-    expect(layout.currents).toEqual([{ key: 'current-0', x: 3, y: 3, angle: 270, strength: 1 }])
+    expect(layout.currents).toHaveLength(6)
+    expect(layout.currents[0]).toEqual({ key: '0-0', x: 0.5, y: 3, angle: 270, length: 6, rapid: false, strength: 1 })
     expect(layout.zones[0]).toMatchObject({ kind: 'startingZone', x: 5, w: 1, h: 4 })
   })
 

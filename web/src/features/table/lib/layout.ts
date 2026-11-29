@@ -2,6 +2,16 @@ import type { BoardToken, CombatantState, EncounterState } from '@/features/game
 import type { BoardMap, FogArea, ScenarioNode } from '@/features/scenarios'
 import { assetUrl } from '@/shared/api/assets'
 import type { BoardPieces } from '../api/types'
+import { printedElevation } from '@/features/ai'
+import {
+  currentLanes,
+  elevationLedges,
+  raise,
+  squaresOf,
+  standsOnToken,
+  type CurrentLane,
+  type Ledge,
+} from './boardLines'
 import { figureArt } from './figureArt'
 import { tokenImage } from './tokenImage'
 
@@ -14,8 +24,12 @@ export interface BoardLayout {
   height: number
   tiles: TileShape[]
   zones: AreaShape[]
-  elevation: AreaShape[]
-  currents: CurrentShape[]
+  /** Dotted lines between two squares of different known levels (printed on the tiles or set by the scenario). */
+  ledges: Ledge[]
+  /** The level of each square whose Elevation is known ("x,y"), out of the fog: what the AI measures with. */
+  levels: Map<string, number>
+  /** One arrowed line per lane of each current, as the books draw them. */
+  currents: CurrentLane[]
   tokens: TokenShape[]
   figures: FigureShape[]
   /** On the board but without a square: the GM places them (drag, or select then tap a square). */
@@ -40,6 +54,8 @@ export interface TileShape {
   elevation?: string[]
   /** Under the fog of war: drawn as fog, everything on it is hidden. */
   hidden?: FogArea
+  /** Not played on (a board kept from the encounter before): greyed, as the books print it. */
+  masked?: boolean
 }
 
 export interface AreaShape {
@@ -50,16 +66,6 @@ export interface AreaShape {
   w: number
   h: number
   level?: number
-}
-
-export interface CurrentShape {
-  key: string
-  /** Centre of the arrow. */
-  x: number
-  y: number
-  /** Degrees clockwise from east. */
-  angle: number
-  strength: number
 }
 
 export interface TokenShape {
@@ -98,6 +104,8 @@ export interface FigureShape {
   aggro: boolean
   /** On the adventurers' side (an adventurer, an ally, a figure of the players' camp): ringed in green as in the books. */
   friendly?: boolean
+  /** Stands on a round token (an Ancient Pixie on its Objective): drawn smaller, in a corner, so the token shows. */
+  onToken?: boolean
 }
 
 export interface UnplacedFigure {
@@ -108,8 +116,6 @@ export interface UnplacedFigure {
 
 export const adventurerId = (name: string) => `adventurer:${name}`
 export const allyId = (id: string) => `ally:${id}`
-
-const DIRECTIONS: Record<string, number> = { east: 0, south: 90, west: 180, north: 270 }
 
 /** The maps on the table: the encounter's own, then the diagrams placed so far. */
 export function mapsOnTable(node: ScenarioNode | undefined, encounter: EncounterState): BoardMap[] {
@@ -148,25 +154,30 @@ export function boardLayout(
       printed: tile.rotation == null ? undefined : piece?.terrain,
       elevation: tile.rotation == null ? undefined : piece?.elevation,
       hidden: area && !revealed.has(area.id) ? area : undefined,
+      masked: tile.masked || undefined,
     })
   }
   const fog = [...tiles.values()].filter((t) => t.hidden)
   const underFog = (x: number, y: number) => fog.some((t) => covers(t, x, y))
 
   const zones = maps.flatMap((m) => m.zones).map((z) => ({ key: z.id, kind: z.kind ?? 'zone', ...z.rect }))
-  const elevation = maps
-    .flatMap((m) => m.elevation)
-    .map((e, i) => ({ key: `elevation-${i}`, kind: 'elevation', level: e.level, ...e.rect }))
-  const currents = maps
-    .flatMap((m) => m.currents)
-    .flatMap((current, i): CurrentShape[] => {
-      const angle = DIRECTIONS[current.direction ?? '']
-      const area = current.rect ?? [...tiles.values()].find((t) => t.ref === current.tile)
-      if (angle === undefined || !area || underFog(area.x, area.y)) return []
-      return [
-        { key: `current-${i}`, x: area.x + area.w / 2, y: area.y + area.h / 2, angle, strength: current.strength },
-      ]
-    })
+  const currents = currentLanes(
+    maps.flatMap((m) => m.currents),
+    (ref) => [...tiles.values()].find((t) => t.ref === ref),
+  ).filter((lane) => !underFog(Math.floor(lane.x), Math.floor(lane.y)))
+  const levels = new Map<string, number>()
+  for (const tile of tiles.values())
+    if (tile.elevation && !tile.hidden)
+      printedElevation({ x: tile.x, y: tile.y, rotation: tile.rotation, elevation: tile.elevation }).forEach((v, k) =>
+        levels.set(k, v),
+      )
+  raise(
+    levels,
+    maps.flatMap((m) => m.elevation).filter((e) => !underFog(e.rect.x, e.rect.y)),
+  )
+  const ledges = elevationLedges(levels, squaresOf([...tiles.values()])).filter(
+    (l) => !underFog(l.x1 === l.x2 ? l.x1 - 1 : l.x1, l.y1 === l.y2 ? l.y1 - 1 : l.y1) && !underFog(l.x1, l.y1),
+  )
 
   const onBoard = encounter.tokens.filter((t) => !t.removed)
   const tokens = onBoard.flatMap((token): TokenShape[] => {
@@ -270,7 +281,10 @@ export function boardLayout(
       .map((c) => ({ id: c.instance, kind: 'combatant' as const, name: c.instance })),
   ]
 
-  const figures = [...combatants, ...adventurers, ...allies]
+  const roundTokens = tokens.filter((tk) => tk.round)
+  const figures = [...combatants, ...adventurers, ...allies].map((f) =>
+    standsOnToken({ x: f.x, y: f.y, n: f.size }, roundTokens) ? { ...f, onToken: true } : f,
+  )
   const extents = [
     ...tiles.values(),
     ...zones,
@@ -284,7 +298,8 @@ export function boardLayout(
     height: Math.max(1, ...extents.map((e) => e.y + e.h)),
     tiles: [...tiles.values()],
     zones: zones.filter((z) => !underFog(z.x, z.y)),
-    elevation: elevation.filter((e) => !underFog(e.x, e.y)),
+    ledges,
+    levels,
     currents,
     tokens,
     figures,
