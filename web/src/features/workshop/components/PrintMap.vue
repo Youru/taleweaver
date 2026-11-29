@@ -183,13 +183,16 @@ function drawn(layer: { key: string; faded: boolean; terrainOnly?: boolean; map:
   const figures = [...placed, ...starters].filter(
     (f, i, all) => all.findIndex((o) => same(o, f)) === -1 || all.findIndex((o) => same(o, f)) === i,
   )
-  // The currents: an arrow in the middle of their area, pointing the way they flow
+  // The currents: a blue trail across their whole area, the way they flow, as in the books
   type Current = { rect?: { x: number; y: number; w: number; h: number }; tile?: string; direction?: string }
   const currents = ((layer.map.currents ?? []) as Current[]).flatMap((c, i) => {
     const angle = FLOW[c.direction ?? '']
     const tile = layer.map.tiles.find((t) => t.ref === c.tile)
     const area = c.rect ?? (tile && { x: tile.x, y: tile.y, w: TILE, h: TILE })
-    return angle === undefined || !area ? [] : [{ key: i, x: area.x + area.w / 2, y: area.y + area.h / 2, angle }]
+    if (angle === undefined || !area) return []
+    const across = angle % 180 === 0
+    return [{ key: i, x: area.x + area.w / 2, y: area.y + area.h / 2, angle, length: across ? area.w : area.h,
+              width: across ? area.h : area.w }]
   })
   // The starting zones over the terrain they lie on (a start drawn on water), under the round tokens
   const zones = layer.map.zones.filter((z) => z.kind !== START_ZONE || typeof z.adventurer !== 'string')
@@ -204,6 +207,14 @@ function drawn(layer: { key: string; faded: boolean; terrainOnly?: boolean; map:
     figures,
     currents,
   }
+}
+/** A band from end to end of a current's area (centred, pointing +x), its head a chevron at the downstream end. */
+function trail(length: number, width: number): string {
+  const half = length / 2 - 8
+  const w = width / 2
+  const head = Math.min(width, length / 3)
+  return `M ${-half} ${-w} L ${half - head} ${-w} L ${half - head} ${-w * 1.6} L ${half} 0 L ${half - head} ${w * 1.6} ` +
+    `L ${half - head} ${w} L ${-half} ${w} L ${-half + head * 0.5} 0 Z`
 }
 const FLOW: Record<string, number> = { east: 0, south: 90, west: 180, north: 270 }
 /** On the adventurers' side: a Command card (an ally), or a figure of the players' camp. */
@@ -237,6 +248,11 @@ const drawing = computed(() => layers.value.map(drawn))
     :aria-label="t('workshop.print.map')"
   >
     <defs>
+      <linearGradient :id="`${clipId}-flow`" gradientUnits="objectBoundingBox">
+        <stop offset="0" stop-color="#7fc4ef" stop-opacity="0.15" />
+        <stop offset="0.6" stop-color="#3b8fd4" stop-opacity="0.6" />
+        <stop offset="1" stop-color="#1d5f9e" stop-opacity="0.85" />
+      </linearGradient>
       <clipPath :id="clipId" clipPathUnits="objectBoundingBox">
         <circle cx="0.5" cy="0.5" r="0.5" />
       </clipPath>
@@ -418,8 +434,7 @@ const drawing = computed(() => layers.value.map(drawn))
           class="current"
           :transform="`translate(${c.x * S} ${c.y * S}) rotate(${c.angle})`"
         >
-          <path class="under" d="M -120 0 L 80 0 M 40 -40 L 100 0 L 40 40" />
-          <path d="M -120 0 L 80 0 M 40 -40 L 100 0 L 40 40" />
+          <path class="trail" :d="trail(c.length * S, Math.min(c.width * S * 0.5, 90))" :fill="`url(#${clipId}-flow)`" />
         </g>
         <g v-for="f in layer.figures" :key="f.key" :class="{ own: f.own }">
           <circle class="base" :cx="(f.x + f.n / 2) * S" :cy="(f.y + f.n / 2) * S" :r="f.n * S * 0.44" />
@@ -560,15 +575,10 @@ const drawing = computed(() => layers.value.map(drawn))
   stroke: #4caf3e;
 }
 /* White on a dark edge: seen on the water as on paper */
-.current path {
-  fill: none;
-  stroke: #fff;
-  stroke-width: 10;
-  stroke-linecap: round;
+.current .trail {
+  stroke: #1d5f9e;
+  stroke-opacity: 0.7;
+  stroke-width: 3;
   stroke-linejoin: round;
-}
-.current path.under {
-  stroke: #0c2d48;
-  stroke-width: 22;
 }
 </style>
