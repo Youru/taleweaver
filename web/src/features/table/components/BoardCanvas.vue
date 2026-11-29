@@ -411,6 +411,7 @@ function select(selection: Selection) {
             friendly: figure.friendly,
             selected: isSelected('figure', figure.id),
             dragged: drag?.id === figure.id,
+            large: figure.size > 1,
           },
         ]"
         :data-figure="figure.id"
@@ -577,6 +578,13 @@ svg {
 }
 .figure .base {
   fill: #e5e5e5;
+}
+/* A large base hides most of its cells: let the terrain printed or laid under it show through */
+.figure.large .base {
+  fill-opacity: 0.35;
+}
+.figure.large image {
+  opacity: 0.7;
 }
 .figure .ring {
   fill: none;
