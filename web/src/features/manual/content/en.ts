@@ -430,6 +430,7 @@ export const en: Manual = {
             {
               steps: [
                 'In [[app.workshop]], choose [[workshop.new]], or [[workshop.duplicate]] to start from an official scenario.',
+                'Pick its [[workshop.kindLabel]]: a followed story (an Act), a standalone adventure, or a bounty, with its difficulty from 1 to 5. A bounty is not launched on its own: a Story Round offers it when its difficulty allows. Official scenarios are grouped by type; those marked [[workshop.wip]] cannot be played yet.',
                 'Link scenes, encounters and Story Rounds on the graph, then fill in their sheets.',
                 'Draw each encounter’s map with [[workshop.map.open]]: tiles, tokens, enemies, start and hidden areas.',
                 'Add events, hidden texts and the party’s starting rules.',

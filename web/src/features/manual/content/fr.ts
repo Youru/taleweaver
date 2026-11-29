@@ -430,6 +430,7 @@ export const fr: Manual = {
             {
               steps: [
                 'Dans [[app.workshop]], choisissez [[workshop.new]], ou [[workshop.duplicate]] pour partir d’un scénario officiel.',
+                'Choisissez son [[workshop.kindLabel]] : une histoire suivie (un Acte), une aventure indépendante, ou une prime, avec sa difficulté de 1 à 5. Une prime ne se lance pas seule : une phase d’histoire la propose si sa difficulté le permet. Les scénarios officiels sont rangés par type ; ceux marqués [[workshop.wip]] ne se jouent pas encore.',
                 'Reliez scènes, rencontres et phases d’histoire sur le graphe, puis remplissez leur fiche.',
                 'Dessinez la carte de chaque rencontre avec [[workshop.map.open]] : tuiles, jetons, ennemis, départ et zones cachées.',
                 'Ajoutez événements, textes cachés et règles de départ du groupe.',
