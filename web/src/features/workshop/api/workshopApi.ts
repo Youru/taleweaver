@@ -17,12 +17,15 @@ export interface PrintQuery {
 /** "homebrew:scenario/my-bounty" → "my-bounty". */
 export const nameOf = (id: string) => id.split('/').pop() ?? ''
 
+/** "be1:scenario/the-cave-sickle-queen" → "be1". */
+export const packOf = (id: string) => id.split(':')[0] ?? 'homebrew'
+
 export const workshopApi = {
   list: (signal?: AbortSignal) => http<WorkshopSummary[]>('/api/scenarios', { signal }),
   get: (id: string, signal?: AbortSignal) => http<DraftScenario>(scenarioPath(id), { signal }),
-  /** Saves a homebrew scenario and returns what is left to fix. */
+  /** Saves a homebrew scenario (or corrects an official one, when the API allows it) and returns what is left to fix. */
   save: (scenario: DraftScenario) =>
-    http<ScenarioReport>(`/api/scenarios/homebrew/${encodeURIComponent(nameOf(scenario.id))}`, {
+    http<ScenarioReport>(`/api/scenarios/${encodeURIComponent(packOf(scenario.id))}/${encodeURIComponent(nameOf(scenario.id))}`, {
       method: 'PUT',
       body: scenario,
     }),

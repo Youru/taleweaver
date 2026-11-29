@@ -38,7 +38,7 @@ public static class JsonDefaults
             if (property.PropertyType != typeof(string) && typeof(IEnumerable).IsAssignableFrom(property.PropertyType)
                 && !property.IsRequired && property.AttributeProvider?.IsDefined(typeof(KeptWhenEmptyAttribute), inherit: false) != true)
             {
-                property.ShouldSerialize = (_, value) => value is not ICollection { Count: 0 };
+                property.ShouldSerialize = (_, value) => value is not (null or ICollection { Count: 0 });
             }
         }
     }

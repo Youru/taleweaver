@@ -136,6 +136,9 @@ public sealed record Node
 {
     public const string EncounterType = "encounter";
 
+    /// <summary>A note of the author, for whoever edits the file: kept, never shown in play.</summary>
+    public LocalizedText? Note { get; init; }
+
     public required string Id { get; init; }
 
     /// <summary>scene, encounter, choice…</summary>
@@ -272,6 +275,9 @@ public sealed record BoardMap
 {
     public int? NorthArrow { get; init; }
 
+    /// <summary>A note of the author, for whoever edits the file: kept, never shown in play.</summary>
+    public LocalizedText? Note { get; init; }
+
     public IReadOnlyList<MapTile> Tiles { get; init; } = [];
 
     public IReadOnlyList<MapToken> Tokens { get; init; } = [];
@@ -377,6 +383,9 @@ public sealed record Setup
     public string? AdventurersStart { get; init; }
 
     public IReadOnlyList<HiddenCardReveal> RevealHiddenCards { get; init; } = [];
+
+    /// <summary>A note of the author, for whoever edits the file: kept, never shown in play.</summary>
+    public LocalizedText? Note { get; init; }
 }
 
 /// <summary>A combatant placed by the setup: by <see cref="Family"/> (card chosen from the loot level) or by <see cref="Ref"/>.</summary>
@@ -393,6 +402,12 @@ public sealed record CombatantPlacement
     public string? InitiativeCard { get; init; }
 
     public Cell? At { get; init; }
+
+    /// <summary>
+    /// The activation number printed on the figure in the book's diagram (its base snap): this one is taken when
+    /// free, and the card that carries it; none: the lowest free one (rulebook p. 61).
+    /// </summary>
+    public int? Number { get; init; }
 
     /// <summary>Loot level of this figure's card when it differs from the encounter's ("Common Fragors").</summary>
     public string? LootLevel { get; init; }
@@ -467,7 +482,8 @@ public sealed record Achievement
     public IReadOnlyList<ScenarioAction> Actions { get; init; } = [];
 }
 
-public sealed record SpecialRule(string Id, LocalizedText Name, LocalizedText Text);
+/// <param name="HiddenText">Its hidden text, as printed in the book: kept for the edition, read by the GM.</param>
+public sealed record SpecialRule(string Id, LocalizedText Name, LocalizedText Text, LocalizedText? HiddenText = null);
 
 public sealed record TokenRule
 {

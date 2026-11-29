@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { onBeforeRouteLeave, useRouter } from 'vue-router'
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import Button from 'primevue/button'
 import Drawer from 'primevue/drawer'
@@ -36,7 +36,11 @@ const { t } = useI18n()
 const router = useRouter()
 const confirm = useConfirm()
 const { language } = storeToRefs(usePreferences())
-const id = computed(() => `homebrew:scenario/${props.name}`)
+const route = useRoute()
+/** ?pack=be1: an official scenario being corrected (saved in place where the API allows it). */
+const pack = computed(() => (typeof route.query.pack === 'string' && route.query.pack) || 'homebrew')
+const official = computed(() => pack.value !== 'homebrew')
+const id = computed(() => `${pack.value}:scenario/${props.name}`)
 const saved = useDraft(id)
 const editor = useEditor(saved.data, language)
 const {
@@ -330,6 +334,7 @@ function started(game: GameView) {
           @click="test"
         />
       </header>
+      <Message v-if="official" severity="warn" icon="pi pi-exclamation-triangle">{{ t('workshop.correcting') }}</Message>
       <Message v-if="saveError" severity="error" closable @close="save.reset()">{{ saveError }}</Message>
 
       <MapEditor

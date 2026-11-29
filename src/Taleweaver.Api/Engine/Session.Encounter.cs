@@ -514,7 +514,7 @@ internal sealed partial class Session
     }
 
     private static ScenarioAction SpawnOf(CombatantPlacement placement) =>
-        With(With(SpawnActionOf(placement), "side", placement.Side), "summoner", placement.Summoner);
+        With(With(With(SpawnActionOf(placement), "side", placement.Side), "summoner", placement.Summoner), "number", placement.Number);
 
     private static ScenarioAction SpawnActionOf(CombatantPlacement placement) => new()
     {
@@ -570,7 +570,7 @@ internal sealed partial class Session
         {
             var figure = action.Ref is not null
                 ? action.Ref.StartsWith(FigurePrefix, StringComparison.Ordinal) ? SceneFigureOf(action) : NamedFigure(action)
-                : FamilyFigure(action.Family!, lootLevel, possibleSpawns ?? !fromSetup);
+                : FamilyFigure(action.Family!, lootLevel, possibleSpawns ?? !fromSetup, i == 0 ? ExtraNumber(action, "number") : null);
             if (figure is null)
             {
                 Log("spawnImpossible", args: Args(("family", action.Family), ("ref", action.Ref)));
@@ -648,7 +648,8 @@ internal sealed partial class Session
     /// card is required, draw one at random among the Possible Spawns: the Base cards whose group is free, their
     /// Variations (same group), and the Alternates of this family not on the board, prerequisites met.
     /// </summary>
-    private CombatantState? FamilyFigure(string family, string? lootLevel, bool possibleSpawns)
+    /// <param name="wanted">The number printed in the diagram: taken when free (with the card carrying it).</param>
+    private CombatantState? FamilyFigure(string family, string? lootLevel, bool possibleSpawns, int? wanted = null)
     {
         possibleSpawns &= !Options.LessVariety;
         var chosen = Options.NoScaling ? Catalog.LowestCardFor(family) : Catalog.CardFor(family, lootLevel);
@@ -661,6 +662,10 @@ internal sealed partial class Session
         var variations = possibleSpawns ? Replacements(family, chosen.LootLevel).Where(c => c.SpawnRule!.VariationOf is not null).ToList() : [];
         var sameFigures = bases.Concat(variations).Select(c => c.Id).ToHashSet();
         var taken = Alive().Where(c => sameFigures.Contains(c.Card) || c.Family == family).Select(c => c.Number).ToHashSet();
+        if (wanted is { } n && !taken.Contains(n) && WantedFigure(n, bases, sameFigures, taken) is { } asked)
+        {
+            return asked;
+        }
 
         // A card in use with a free number: no new card required.
         var inUse = Alive().Where(c => sameFigures.Contains(c.Card)).Select(c => c.Card).Distinct()
@@ -711,6 +716,28 @@ internal sealed partial class Session
         }
 
         return Figure(card, ActivationNumbers(GroupOf(card)).First(n => !taken.Contains(n)));
+    }
+
+    /// <summary>
+    /// The figure of number <paramref name="n"/>: on a card already in use whose group has it, else on the Base card
+    /// whose group has it and is free, else (cards without activation numbers) on the first card.
+    /// </summary>
+    private CombatantState? WantedFigure(int n, IReadOnlyList<Combatant> bases, IReadOnlySet<string> sameFigures, IReadOnlySet<int> taken)
+    {
+        var inUse = Alive().Where(c => sameFigures.Contains(c.Card)).Select(c => Catalog.FindCombatant(c.Card)!)
+            .FirstOrDefault(c => ActivationNumbers(GroupOf(c)).Contains(n));
+        if (inUse is not null)
+        {
+            return Figure(inUse, n);
+        }
+
+        var free = bases.FirstOrDefault(c => ActivationNumbers(c.Activation).Contains(n) && ActivationNumbers(c.Activation).All(x => !taken.Contains(x)));
+        if (free is not null)
+        {
+            return Figure(free, n);
+        }
+
+        return bases.Count > 0 && bases.All(c => !ActivationNumbers(c.Activation).Any()) ? Figure(bases[0], n) : null;
     }
 
     private CombatantState Figure(Combatant card, int number) => new()

@@ -142,6 +142,7 @@ const combatants = computed(() =>
         size,
         ...(({ image, portrait }) => ({ href: assetUrl(image), portrait }))(figureArt(props.pieces, family)),
         name: (family && pick(props.pieces?.families[family]?.name, language.value)) || family || c.ref || '?',
+        number: typeof c.number === 'number' ? c.number : undefined,
       },
     ]
   }),
@@ -475,6 +476,15 @@ const zoneLabel = (kind: string | undefined, id: string) => (kind === START_ZONE
           {{ c.name.slice(0, 2) }}
         </text>
         <circle class="ring" :cx="(c.x + c.size / 2) * S" :cy="(c.y + c.size / 2) * S" :r="c.size * S * 0.44" />
+        <text
+          v-if="c.number"
+          class="number"
+          :x="(c.x + c.size / 2) * S"
+          :y="(c.y + c.size - 0.2) * S"
+          :style="{ fontSize: `${S * 0.36}px` }"
+        >
+          {{ c.number }}
+        </text>
       </g>
 
       <rect
@@ -500,6 +510,17 @@ const zoneLabel = (kind: string | undefined, id: string) => (kind === START_ZONE
 </template>
 
 <style scoped>
+.number {
+  fill: #fff;
+  stroke: #1a1a1a;
+  stroke-width: 3px;
+  paint-order: stroke;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: middle;
+  pointer-events: none;
+}
 /* The board under a diagram being edited */
 .underlay {
   opacity: 0.35;

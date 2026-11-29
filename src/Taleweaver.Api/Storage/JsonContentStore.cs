@@ -27,6 +27,11 @@ public sealed class JsonContentStore(IOptions<ContentOptions> options, IHostEnvi
     private bool IsHomebrew(string path) =>
         Path.GetFullPath(path).StartsWith(HomebrewPath + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>An official scenario of this content (not an installed pack's), when its correction is allowed.</summary>
+    private bool IsCorrectable(string path) =>
+        _options.EditOfficialScenarios && !IsHomebrew(path)
+        && Path.GetFullPath(path).StartsWith(Path.GetFullPath(ScenariosPath) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+
     public async Task<IReadOnlyList<Pack>> GetPacksAsync(CancellationToken cancellationToken)
     {
         if (_packs is not null)
@@ -70,7 +75,7 @@ public sealed class JsonContentStore(IOptions<ContentOptions> options, IHostEnvi
     {
         var index = await IndexScenariosAsync(cancellationToken);
         return index.Values
-            .Select(entry => new ScenarioSummary(entry.Scenario.Id, entry.Scenario.Title, entry.Scenario.Kind, entry.Scenario.Packs, IsHomebrew(entry.Path), entry.Scenario.Status))
+            .Select(entry => new ScenarioSummary(entry.Scenario.Id, entry.Scenario.Title, entry.Scenario.Kind, entry.Scenario.Packs, IsHomebrew(entry.Path), entry.Scenario.Status, IsCorrectable(entry.Path)))
             .OrderBy(s => s.Id, StringComparer.Ordinal)
             .ToList();
     }
@@ -104,7 +109,7 @@ public sealed class JsonContentStore(IOptions<ContentOptions> options, IHostEnvi
             }
             else
             {
-                await AtomicFile.WriteJsonAsync(target, scenario, cancellationToken);
+                await AtomicFile.WriteJsonKeepingLayoutAsync(target, scenario, cancellationToken);
             }
 
             if (target != path)

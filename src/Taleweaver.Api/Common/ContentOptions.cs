@@ -33,4 +33,10 @@ public sealed class ContentOptions
 
     /// <summary>A folder where the user may drop content pack files (.zip): installed at start. Empty: none.</summary>
     public string DroppedPacksPath { get; set; } = "";
+
+    /// <summary>
+    /// The workshop may save the scenarios of the packs in place (their files under <see cref="ScenariosDirectory"/>,
+    /// in their own layout), to correct them. Off by default: set only on the machine of whoever keeps the content.
+    /// </summary>
+    public bool EditOfficialScenarios { get; set; }
 }

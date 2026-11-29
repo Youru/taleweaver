@@ -121,6 +121,8 @@ export interface WorkshopSummary {
   kind?: string
   packs: string[]
   editable?: boolean
+  /** An official scenario the workshop may save in place (the API's EditOfficialScenarios). */
+  correctable?: boolean
   /** "wip": a placeholder, not encoded yet. */
   status?: string
 }

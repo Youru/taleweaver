@@ -169,6 +169,8 @@ function drawn(layer: { key: string; faded: boolean; terrainOnly?: boolean; map:
         portrait: art.portrait,
         label,
         own: friendlyOf(c),
+        // The activation number the book prints on the figure (setup "number")
+        number: typeof c.number === 'number' ? c.number : undefined,
       },
     ]
   })
@@ -187,6 +189,7 @@ function drawn(layer: { key: string; faded: boolean; terrainOnly?: boolean; map:
         portrait: art.portrait,
         label: who,
         own: true,
+        number: undefined as number | undefined,
       },
     ]
   })
@@ -500,6 +503,15 @@ const drawing = computed(() => layers.value.map(drawn))
             {{ f.label }}
           </text>
           <circle class="ring" :cx="(f.left + f.size / 2) * S" :cy="(f.top + f.size / 2) * S" :r="f.size * S * 0.44" />
+          <text
+            v-if="f.number"
+            class="number"
+            :x="(f.left + f.size / 2) * S"
+            :y="(f.top + f.size - Math.min(f.size, 1) * 0.2) * S"
+            :style="{ fontSize: `${Math.min(f.size, 1) * S * 0.36}px` }"
+          >
+            {{ f.number }}
+          </text>
         </g>
         <!-- Greyed by blending a sepia over it, then a pale veil: blend modes stay vector in the PDF,
              where a CSS filter turned every faded board into a large picture (MBs a page) -->
@@ -607,6 +619,16 @@ const drawing = computed(() => layers.value.map(drawn))
 }
 .base {
   fill: #e5e5e5;
+}
+.number {
+  fill: #fff;
+  stroke: #1a1a1a;
+  stroke-width: 5px;
+  paint-order: stroke;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: middle;
 }
 .ring {
   fill: none;

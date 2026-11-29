@@ -138,6 +138,7 @@ public sealed record AiStep
     public IReadOnlyList<AiInstruction> Instructions { get; init; } = [];
 
     /// <summary>CONTINUE DOWN: after the instructions, evaluate the next step too.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool ContinueDown { get; init; }
 
     /// <summary>

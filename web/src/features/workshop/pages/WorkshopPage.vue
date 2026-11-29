@@ -15,7 +15,7 @@ import { pick } from '@/shared/lib/localized'
 import { usePreferences } from '@/shared/lib/preferences'
 import { useDeleteDraft, useSaveDraft, useWorkshopList } from '../api/queries'
 import type { DraftScenario, WorkshopSummary } from '../api/types'
-import { nameOf, workshopApi } from '../api/workshopApi'
+import { nameOf, packOf, workshopApi } from '../api/workshopApi'
 import { newScene, slug, text } from '../lib/graph'
 import { exportedFileName, readImported } from '../lib/sharing'
 import ScenarioKindField from '../components/ScenarioKindField.vue'
@@ -58,6 +58,11 @@ function printOut(id: string) {
 
 function open(name: string) {
   void router.push({ name: 'workshop-editor', params: { name } })
+}
+
+/** An official scenario in the editor, saved in place (only where the API allows it). */
+function correct(id: string) {
+  void router.push({ name: 'workshop-editor', params: { name: nameOf(id) }, query: { pack: packOf(id) } })
 }
 
 /** Saves the new scenario, then opens it (awaited: a callback given to mutate() can be skipped). */
@@ -204,7 +209,7 @@ const error = computed(() => {
           <div class="cards">
             <Card v-for="scenario in group.scenarios" :key="scenario.id">
               <template #title>{{ pick(scenario.title, language) }}</template>
-              <template #subtitle>{{ t('workshop.readOnly') }}<template v-if="scenario.status === 'wip'"> · {{ t('workshop.wip') }}</template></template>
+              <template #subtitle>{{ scenario.correctable ? t('workshop.correctable') : t('workshop.readOnly') }}<template v-if="scenario.status === 'wip'"> · {{ t('workshop.wip') }}</template></template>
               <template #footer>
                 <div class="actions">
                   <Button
@@ -214,6 +219,14 @@ const error = computed(() => {
                     severity="secondary"
                     :loading="save.isPending.value"
                     @click="duplicate(scenario)"
+                  />
+                  <Button
+                    v-if="scenario.correctable"
+                    :label="t('workshop.correct')"
+                    :aria-label="t('workshop.correctScenario', { title: pick(scenario.title, language) })"
+                    icon="pi pi-pencil"
+                    severity="secondary"
+                    @click="correct(scenario.id)"
                   />
                   <Button
                     icon="pi pi-print"

@@ -16,6 +16,13 @@ cd taleweaver && dotnet run --project src/Taleweaver.Api
 - Document OpenAPI sur `/openapi/v1.json` (Development).
 - Le contenu est lu depuis la racine du dépôt : section `Content` de `appsettings.json` (`RootPath`, `EnabledPacks` : vide = tous les packs de `packs/`, écartés si une dépendance manque ; un pack peut remplacer des cartes d'un autre via `overrides`).
 
+### Corriger les scénarios officiels depuis l'atelier
+
+Réglage `Content:EditOfficialScenarios` (désactivé par défaut). Activé, l'atelier montre « Corriger » sur les scénarios des packs de `scenarios/` (pas ceux d'un pack installé) : l'éditeur s'ouvre sur `/workshop/<nom>?pack=<pack>` et l'enregistrement (`PUT /api/scenarios/<pack>/<nom>`) réécrit le fichier **en place**, jamais un nouveau, jamais une suppression.
+
+- Pour une seule machine : un `appsettings.Local.json` (`{ "Content": { "EditOfficialScenarios": true } }`), cherché depuis le dossier de lancement en remontant (la racine du dépôt de contenu convient). Ignoré par git, jamais lu par l'appli livrée ni par les tests.
+- L'écriture garde la forme du fichier (`AtomicFile.WriteJsonKeepingLayoutAsync`) : ordre des champs, indentation, fins de ligne, champs vides écrits à la main, caractères non échappés (espace insécable, emoji). Enregistré sans changement, un fichier revient à l'octet près : `OfficialRoundTripTests` le vérifie sur tous les scénarios du dépôt. Un champ ajouté au JSON à la main doit exister dans le modèle C#, sinon ce test le signale (il serait perdu à l'enregistrement).
+
 ## Livrer (exe Windows, Linux)
 
 ```bash

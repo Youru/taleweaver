@@ -31,6 +31,24 @@ if (PackagedApp.IsPackaged)
 
 var builder = packaged?.CreateBuilder() ?? WebApplication.CreateBuilder(args);
 
+// The settings of this machine only (never versioned, never packaged): e.g. Content:EditOfficialScenarios.
+// Not when a test hosts the API (its entry assembly is the test's): the tests see the defaults.
+if (packaged is null && System.Reflection.Assembly.GetEntryAssembly() == typeof(Program).Assembly)
+{
+    // From the folder the API was started in, then up: the content repository may hold it beside this one
+    for (var dir = new DirectoryInfo(builder.Environment.ContentRootPath); dir is not null; dir = dir.Parent)
+    {
+        var local = Path.Combine(dir.FullName, "appsettings.Local.json");
+        if (File.Exists(local))
+        {
+            builder.Configuration.AddJsonFile(local, optional: true, reloadOnChange: true);
+            break;
+        }
+    }
+
+    builder.Configuration.AddCommandLine(args);
+}
+
 builder.Services.AddOptions<ContentOptions>().BindConfiguration(ContentOptions.Section);
 builder.Services.ConfigureHttpJsonOptions(o => JsonDefaults.Configure(o.SerializerOptions));
 builder.Services.AddProblemDetails();

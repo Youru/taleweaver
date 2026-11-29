@@ -26,4 +26,5 @@ public interface IContentStore
 }
 
 /// <param name="Editable">Made in the workshop (homebrew): it may be changed or deleted; official scenarios are read only.</param>
-public sealed record ScenarioSummary(string Id, LocalizedText Title, string? Kind, IReadOnlyList<string> Packs, bool Editable = false, string? Status = null);
+/// <param name="Correctable">An official scenario the workshop may save in place (ContentOptions.EditOfficialScenarios), never delete.</param>
+public sealed record ScenarioSummary(string Id, LocalizedText Title, string? Kind, IReadOnlyList<string> Packs, bool Editable = false, string? Status = null, bool Correctable = false);

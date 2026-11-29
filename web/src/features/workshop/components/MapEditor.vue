@@ -261,6 +261,15 @@ function setCombatant(patch: (c: DraftPlacement) => DraftPlacement) {
     setup: { ...b.setup, combatants: b.setup.combatants.map((c, i) => (i === index ? patch(c) : c)) },
   }))
 }
+/** The activation number printed on the figure in the book (none: the lowest free one in play). */
+function setNumber(n: number | null) {
+  setCombatant((c) => {
+    const next: DraftPlacement = { ...c }
+    if (n) next.number = n
+    else delete next.number
+    return next
+  })
+}
 function setAlly(card: string | null) {
   setCombatant((c) => {
     const next: DraftPlacement = { ...c }
@@ -697,6 +706,18 @@ function newArea() {
             />
           </label>
           <p class="help">{{ t('workshop.map.familyHelp') }}</p>
+          <label class="field">
+            {{ t('workshop.map.number') }}
+            <InputNumber
+              :model-value="typeof combatant.number === 'number' ? combatant.number : null"
+              :min="1"
+              :max="20"
+              show-buttons
+              :aria-label="t('workshop.map.number')"
+              @update:model-value="(v: number | null) => setNumber(v)"
+            />
+          </label>
+          <p class="help">{{ t('workshop.map.numberHelp') }}</p>
           <label class="field">
             {{ t('workshop.map.ally') }}
             <Select

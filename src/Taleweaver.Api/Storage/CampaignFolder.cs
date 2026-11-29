@@ -81,15 +81,17 @@ public static class CampaignFolder
             var chapterFolder = Path.Combine(folder, chapter.Id);
             var steps = scenario.Nodes.Where(n => n.Chapter == chapter.Id).ToList();
             Directory.CreateDirectory(chapterFolder);
-            foreach (var old in StepFiles(chapterFolder))
+            // Only the steps gone: the others are rewritten in their own layout (AtomicFile)
+            var kept = steps.Select(n => $"{n.Id}.json").ToHashSet(StringComparer.OrdinalIgnoreCase);
+            foreach (var old in StepFiles(chapterFolder).Where(f => !kept.Contains(Path.GetFileName(f))))
             {
                 File.Delete(old);
             }
 
-            await AtomicFile.WriteJsonAsync(Path.Combine(chapterFolder, ChapterFile), new Chapter(chapter.Title, steps.Select(n => n.Id).ToList()), cancellationToken);
+            await AtomicFile.WriteJsonKeepingLayoutAsync(Path.Combine(chapterFolder, ChapterFile), new Chapter(chapter.Title, steps.Select(n => n.Id).ToList()), cancellationToken);
             foreach (var step in steps)
             {
-                await AtomicFile.WriteJsonAsync(Path.Combine(chapterFolder, $"{step.Id}.json"), step with { Chapter = null }, cancellationToken);
+                await AtomicFile.WriteJsonKeepingLayoutAsync(Path.Combine(chapterFolder, $"{step.Id}.json"), step with { Chapter = null }, cancellationToken);
             }
         }
 
@@ -101,7 +103,7 @@ public static class CampaignFolder
             }
         }
 
-        await AtomicFile.WriteJsonAsync(Path.Combine(folder, HeaderFile), header, cancellationToken);
+        await AtomicFile.WriteJsonKeepingLayoutAsync(Path.Combine(folder, HeaderFile), header, cancellationToken);
     }
 
     private static IEnumerable<string> StepFiles(string chapterFolder) =>

@@ -19,6 +19,23 @@ public class PossibleSpawnsTests
     }
 
     [Fact]
+    public void Setup_NumbersOfTheDiagram_GivesEachFigureItsNumberAndCard()
+    {
+        var game = Game(setupBrutes: 3, attempted: false, numbers: [3, 1, 2]);
+
+        game.Encounter.Combatants.Select(c => (c.Instance, c.Number, c.Card)).Should().Equal(
+            ("brute-3", 3, "hb:combatant/brute-3-4"), ("brute-1", 1, "hb:combatant/brute-1-2"), ("brute-2", 2, "hb:combatant/brute-1-2"));
+    }
+
+    [Fact]
+    public void Setup_NumberAlreadyTaken_FallsBackToTheLowestFree()
+    {
+        var game = Game(setupBrutes: 2, attempted: false, numbers: [1, 1]);
+
+        game.Encounter.Combatants.Select(c => c.Number).Should().Equal(1, 2);
+    }
+
+    [Fact]
     public void Spawn_CardInUseWithAFreeNumber_CompletesItsGroupWithoutDrawing()
     {
         var game = Game(setupBrutes: 1, attempted: true);
@@ -109,7 +126,7 @@ public class PossibleSpawnsTests
         game.State.Campaign.AttemptedScenarios.Should().Equal(Lair);
     }
 
-    private static EngineDriver Game(int setupBrutes, bool attempted, int totemSpawns = 1, int seed = 7, LootCard[]? lootDeck = null)
+    private static EngineDriver Game(int setupBrutes, bool attempted, int totemSpawns = 1, int seed = 7, LootCard[]? lootDeck = null, int?[]? numbers = null)
     {
         var catalog = new Catalog(
         [
@@ -145,7 +162,7 @@ public class PossibleSpawnsTests
                     Id = "fight",
                     Type = Node.EncounterType,
                     LootLevel = "common",
-                    Setup = new Setup { Combatants = Enumerable.Range(0, setupBrutes).Select(_ => new CombatantPlacement { Family = "brute" }).ToList() },
+                    Setup = new Setup { Combatants = Enumerable.Range(0, setupBrutes).Select(i => new CombatantPlacement { Family = "brute", Number = numbers?[i] }).ToList() },
                     Tokens = new Dictionary<string, TokenRule> { ["totem:red"] = new() { Events = ["totem"] } },
                     Events =
                     [

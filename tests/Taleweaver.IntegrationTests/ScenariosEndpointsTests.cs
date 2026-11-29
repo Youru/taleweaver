@@ -75,6 +75,16 @@ public class ScenariosEndpointsTests(HomebrewFactory factory) : IClassFixture<Ho
     }
 
     [Fact]
+    public async Task SaveScenario_OfficialScenarioWithoutTheSetting_ReturnsForbidden()
+    {
+        var scenario = await FixtureScenarioAsync();
+
+        var response = await _client.PutAsJsonAsync("/api/scenarios/hb/meadow-ambush", scenario, JsonDefaults.Options, TestContext.Current.CancellationToken);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
     public async Task DeleteScenario_OfficialScenario_IsNotFoundAmongHomebrew()
     {
         var response = await _client.DeleteAsync("/api/scenarios/homebrew/meadow-ambush", TestContext.Current.CancellationToken);
@@ -137,5 +147,44 @@ public class ScenariosEndpointsTests(HomebrewFactory factory) : IClassFixture<Ho
         var response = await _client.PostAsJsonAsync("/api/scenarios/validate", scenario, JsonDefaults.Options, TestContext.Current.CancellationToken);
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         return (await response.Content.ReadFromJsonAsync<ScenarioReport>(JsonDefaults.Options, TestContext.Current.CancellationToken))!;
+    }
+}
+
+/// <summary>With EditOfficialScenarios, an official scenario is saved in place (on a copy of the fixtures).</summary>
+public class CorrectOfficialScenarioTests(CorrectingFactory factory) : IClassFixture<CorrectingFactory>
+{
+    private readonly HttpClient _client = factory.CreateClient();
+
+    [Fact]
+    public async Task SaveScenario_OfficialScenarioWithTheSetting_WritesItsFileInPlace()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var listed = await _client.GetFromJsonAsync<List<ScenarioSummary>>("/api/scenarios", JsonDefaults.Options, cancellationToken);
+        listed.Should().Contain(s => s.Id == "hb:scenario/meadow-ambush" && s.Correctable && !s.Editable);
+        var scenario = (await _client.GetFromJsonAsync<Scenario>("/api/scenarios/hb/meadow-ambush", JsonDefaults.Options, cancellationToken))!;
+
+        var response = await _client.PutAsJsonAsync(
+            "/api/scenarios/hb/meadow-ambush",
+            scenario with { Title = new Dictionary<string, string> { ["fr"] = "Embuscade corrigée" } },
+            JsonDefaults.Options,
+            cancellationToken);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var file = Directory.EnumerateFiles(Path.Combine(factory.RootPath, "scenarios"), "meadow-ambush.json", SearchOption.AllDirectories).Single();
+        (await File.ReadAllTextAsync(file, cancellationToken)).Should().Contain("Embuscade corrigée");
+        // Corrected, never deleted: only the workshop's own scenarios have a DELETE
+        (await _client.DeleteAsync("/api/scenarios/hb/meadow-ambush", cancellationToken)).IsSuccessStatusCode.Should().BeFalse();
+        File.Exists(file).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task SaveScenario_UnknownOfficialScenario_IsNotCreated()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var scenario = (await _client.GetFromJsonAsync<Scenario>("/api/scenarios/hb/meadow-ambush", JsonDefaults.Options, cancellationToken))!;
+
+        var response = await _client.PutAsJsonAsync("/api/scenarios/hb/new-one", scenario with { Id = "hb:scenario/new-one" }, JsonDefaults.Options, cancellationToken);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 }
