@@ -25,7 +25,7 @@ public static class BenchReport
         b.AppendLine($"- Visée : {plan.Aim}");
         b.AppendLine($"- Graine : {plan.Seed} ; options : {Options(p.Options)} ; joueurs : {p.Players} ; aventuriers : {string.Join(", ", p.Party)}");
         b.AppendLine($"- Fin : **{run.End}** ; commandes : {run.History.Count} ; étapes distinctes : {run.Visits.Count} ; rencontres : {run.Encounters.Count} ({run.Encounters.Count(e => e.Outcome == "gagnée")} gagnées, {run.Encounters.Count(e => e.Outcome == "perdue")} perdues) ; reprises : {run.Restarts}");
-        b.AppendLine($"- Bilan : or {s.Campaign.Gold} ; XP {string.Join(", ", s.Campaign.Party.Select(m => $"{m.Name} {m.Xp}"))} ; Disciplines {s.Campaign.Party.Sum(m => m.Disciplines.Count)} ; objets {s.Campaign.Party.Sum(m => m.Equipped.Count + m.Pack.Count) + s.Campaign.Stash.Count} ; variables {s.Campaign.Variables.Count} ; succès {s.Campaign.Achievements.Count}");
+        b.AppendLine($"- Bilan : or {s.Campaign.Gold} ; XP {string.Join(", ", s.Campaign.Party.Select(m => $"{m.Name} {m.Xp}"))} ; Disciplines {s.Campaign.Party.Sum(m => m.Disciplines.Count)} (oubliées {run.Forgotten.Values.Sum()}) ; objets {s.Campaign.Party.Sum(m => m.Equipped.Count + m.Pack.Count) + s.Campaign.Stash.Count} ; variables {s.Campaign.Variables.Count} ; succès {s.Campaign.Achievements.Count}");
         b.AppendLine();
         b.AppendLine("## Anomalies");
         b.AppendLine();

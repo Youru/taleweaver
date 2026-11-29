@@ -118,18 +118,20 @@ const achievements = computed(() => props.state.campaign.achievements ?? [])
       <p v-if="!count" class="muted">{{ t('sheet.noHiddenCard') }}</p>
       <Message v-else-if="cards.isError.value" severity="error">{{ cards.error.value?.message }}</Message>
       <ul v-else class="cards">
-        <li v-for="card in cards.data.value ?? []" :key="`${card.size}:${card.code}`">
-          <strong>{{ t('sheet.card', { size: t(`sheet.size.${card.size}`), code: card.code }) }}</strong>
-          <p v-if="!card.pictures.length" class="muted">{{ t('sheet.fromTheBox') }}</p>
-          <figure v-for="picture in card.pictures" :key="picture.image">
-            <a :href="assetUrl(picture.image)" target="_blank" rel="noopener">
+        <li v-for="card in cards.data.value ?? []" :key="`${card.size}:${card.code}`" :class="['hidden-card', card.size]" tabindex="0">
+          <span class="size">{{ t(`sheet.size.${card.size}`) }}</span>
+          <strong class="code">{{ card.code }}</strong>
+          <span v-if="!card.pictures.length" class="muted box">{{ t('sheet.fromTheBox') }}</span>
+          <span v-for="picture in card.pictures" :key="picture.image" class="actions" @click.stop>
+            <a :href="assetUrl(picture.image)" target="_blank" rel="noopener" :title="pick(picture.name, language)"><i class="pi pi-external-link" /></a>
+            <ShowToPlayersButton :image="picture.image" :caption="pick(picture.name, language)" />
+          </span>
+          <div v-if="card.pictures.length" class="card-preview" role="tooltip">
+            <figure v-for="picture in card.pictures" :key="picture.image">
               <img :src="assetUrl(picture.image, 640)" :alt="pick(picture.name, language)" loading="lazy" />
-            </a>
-            <figcaption>
-              <span>{{ pick(picture.name, language) }}</span>
-              <ShowToPlayersButton :image="picture.image" :caption="pick(picture.name, language)" />
-            </figcaption>
-          </figure>
+              <figcaption>{{ pick(picture.name, language) }}</figcaption>
+            </figure>
+          </div>
         </li>
       </ul>
     </section>
@@ -247,21 +249,80 @@ h3 {
   list-style: none;
   padding: 0;
   margin: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
-  gap: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
-figure {
-  margin: 0.4rem 0 0;
-}
-.cards img {
-  max-width: 100%;
-  max-height: 22rem;
-}
-figcaption {
+.hidden-card {
+  position: relative;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 0.4rem;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 0.4rem;
+  background: var(--p-content-background);
+  cursor: default;
+}
+.hidden-card .size {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+.hidden-card .code {
+  font-variant-numeric: tabular-nums;
+}
+.hidden-card .actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+.hidden-card .box {
+  font-size: 0.8rem;
+}
+/* The preview keeps the cards' real proportions: one width per card size. */
+.card-preview {
+  display: none;
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 0.3rem);
+  left: 0;
+  padding: 0.4rem;
+  gap: 0.4rem;
+  background: var(--p-content-background);
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 0.4rem;
+  box-shadow: 0 0.4rem 1.2rem rgb(0 0 0 / 0.3);
+  pointer-events: none;
+}
+.hidden-card:hover .card-preview,
+.hidden-card:focus-within .card-preview,
+.hidden-card:focus .card-preview {
+  display: flex;
+}
+.card-preview figure {
+  margin: 0;
+}
+.card-preview img {
+  display: block;
+  width: var(--card-width);
+  height: auto;
+}
+.card-preview figcaption {
+  font-size: 0.8rem;
+  text-align: center;
+}
+.hidden-card.small {
+  --card-width: 7rem;
+}
+.hidden-card.medium {
+  --card-width: 10rem;
+}
+.hidden-card.large {
+  --card-width: 14rem;
+}
+.hidden-card.xlarge {
+  --card-width: 19rem;
 }
 .values {
   list-style: none;

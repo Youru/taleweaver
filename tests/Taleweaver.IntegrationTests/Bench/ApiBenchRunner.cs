@@ -216,11 +216,11 @@ public sealed class ApiBenchRunner : BenchRunner
         return view;
     }
 
-    /// <summary>The hidden texts of the step (GM notes, hidden rules, secret Achievements, the question asked): none on a phone.</summary>
+    /// <summary>The hidden texts of the step (GM notes, hidden rules, secret Achievements; the question asked is read aloud, often in the narrative too): none on a phone.</summary>
     private void CheckLeaks(BenchSeat seat, string json)
     {
         var node = Node(State.Encounter?.Node ?? State.Campaign.CurrentNode);
-        var secrets = new List<LocalizedText?> { node?.GmNote, State.Prompt?.Question };
+        var secrets = new List<LocalizedText?> { node?.GmNote };
         secrets.AddRange(node?.HiddenRules.Select(r => r.Text) ?? []);
         secrets.AddRange(node?.Achievements.Select(a => a.HiddenText) ?? []);
         secrets.AddRange(node?.Tokens.Values.Select(t => t.Activation) ?? []);

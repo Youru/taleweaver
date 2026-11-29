@@ -65,6 +65,9 @@ public class BenchRunner
 
     public Dictionary<string, int> Refusals { get; } = [];
 
+    /// <summary>Disciplines forgotten, per adventurer.</summary>
+    public Dictionary<string, int> Forgotten { get; } = [];
+
     public int Restarts { get; private set; }
 
     public string? End { get; private set; }
@@ -254,6 +257,11 @@ public class BenchRunner
         {
             foreach (var member in campaign.Party.Where(m => !m.Injured).ToList())
             {
+                if (member.Disciplines.Count > 0 && _dice.Next(4) == 0)
+                {
+                    ForgetOne(member.Name);
+                }
+
                 LearnOne(member.Name);
             }
         }
@@ -334,6 +342,35 @@ public class BenchRunner
                 CheckDiscipline(adventurer, before);
                 return;
             }
+        }
+    }
+
+    /// <summary>
+    /// The players change their mind: the last Discipline learnt is forgotten, its XP free again (then spent again by
+    /// <see cref="LearnOne"/>). A Discipline the adventurer does not have must be refused.
+    /// </summary>
+    private void ForgetOne(string adventurer)
+    {
+        var member = State.Campaign.Party.First(m => m.Name == adventurer);
+        if (Try(GameCommand.ForgetDiscipline(adventurer, "bench:no-such-discipline"), proposed: false))
+        {
+            Flag(Severity.Wrong, "disciplines", $"Oubli d'une Discipline que {adventurer} n'a pas : accepté.");
+        }
+
+        var last = member.Disciplines[^1];
+        var before = member.Disciplines.Count;
+        var spent = member.Disciplines.Sum(d => d.Xp);
+        if (!Try(GameCommand.ForgetDiscipline(adventurer, last.Id), proposed: false))
+        {
+            Flag(Severity.Wrong, "disciplines", $"Oubli de {last.Id} par {adventurer} refusé.");
+            return;
+        }
+
+        Count(Forgotten, adventurer);
+        var after = State.Campaign.Party.First(m => m.Name == adventurer);
+        if (after.Disciplines.Count != before - 1 || after.Disciplines.Sum(d => d.Xp) != spent - last.Xp)
+        {
+            Flag(Severity.Wrong, "disciplines", $"Oubli de {last.Id} : {before - after.Disciplines.Count} Discipline(s) en moins, XP rendue {spent - after.Disciplines.Sum(d => d.Xp)} au lieu de {last.Xp}.");
         }
     }
 
