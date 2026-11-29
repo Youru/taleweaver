@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { printedElevation } from '@/features/ai'
 import { figureArt, tokenImage, type BoardPieces } from '@/features/table'
 import { assetUrl } from '@/shared/api/assets'
 import type { DraftNode } from '../api/types'
@@ -183,17 +184,73 @@ function drawn(layer: { key: string; faded: boolean; terrainOnly?: boolean; map:
   const figures = [...placed, ...starters].filter(
     (f, i, all) => all.findIndex((o) => same(o, f)) === -1 || all.findIndex((o) => same(o, f)) === i,
   )
-  // The currents: a blue trail across their whole area, the way they flow, as in the books
-  type Current = { rect?: { x: number; y: number; w: number; h: number }; tile?: string; direction?: string }
-  const currents = ((layer.map.currents ?? []) as Current[]).flatMap((c, i) => {
-    const angle = FLOW[c.direction ?? '']
+  // The currents: an arrowed line along each lane of their area (one square wide), the way they flow, as in
+  // the books. A lane that runs into another current's square reaches into it, so that the river reads
+  // as one stream where it turns (the arrow of one ends on a square the next one crosses).
+  type Current = {
+    rect?: { x: number; y: number; w: number; h: number }
+    tile?: string
+    direction?: string
+    strength?: number
+    /** Its arrows are printed on the tiles or the water tokens: nothing to draw over them. */
+    printed?: boolean
+  }
+  const areas = ((layer.map.currents ?? []) as Current[]).flatMap((c) => {
+    if (c.printed) return []
     const tile = layer.map.tiles.find((t) => t.ref === c.tile)
     const area = c.rect ?? (tile && { x: tile.x, y: tile.y, w: TILE, h: TILE })
-    if (angle === undefined || !area) return []
-    const across = angle % 180 === 0
-    return [{ key: i, x: area.x + area.w / 2, y: area.y + area.h / 2, angle, length: across ? area.w : area.h,
-              width: across ? area.h : area.w }]
+    return area && FLOW[c.direction ?? ''] !== undefined
+      ? [{ area, direction: c.direction!, rapid: (c.strength ?? 1) > 1 }]
+      : []
   })
+  const inCurrent = (x: number, y: number, self: number) =>
+    areas.some((a, i) => i !== self && x >= a.area.x && x < a.area.x + a.area.w && y >= a.area.y && y < a.area.y + a.area.h)
+  const currents = areas.flatMap(({ area, direction, rapid }, i) => {
+    const angle = FLOW[direction]!
+    const across = angle % 180 === 0
+    const [dx, dy] = STEP[direction]!
+    const lanes = across ? area.h : area.w
+    return Array.from({ length: lanes }, (_, lane) => {
+      const length = across ? area.w : area.h
+      // The square just downstream of the lane's end
+      const endX = across ? (dx > 0 ? area.x + area.w : area.x - 1) : area.x + lane
+      const endY = across ? area.y + lane : dy > 0 ? area.y + area.h : area.y - 1
+      const reach = inCurrent(endX, endY, i) ? 0.5 : 0
+      const cx = across ? area.x + area.w / 2 + (dx * reach) / 2 : area.x + lane + 0.5
+      const cy = across ? area.y + lane + 0.5 : area.y + area.h / 2 + (dy * reach) / 2
+      return { key: `${i}-${lane}`, x: cx, y: cy, angle, length: length + reach, rapid }
+    })
+  })
+  // Elevation: a dotted line between two squares of the board of different levels, as the books draw it
+  const levels = new Map<string, number>()
+  for (const tile of layer.map.tiles) {
+    const piece = props.pieces?.tiles[tile.ref]
+    if (tile.rotation == null || !piece?.elevation) continue
+    printedElevation({ x: tile.x, y: tile.y, rotation: tile.rotation, elevation: piece.elevation }).forEach((v, k) =>
+      levels.set(k, v),
+    )
+  }
+  type Raised = { level: number; rect?: { x: number; y: number; w: number; h: number } }
+  for (const e of (layer.map.elevation ?? []) as Raised[]) {
+    if (!e.rect) continue
+    for (let x = e.rect.x; x < e.rect.x + e.rect.w; x++)
+      for (let y = e.rect.y; y < e.rect.y + e.rect.h; y++) levels.set(`${x},${y}`, e.level)
+  }
+  const onBoard = new Set(
+    layer.map.tiles.flatMap((t) =>
+      Array.from({ length: TILE * TILE }, (_, i) => `${t.x + (i % TILE)},${t.y + Math.floor(i / TILE)}`),
+    ),
+  )
+  // Only between two squares whose level is known (printed or set by the scenario), as the books do: a tile with
+  // no Elevation printed next to a raised one gets no line
+  const differ = (a: string, b: string) =>
+    onBoard.has(b) && levels.has(a) && levels.has(b) && levels.get(a) !== levels.get(b)
+  const ledges: { key: string; x1: number; y1: number; x2: number; y2: number }[] = []
+  for (const k of onBoard) {
+    const [x, y] = k.split(',').map(Number) as [number, number]
+    if (differ(k, `${x + 1},${y}`)) ledges.push({ key: `v${k}`, x1: x + 1, y1: y, x2: x + 1, y2: y + 1 })
+    if (differ(k, `${x},${y + 1}`)) ledges.push({ key: `h${k}`, x1: x, y1: y + 1, x2: x + 1, y2: y + 1 })
+  }
   // The starting zones over the terrain they lie on (a start drawn on water), under the round tokens
   const zones = layer.map.zones.filter((z) => z.kind !== START_ZONE || typeof z.adventurer !== 'string')
   return {
@@ -206,17 +263,18 @@ function drawn(layer: { key: string; faded: boolean; terrainOnly?: boolean; map:
     tokens: tokens.filter((tk) => tk.round),
     figures,
     currents,
+    ledges,
   }
 }
-/** A band from end to end of a current's area (centred, pointing +x), its head a chevron at the downstream end. */
-function trail(length: number, width: number): string {
-  const half = length / 2 - 8
-  const w = width / 2
-  const head = Math.min(width, length / 3)
-  return `M ${-half} ${-w} L ${half - head} ${-w} L ${half - head} ${-w * 1.6} L ${half} 0 L ${half - head} ${w * 1.6} ` +
-    `L ${half - head} ${w} L ${-half} ${w} L ${-half + head * 0.5} 0 Z`
+/** A line from end to end of a current's lane (centred, pointing +x), an arrow head at the downstream end. */
+function trail(length: number): string {
+  const half = length / 2 - 12
+  return `M ${-half} 0 L ${half} 0 M ${half - 26} -20 L ${half} 0 L ${half - 26} 20`
 }
+/** Starting squares the GM fills later (Wild Combat: the party arrives in round 2), not at the setup. */
+const LATE_START = 'lateStart'
 const FLOW: Record<string, number> = { east: 0, south: 90, west: 180, north: 270 }
+const STEP: Record<string, [number, number]> = { east: [1, 0], south: [0, 1], west: [-1, 0], north: [0, -1] }
 /** On the adventurers' side: a Command card (an ally), or a figure of the players' camp. */
 function friendlyOf(c: { ref?: unknown; side?: unknown }): boolean {
   if (c.side === 'players') return true
@@ -226,10 +284,14 @@ function friendlyOf(c: { ref?: unknown; side?: unknown }): boolean {
     const figures = (props.node as { figures?: { id: string; side?: string }[] }).figures ?? []
     return figures.find((f) => f.id === id)?.side === 'players'
   }
-  return c.ref.endsWith('-command')
+  // A Command card, or one of its variants ("padric-command-padric-2": Padric without his shotgun)
+  return /-command(-|$)/.test(c.ref)
 }
-/** The figure a placement's card names: "um1:combatant/brea-command" and "figure:ursy" give brea and ursy. */
-const TIER = /-(mundane|common|uncommon|rare|epic|legendary|command|intelligent)$/
+/**
+ * The figure a placement's card names: "um1:combatant/brea-command", "…/padric-command-padric-2" (a variant of
+ * the Command card) and "figure:ursy" give brea, padric and ursy.
+ */
+const TIER = /-(mundane|common|uncommon|rare|epic|legendary|intelligent)$|-command(-.*)?$/
 function nameOfRef(ref: unknown): string | undefined {
   if (typeof ref !== 'string' || !ref) return undefined
   const id = ref.startsWith('figure:') ? ref.slice('figure:'.length) : (ref.split('/').pop() ?? '')
@@ -248,11 +310,6 @@ const drawing = computed(() => layers.value.map(drawn))
     :aria-label="t('workshop.print.map')"
   >
     <defs>
-      <linearGradient :id="`${clipId}-flow`" gradientUnits="objectBoundingBox">
-        <stop offset="0" stop-color="#7fc4ef" stop-opacity="0.15" />
-        <stop offset="0.6" stop-color="#3b8fd4" stop-opacity="0.6" />
-        <stop offset="1" stop-color="#1d5f9e" stop-opacity="0.85" />
-      </linearGradient>
       <clipPath :id="clipId" clipPathUnits="objectBoundingBox">
         <circle cx="0.5" cy="0.5" r="0.5" />
       </clipPath>
@@ -261,7 +318,7 @@ const drawing = computed(() => layers.value.map(drawn))
       </clipPath>
     </defs>
     <g :clip-path="`url(#${clipId}-frame)`">
-      <g v-for="layer in drawing" :key="layer.key" :class="{ faded: layer.faded }">
+      <g v-for="layer in drawing" :key="layer.key" :class="['layer', { faded: layer.faded }]">
         <rect
           v-for="(r, i) in layer.ground"
           :key="`ground-${i}`"
@@ -283,6 +340,11 @@ const drawing = computed(() => layers.value.map(drawn))
             :transform="`rotate(${tile.rotation ?? 0} ${(tile.x + TILE / 2) * S} ${(tile.y + TILE / 2) * S})`"
           />
           <rect :x="tile.x * S" :y="tile.y * S" :width="TILE * S" :height="TILE * S" class="edge" />
+          <!-- A tile the encounter does not play on (the board kept from the one before), greyed as the books print it -->
+          <template v-if="tile.masked">
+            <rect :x="tile.x * S" :y="tile.y * S" :width="TILE * S" :height="TILE * S" class="tint" />
+            <rect :x="tile.x * S" :y="tile.y * S" :width="TILE * S" :height="TILE * S" class="veil" />
+          </template>
         </g>
         <g v-for="token in layer.terrain" :key="token.id">
           <image
@@ -346,7 +408,12 @@ const drawing = computed(() => layers.value.map(drawn))
             :style="{ stroke: token.ring }"
           />
         </g>
-        <g v-for="zone in layer.zones" :key="zone.id" :class="['zone', zone.kind]">
+        <!-- A late start (the party arrives in round 2) is drawn as a starting zone -->
+        <g
+          v-for="zone in layer.zones"
+          :key="zone.id"
+          :class="['zone', zone.kind === LATE_START ? START_ZONE : zone.kind]"
+        >
           <rect
             :x="zone.rect.x * S + 4"
             :y="zone.rect.y * S + 4"
@@ -354,7 +421,7 @@ const drawing = computed(() => layers.value.map(drawn))
             :height="zone.rect.h * S - 8"
           />
           <text
-            v-if="zone.kind === START_ZONE"
+            v-if="zone.kind === START_ZONE || zone.kind === LATE_START"
             :x="(zone.rect.x + zone.rect.w / 2) * S"
             :y="(zone.rect.y + zone.rect.h / 2) * S"
             :transform="
@@ -363,8 +430,28 @@ const drawing = computed(() => layers.value.map(drawn))
                 : undefined
             "
           >
-            {{ t('workshop.print.start') }}
+            <!-- A one-square start is too small for the word: the books print an S -->
+            {{ zone.rect.w * zone.rect.h === 1 ? 'S' : t('workshop.print.start') }}
           </text>
+        </g>
+        <line
+          v-for="l in layer.ledges"
+          :key="l.key"
+          class="ledge"
+          :x1="l.x1 * S"
+          :y1="l.y1 * S"
+          :x2="l.x2 * S"
+          :y2="l.y2 * S"
+        />
+        <!-- Currents over the terrain and the zones, under the round tokens and the figures -->
+        <g
+          v-for="c in layer.currents"
+          :key="`current-${c.key}`"
+          class="current"
+          :transform="`translate(${c.x * S} ${c.y * S}) rotate(${c.angle})`"
+        >
+          <path class="trail-under" :d="trail(c.length * S)" />
+          <path :class="['trail', { rapid: c.rapid }]" :d="trail(c.length * S)" />
         </g>
         <g v-for="token in layer.tokens" :key="token.id">
           <image
@@ -428,14 +515,6 @@ const drawing = computed(() => layers.value.map(drawn))
             :style="{ stroke: token.ring }"
           />
         </g>
-        <g
-          v-for="c in layer.currents"
-          :key="`current-${c.key}`"
-          class="current"
-          :transform="`translate(${c.x * S} ${c.y * S}) rotate(${c.angle})`"
-        >
-          <path class="trail" :d="trail(c.length * S, Math.min(c.width * S * 0.5, 90))" :fill="`url(#${clipId}-flow)`" />
-        </g>
         <g v-for="f in layer.figures" :key="f.key" :class="{ own: f.own }">
           <circle class="base" :cx="(f.x + f.n / 2) * S" :cy="(f.y + f.n / 2) * S" :r="f.n * S * 0.44" />
           <image
@@ -498,7 +577,8 @@ const drawing = computed(() => layers.value.map(drawn))
 }
 /* What is already on the table under a diagram, as the books print it: greyed, only the new in colour.
    The layer is its own group so that the blend only reaches what is under it. */
-.faded {
+.faded,
+.layer {
   isolation: isolate;
 }
 .tint {
@@ -574,11 +654,30 @@ const drawing = computed(() => layers.value.map(drawn))
 .own .ring {
   stroke: #4caf3e;
 }
-/* White on a dark edge: seen on the water as on paper */
+/* The edge between two Elevations: a dotted line, as the books draw it */
+.ledge {
+  stroke: #fff;
+  stroke-width: 6;
+  stroke-dasharray: 4 10;
+  stroke-linecap: round;
+}
+/* A current as the books draw it: a thin arrowed line along each row, blue when slow, green when rapid */
 .current .trail {
-  stroke: #1d5f9e;
-  stroke-opacity: 0.7;
-  stroke-width: 3;
+  fill: none;
+  stroke: #4aa8f0;
+  stroke-width: 7;
+  stroke-linecap: round;
   stroke-linejoin: round;
+  paint-order: stroke;
+}
+.current .trail-under {
+  fill: none;
+  stroke: rgb(0 0 0 / 0.55);
+  stroke-width: 13;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.current .trail.rapid {
+  stroke: #b6d84a;
 }
 </style>

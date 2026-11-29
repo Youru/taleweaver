@@ -284,7 +284,9 @@ public sealed record BoardMap
 }
 
 /// <summary>A tile placed with its top-left corner at (X, Y). Rotation in degrees, null when unknown. <see cref="Area"/>: fog area.</summary>
-public sealed record MapTile(string Ref, int X, int Y, int? Rotation, string? Area = null);
+/// <param name="Masked">A tile the encounter does not play on (a board kept from the one before), greyed on the print.</param>
+public sealed record MapTile(string Ref, int X, int Y, int? Rotation, string? Area = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Masked = false);
 
 /// <summary>An area of the fog of war (§3.4); hidden at the start when <see cref="RevealedAtStart"/> is false.</summary>
 public sealed record FogArea(string Id, bool? RevealedAtStart = null, LocalizedText? Name = null);
@@ -357,6 +359,10 @@ public sealed record Current
     public IReadOnlyList<string> Tokens { get; init; } = [];
 
     public LocalizedText? Note { get; init; }
+
+    /// <summary>Its arrows are printed on the tiles or the water tokens: the print does not draw them again.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Printed { get; init; }
 }
 
 public sealed record ElevationArea(int Level, Rect Rect, LocalizedText? Note);

@@ -396,6 +396,8 @@ export const FIRST_HALF_GROUPS = ['tiles', 'terrain']
 export function terrainFrame(type: string): string | undefined {
   const kind = type.slice(type.lastIndexOf('/') + 1)
   const frames: [RegExp, string][] = [
+    // A Passage is walked through: the books frame it in white, not in the red of Obstructing Terrain
+    [/passage/, '#f2f2f2'],
     [/^obstructing/, '#9b1c1c'],
     [/^dangerous/, '#b9b9b9'],
     [/^bug-creep/, '#f0a43a'],

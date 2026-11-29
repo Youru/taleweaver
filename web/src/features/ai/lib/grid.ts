@@ -21,6 +21,8 @@ export type Terrain = 'obstructing' | 'hindering' | 'water' | 'muck' | 'dangerou
 /** The Terrain of a token, from its catalogue type ("um1:token/terrain/obstructing-long" → obstructing). */
 export function terrainOf(type: string | undefined): Terrain | undefined {
   if (!type?.includes(':token/terrain/')) return undefined
+  // A Passage ("obstructing-passage"): a corridor walked through, its rock only on its sides: Normal Terrain
+  if (type.includes('passage')) return undefined
   return (['obstructing', 'hindering', 'water', 'muck', 'dangerous'] as const).find((t) => type.includes(t))
 }
 

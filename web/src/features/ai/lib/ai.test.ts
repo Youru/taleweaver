@@ -181,6 +181,7 @@ function withTerrain(b: Board, cells: Record<string, Terrain>): Board {
 describe('terrain', () => {
   it('knows a Terrain token by its catalogue type', () => {
     expect(terrainOf('um1:token/terrain/obstructing-long')).toBe('obstructing')
+    expect(terrainOf('um1:token/terrain/obstructing-long-passage')).toBeUndefined()
     expect(terrainOf('um1:token/terrain/water-long-dark')).toBe('water')
     expect(terrainOf('um1:token/totem')).toBeUndefined()
   })
