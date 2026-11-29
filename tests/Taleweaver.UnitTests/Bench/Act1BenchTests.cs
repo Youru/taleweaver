@@ -25,7 +25,7 @@ public class Act1BenchTests
         var scenario = await store.GetScenarioAsync("um1:scenario/act1", CancellationToken.None) ?? throw new InvalidOperationException("Act 1 not found.");
         var catalog = await RepositoryContent.CatalogAsync();
         var bounties = new Dictionary<string, Scenario>();
-        foreach (var summary in (await store.ListScenariosAsync(CancellationToken.None)).Where(s => s.Kind == "bounty"))
+        foreach (var summary in (await store.ListScenariosAsync(CancellationToken.None)).Where(s => s.Kind == "bounty" && s.Status != "wip"))
         {
             if (await store.GetScenarioAsync(summary.Id, CancellationToken.None) is { } bounty)
             {

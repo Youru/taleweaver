@@ -10,6 +10,8 @@ export interface DraftScenario {
   title: LocalizedText
   kind?: string
   packs: string[]
+  /** "wip": a placeholder, not encoded yet. */
+  status?: string
   start: string
   nodes: DraftNode[]
   /** A campaign folder's chapters, in order (none: a single-file scenario). */
@@ -119,4 +121,6 @@ export interface WorkshopSummary {
   kind?: string
   packs: string[]
   editable?: boolean
+  /** "wip": a placeholder, not encoded yet. */
+  status?: string
 }

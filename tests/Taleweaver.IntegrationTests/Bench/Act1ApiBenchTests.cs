@@ -27,7 +27,7 @@ public class Act1ApiBenchTests
         var content = factory.Services.GetRequiredService<IContentStore>();
         var scenario = (await content.GetScenarioAsync("um1:scenario/act1", CancellationToken.None))!;
         var bounties = new Dictionary<string, Scenario>();
-        foreach (var summary in (await content.ListScenariosAsync(CancellationToken.None)).Where(s => s.Kind == "bounty"))
+        foreach (var summary in (await content.ListScenariosAsync(CancellationToken.None)).Where(s => s.Kind == "bounty" && s.Status != "wip"))
         {
             if (await content.GetScenarioAsync(summary.Id, CancellationToken.None) is { } bounty)
             {

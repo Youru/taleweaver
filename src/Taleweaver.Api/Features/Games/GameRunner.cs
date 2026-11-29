@@ -428,7 +428,7 @@ public sealed class GameRunner(IGameStore games, IContentStore content, CatalogP
         var bounties = new Dictionary<string, Scenario>();
         if (scenario.Nodes.Any(n => n.IsStoryRound && n.BountyDifficulty is not null))
         {
-            foreach (var summary in (await content.ListScenariosAsync(cancellationToken)).Where(s => s.Kind == "bounty" && s.Id != scenario.Id))
+            foreach (var summary in (await content.ListScenariosAsync(cancellationToken)).Where(s => s.Kind == "bounty" && s.Status != "wip" && s.Id != scenario.Id))
             {
                 if (await content.GetScenarioAsync(summary.Id, cancellationToken) is { } bounty)
                 {

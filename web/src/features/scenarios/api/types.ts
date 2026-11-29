@@ -6,6 +6,8 @@ export interface ScenarioSummary {
   title: LocalizedText
   kind?: string
   packs: string[]
+  /** "wip": a placeholder, not encoded yet. */
+  status?: string
 }
 
 /** The parts of Taleweaver.Api.Content.Scenario the front reads. */

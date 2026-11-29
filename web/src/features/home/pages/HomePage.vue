@@ -67,12 +67,14 @@ function remove(id: string) {
           <template #title>{{ pick(scenario.title, language) }}</template>
           <template #subtitle>
             {{ t(`workshop.kinds.${scenario.kind ?? 'standalone'}`, scenario.kind ?? '') }} · {{ scenario.packs.join(', ') }}
+            <span v-if="scenario.status === 'wip'" class="wip">· {{ t('workshop.wip') }}</span>
           </template>
           <template #footer>
             <Button
               :label="t('home.play')"
               :aria-label="t('home.playScenario', { title: pick(scenario.title, language) })"
               icon="pi pi-play"
+              :disabled="scenario.status === 'wip'"
               @click="starting = { id: scenario.id, title: pick(scenario.title, language) }"
             />
           </template>
@@ -122,6 +124,10 @@ function remove(id: string) {
 </template>
 
 <style scoped>
+.wip {
+  color: var(--p-orange-600, var(--p-text-muted-color));
+  font-weight: 600;
+}
 .hero {
   display: flex;
   align-items: flex-end;

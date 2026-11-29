@@ -924,6 +924,7 @@ export const messages = {
       newIntro: 'Introduction',
       scenarioTitle: 'Titre du scénario',
       kindLabel: 'Type de scénario',
+      wip: 'En cours de création',
       kinds: {
         story: 'Histoire suivie',
         standalone: 'Aventure indépendante',
@@ -3105,6 +3106,7 @@ export const messages = {
       newIntro: 'Introduction',
       scenarioTitle: 'Scenario title',
       kindLabel: 'Scenario type',
+      wip: 'Work in progress',
       kinds: {
         story: 'Followed story',
         standalone: 'Standalone',

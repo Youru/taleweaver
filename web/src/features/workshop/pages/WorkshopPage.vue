@@ -194,7 +194,7 @@ const error = computed(() => {
         <div class="cards">
           <Card v-for="scenario in official" :key="scenario.id">
             <template #title>{{ pick(scenario.title, language) }}</template>
-            <template #subtitle>{{ scenario.kind ? t(`workshop.kinds.${scenario.kind}`, scenario.kind) : '' }} · {{ t('workshop.readOnly') }}</template>
+            <template #subtitle>{{ scenario.kind ? t(`workshop.kinds.${scenario.kind}`, scenario.kind) : '' }} · {{ t('workshop.readOnly') }}<template v-if="scenario.status === 'wip'"> · {{ t('workshop.wip') }}</template></template>
             <template #footer>
               <div class="actions">
                 <Button

@@ -227,6 +227,8 @@ public class RepositoryContentTests(RepositoryFactory factory) : IClassFixture<R
         var scenarios = await _client.GetFromJsonAsync<List<ScenarioSummary>>("/api/scenarios", JsonDefaults.Options, TestContext.Current.CancellationToken);
 
         scenarios.Should().HaveCount(files, "each file of scenarios/ must deserialize (see the API log for the one skipped)");
+        // The placeholders of what is not encoded yet are marked, so that nothing launches or offers them
+        scenarios!.Should().Contain(s => s.Id == "be2:scenario/the-pit-boss" && s.Status == "wip");
     }
 
     [ContentFact]

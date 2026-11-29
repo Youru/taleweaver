@@ -21,6 +21,9 @@ public sealed record Scenario
     /// <summary>A Bounty's difficulty, in skulls (rulebook p. 13).</summary>
     public int? Difficulty { get; init; }
 
+    /// <summary>"wip": not encoded yet (a placeholder); not launched, never offered by a Story Round.</summary>
+    public string? Status { get; init; }
+
     public IReadOnlyList<string> Packs { get; init; } = [];
 
     public ScenarioSource? Source { get; init; }
