@@ -2,7 +2,7 @@
 import DiceText from '@/shared/components/DiceText.vue'
 import { computed, inject, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { pageBackground } from '../lib/pageArt'
+import { bandEdges, pageBackground } from '../lib/pageArt'
 import type { PrintBlock } from '../lib/printChecks'
 import { assetUrl } from '@/shared/api/assets'
 import { OUTSIDE_RANGE } from '../lib/pageRange'
@@ -27,13 +27,15 @@ const props = defineProps<{
   firstPage?: number
   /** A Side Quest's story: orange header instead of the main quest's teal. */
   side?: boolean
+  /** A Story Round: a kicker above the title, then its phases as the books print them (a box each, the list on the right). */
+  round?: { kicker: string; sections: { title: string; text: string[]; items: string[] }[] }
 }>()
 
 const { t } = useI18n()
 const outside = inject(OUTSIDE_RANGE, () => false)
 // The book's bands (taken from its pages, title removed): teal for the main quest, orange for a Side Quest
 const header = computed(() => ({
-  backgroundImage: `url('${assetUrl(`assets/templates/encounter/top/${props.side ? 'orange' : 'teal'}-band.jpg`)}')`,
+  backgroundImage: `url('${assetUrl(`assets/templates/encounter/top/${props.round ? 'purple' : props.side ? 'orange' : 'teal'}-band.jpg`)}')`,
 }))
 const paragraphs = computed(() => props.narrative.split('\n').filter((p) => p.trim()))
 
@@ -67,14 +69,31 @@ const folio = (index: number) => (props.firstPage ? props.firstPage + index : un
       :class="{ outside: outside(folio(k - 1)) }"
       :style="pageBackground(folio(k - 1))"
     >
-      <header class="head" :style="header">
+      <header class="head" :class="{ centered: round }" :style="[header, bandEdges(folio(k - 1))]">
         <h1>
+          <span v-if="round" class="kicker">{{ round.kicker }}</span>
           {{ title }} <small v-if="k > 1">{{ t('workshop.print.continuedTitle') }}</small>
         </h1>
       </header>
       <div ref="viewport" class="viewport" :aria-hidden="k > 1 ? 'true' : undefined">
-        <div class="flow" :style="{ transform: `translateX(${-(k - 1) * STRIDE}px)` }">
-          <p v-for="(paragraph, i) in paragraphs" :key="i" class="narrative"><DiceText :text="paragraph" /></p>
+        <div class="flow" :class="{ round }" :style="{ transform: `translateX(${-(k - 1) * STRIDE}px)` }">
+          <template v-if="round">
+            <section v-for="(phase, i) in round.sections" :key="`r-${i}`" class="phase">
+              <h2>{{ phase.title }}</h2>
+              <div class="phase-body">
+                <div>
+                  <template v-if="i === 0 && paragraphs.length">
+                    <p v-for="(paragraph, j) in paragraphs" :key="j"><DiceText :text="paragraph" /></p>
+                  </template>
+                  <p v-for="(line, j) in i === 0 && paragraphs.length ? [] : phase.text" :key="`t-${j}`">{{ line }}</p>
+                </div>
+                <ul>
+                  <li v-for="(item, j) in phase.items" :key="j">{{ item }}</li>
+                </ul>
+              </div>
+            </section>
+          </template>
+          <p v-for="(paragraph, i) in round ? [] : paragraphs" :key="i" class="narrative"><DiceText :text="paragraph" /></p>
           <template v-for="(block, i) in blocks" :key="`m-${i}`">
             <div v-if="block.kind === 'cases'" class="check">
               <p class="check-question">
@@ -168,6 +187,8 @@ const folio = (index: number) => (props.firstPage ? props.firstPage + index : un
   flex: none;
   height: 1.04in;
   background: #1c7580 center / cover;
+  /* Outer edge 70 % transparent (bandEdges): the page's ornaments show through, as in the books */
+  mask-image: linear-gradient(to right, rgb(0 0 0 / var(--edge-l, 1)), #000 1.6in, #000 calc(100% - 1.6in), rgb(0 0 0 / var(--edge-r, 1)));
   display: flex;
   align-items: flex-end;
   padding: 0 0.55in 0.2in 0.6in;
@@ -181,6 +202,13 @@ h1 {
   font-size: 26pt;
   letter-spacing: 0.02em;
   line-height: 1;
+}
+.head.centered {
+  justify-content: center;
+  text-align: center;
+}
+.centered h1 {
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.5);
 }
 h1 small {
   font-size: 14pt;
@@ -214,6 +242,57 @@ h1 small {
 .question {
   margin: 0.08in 0 0;
   font-weight: 700;
+}
+/* A Story Round: one box per phase, its rules on the left and the list (♦ in small caps) on the right */
+.flow.round {
+  column-width: auto;
+  column-count: 1;
+}
+.kicker {
+  display: block;
+  font-size: 13pt;
+  letter-spacing: 0.06em;
+  margin-bottom: 0.04in;
+}
+.phase {
+  margin: 0 0 0.15in;
+  padding: 0.1in 0.18in 0.14in;
+  border-radius: 0.1in;
+  background: rgb(255 248 232 / 0.55);
+  box-shadow: 0 1px 4px rgb(60 40 20 / 0.3);
+  break-inside: avoid;
+}
+.phase h2 {
+  margin: 0 0 0.08in;
+  padding-bottom: 0.03in;
+  border-bottom: 1px solid var(--ink);
+  font-family: var(--print-title-font);
+  font-variant: small-caps;
+  font-size: 14pt;
+  letter-spacing: 0.03em;
+}
+.phase-body {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.2in;
+}
+.phase-body p {
+  margin: 0 0 0.08in;
+}
+.phase-body ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-variant: small-caps;
+  font-weight: 700;
+}
+.phase-body li {
+  padding-left: 1em;
+  text-indent: -1em;
+  margin-bottom: 0.05in;
+}
+.phase-body li::before {
+  content: '♦ ';
 }
 /* The GM's part, as the books print it: a notice, or a check with its YES and NO bars */
 .notice,

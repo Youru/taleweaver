@@ -8,7 +8,7 @@ import type { DraftNode } from '../api/types'
 import { FIRST_HALF_GROUPS, setupColumns, type EncounterSheet } from '../lib/printable'
 import { useEndingLabel } from '../lib/endings'
 import { extentOf, mapOf, setupOf, TILE } from '../lib/map'
-import { pageBackground } from '../lib/pageArt'
+import { bandEdges, pageBackground } from '../lib/pageArt'
 import PrintMap from './PrintMap.vue'
 import { OUTSIDE_RANGE } from '../lib/pageRange'
 
@@ -115,7 +115,7 @@ const folio = (index: number) => (props.firstPage ? props.firstPage + index : un
       :class="{ outside: outside(folio(p)) }"
       :style="pageBackground(folio(p))"
     >
-      <header class="head" :style="header">
+      <header class="head" :style="[header, bandEdges(folio(p))]">
         <h1 v-if="part.first">{{ sheet.name }}</h1>
         <h1 v-else>{{ t('workshop.print.largeSetup') }}</h1>
         <span v-if="sheet.location" class="location">{{
@@ -172,7 +172,7 @@ const folio = (index: number) => (props.firstPage ? props.firstPage + index : un
       :class="{ outside: outside(folio(parts.length + k - 1)) }"
       :style="pageBackground(folio(parts.length + k - 1))"
     >
-      <header class="head" :style="header">
+      <header class="head" :style="[header, bandEdges(folio(parts.length + k - 1))]">
         <h1>
           {{ sheet.name }} <small>{{ t('workshop.print.continuedTitle') }}</small>
         </h1>
@@ -329,6 +329,8 @@ const folio = (index: number) => (props.firstPage ? props.firstPage + index : un
   flex: none;
   height: 1.04in;
   background: var(--rust) center / cover;
+  /* Outer edge 70 % transparent (bandEdges): the page's ornaments show through, as in the books */
+  mask-image: linear-gradient(to right, rgb(0 0 0 / var(--edge-l, 1)), #000 1.6in, #000 calc(100% - 1.6in), rgb(0 0 0 / var(--edge-r, 1)));
   display: flex;
   align-items: flex-end;
   justify-content: space-between;

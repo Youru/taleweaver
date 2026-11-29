@@ -1055,6 +1055,9 @@ export const messages = {
           'Dépensez l’or et apprenez des disciplines avec l’XP ; échangez l’équipement entre membres du groupe et la réserve. La boutique vend :',
         exploreText:
           'En groupe, choisissez une quête annexe pas encore tentée et rendez-vous à sa page ; sinon, continuez.',
+        shopBox:
+          'Dépensez l’or et apprenez des disciplines avec l’XP ; échangez l’équipement entre membres du groupe et la réserve. Avant d’explorer ou de continuer, les joueurs choisissent le groupe actif.',
+        none: 'Aucune',
         bounty: 'Tentez une bounty de {n} crâne(s) au plus (une par phase d’histoire nommée).',
         ventureText: 'En groupe, choisissez une sortie et rendez-vous à sa page : on ne revient plus à cette phase.',
         print: 'Imprimer',
@@ -3212,6 +3215,9 @@ export const messages = {
         shopText:
           'Spend Gold and learn Disciplines with XP; trade gear amongst party members and the party stash. The Store sells:',
         exploreText: 'As a group, choose a Side Quest not attempted yet and proceed to its page; otherwise, continue.',
+        shopBox:
+          'Spend Gold and learn Disciplines with XP; trade gear amongst party members and the party stash. Before Adventurers Explore or Venture Forth, players choose the Active Group.',
+        none: 'N/A',
         bounty: 'Attempt a Bounty of {n} skull(s) at most (one per named Story Round).',
         ventureText: 'As a group, choose a way and proceed to its page: you may not return to this Story Round.',
         print: 'Print',

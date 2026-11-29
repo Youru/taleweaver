@@ -183,6 +183,8 @@ const leads = (node: DraftNode) =>
     // A check's answers are printed in its box
     .filter((exit) => exit.kind !== 'check')
     .map((exit) => ({
+    kind: exit.kind,
+    name: pick(exit.label, language.value),
     label:
       exit.kind === 'sideQuest' || exit.kind === 'ventureForth'
         ? `${t(`workshop.${exit.kind}`)} : ${pick(exit.label, language.value)}`
@@ -209,18 +211,17 @@ const goTo = (id: string) => {
   const page = pageOfNode(id)
   return page ? t('workshop.print.goToAt', { step: caption, number: page }) : t('workshop.print.goTo', { step: caption })
 }
-/** What the GM reads after the story: notices and checks as the books print them, then a Story Round's phases. */
-const blocksOf = (node: DraftNode): PrintBlock[] => [
-  ...printBlocks(
+/** What the GM reads after the story: notices and checks as the books print them. */
+const blocksOf = (node: DraftNode): PrintBlock[] =>
+  printBlocks(
     (node.mechanics ?? []).filter((a) => a !== choiceOf(node)),
     language.value,
     (a: DraftAction) => actionLine(a),
     goTo,
-  ),
-  ...(node.type === 'storyRound' ? storyRoundLines(node).map((body) => ({ kind: 'text' as const, body })) : []),
-]
-/** A Story Round's three phases, as the books print them (p. 13). */
-function storyRoundLines(node: DraftNode): string[] {
+  )
+/** A Story Round as the books print it (p. 13): three boxes, what to do on the left, the list on the right. */
+function roundOf(node: DraftNode) {
+  if (node.type !== 'storyRound') return undefined
   const store = storeOf(node)
   const sold = [
     ...store.items.map((line) =>
@@ -237,14 +238,21 @@ function storyRoundLines(node: DraftNode): string[] {
       ? [t('workshop.print.storeUnique', { n: store.unique.count, tier: t(`workshop.loot.${store.unique.tier}`) })]
       : []),
   ]
+  const all = leads(node)
+  const kind = (k: string) => all.filter((l) => l.kind === k).map((l) => `${l.name} → ${l.to}`)
   const bounty = typeof node.bountyDifficulty === 'number' ? [t('workshop.print.bounty', { n: node.bountyDifficulty })] : []
-  return [
-    `${t('storyRound.phase.shop').toUpperCase()} — ${t('workshop.print.shopText')} ${sold.join(' ; ')}.`,
-    `${t('storyRound.phase.explore').toUpperCase()} — ${t('workshop.print.exploreText')}`,
-    ...bounty,
-    `${t('storyRound.phase.ventureForth').toUpperCase()} — ${t('workshop.print.ventureText')}`,
-  ]
+  const none = [t('workshop.print.none')]
+  return {
+    kicker: t('storyRound.kicker'),
+    sections: [
+      { title: t('storyRound.phase.shop'), text: [t('workshop.print.shopBox')], items: sold.length ? sold : none },
+      { title: t('storyRound.phase.explore'), text: [t('workshop.print.exploreText'), ...bounty], items: kind('sideQuest').length ? kind('sideQuest') : none },
+      { title: t('storyRound.phase.ventureForth'), text: [t('workshop.print.ventureText')], items: kind('ventureForth').length ? kind('ventureForth') : none },
+    ],
+  }
 }
+/** A Story Round's title without its "Story Round:" prefix (the kicker says it). */
+const roundTitle = (node: DraftNode) => captionOf(node, language.value).replace(/^[^:]*:\s*/, '')
 function actionLine(action: DraftAction): string {
   const amount = typeof action.amount === 'number' ? ` ${action.amount}` : ''
   const label = t(`workshop.events.do.${action.do}`, action.do)
@@ -395,11 +403,12 @@ const backTo = computed(() =>
           <ScenePage
             v-else
             :id="node.id"
-            :title="captionOf(node, language)"
+            :title="node.type === 'storyRound' ? roundTitle(node) : captionOf(node, language)"
             :narrative="pick(node.narrative, language)"
             :blocks="blocksOf(node)"
             :question="choiceOf(node) ? pick(choiceOf(node)!.question, language) : undefined"
-            :leads="leads(node)"
+            :leads="node.type === 'storyRound' ? leads(node).filter((l) => l.kind !== 'sideQuest' && l.kind !== 'ventureForth') : leads(node)"
+            :round="roundOf(node)"
             :first-page="pageOfNode(node.id)"
             :side="sideSteps.has(node.id)"
             @sheets="onSheets"

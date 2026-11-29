@@ -15,3 +15,10 @@ export const pageSide = (folio: number | undefined): 'left' | 'right' =>
 export const pageBackground = (folio: number | undefined) => ({
   backgroundImage: `url("${templateArt(`print-background-${pageSide(folio)}.jpg`)}")`,
 })
+
+/** A band's transparent edge (70 %), on the outer side as in the books: left on an even page, right on an odd one, both without a number. */
+export function bandEdges(folio: number | undefined): Record<string, string> {
+  const clear = '0.3'
+  if (!folio) return { '--edge-l': clear, '--edge-r': clear }
+  return folio % 2 ? { '--edge-l': '1', '--edge-r': clear } : { '--edge-l': clear, '--edge-r': '1' }
+}
