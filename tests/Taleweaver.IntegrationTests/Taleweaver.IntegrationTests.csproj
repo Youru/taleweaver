@@ -18,6 +18,13 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The bench's bot GM and personas, shared with the engine level -->
+    <Compile Include="..\Taleweaver.UnitTests\Bench\BenchRunner.cs" Link="Bench\Shared\BenchRunner.cs" />
+    <Compile Include="..\Taleweaver.UnitTests\Bench\Persona.cs" Link="Bench\Shared\Persona.cs" />
+    <Compile Include="..\Taleweaver.UnitTests\Bench\BenchReport.cs" Link="Bench\Shared\BenchReport.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <None Include="Fixtures\**\*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

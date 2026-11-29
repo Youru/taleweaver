@@ -260,6 +260,13 @@ internal sealed partial class Session(GameState state, GameContext context)
         State.Campaign.VisitedNodes.Add(node.Id);
         if (node.IsEncounter)
         {
+            if (node.Participants is not { Count: > 0 } && ActiveGroupShort())
+            {
+                // A member of the group was Injured, left or became Unselectable: the GM completes it first
+                Push([new ScenarioAction { Do = "setActiveGroup" }, new ScenarioAction { Do = InternalActions.EnterEncounter, Node = node.Id }]);
+                return;
+            }
+
             EnterEncounter(node);
             return;
         }
@@ -446,4 +453,7 @@ internal static class InternalActions
 
     /// <summary>After what the start of the round triggered, questions included: the first turn.</summary>
     public const string FirstTurn = "firstTurn";
+
+    /// <summary>Enters the encounter once the GM has completed the Active Group.</summary>
+    public const string EnterEncounter = "enterEncounter";
 }

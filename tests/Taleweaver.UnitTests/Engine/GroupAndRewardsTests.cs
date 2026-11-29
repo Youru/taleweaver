@@ -123,6 +123,35 @@ public class GroupAndRewardsTests
         GameEngine.Apply(game.State, Command($$"""{"type":"answer","adventurers":{{chosen}}}"""), game.Context).IsSuccess.Should().BeFalse();
     }
 
+    [Fact]
+    public void A1_AMemberInjured_TheOneWaitingTakesTheirPlace()
+    {
+        var game = Game(Five, Scene("""{"do":"setActiveGroup","adventurers":["A","B","C","D"]},{"do":"setInjured","adventurer":"B"},{"do":"goToNode","node":"fight"}"""),
+            Fight(id: "fight"));
+
+        game.Encounter.InitiativeTrack.Should().BeEquivalentTo("adventurer:A", "adventurer:C", "adventurer:D", "adventurer:E");
+        SameWhenReplayed(game);
+    }
+
+    [Fact]
+    public void A1_AMemberInjured_TheGmCompletesTheGroupBeforeTheEncounter()
+    {
+        var game = Game(Five, Scene("""{"do":"joinParty","adventurer":"F"},{"do":"setActiveGroup","adventurers":["A","B","C","D"]},{"do":"setInjured","adventurer":"B"},{"do":"goToNode","node":"fight"}"""),
+            Fight(id: "fight"));
+        while (game.State.Prompt?.Kind == "arrival")
+        {
+            game.Do(Command("""{"type":"answer","option":"continue"}"""));
+        }
+
+        game.State.Encounter.Should().BeNull();
+        game.State.Prompt!.Kind.Should().Be("activeGroup");
+        game.State.Prompt.Options.Select(o => o.Id).Should().BeEquivalentTo("A", "C", "D", "E", "F");
+        game.Do(Command("""{"type":"answer","adventurers":["A","C","D","F"]}"""));
+
+        game.Encounter.InitiativeTrack.Should().BeEquivalentTo("adventurer:A", "adventurer:C", "adventurer:D", "adventurer:F");
+        SameWhenReplayed(game);
+    }
+
     // ---- A2: imposed participants ----
 
     [Fact]

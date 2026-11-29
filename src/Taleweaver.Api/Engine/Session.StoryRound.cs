@@ -58,6 +58,22 @@ internal sealed partial class Session
             : State.Campaign.Party.Where(a => !a.Injured && !a.Unselectable
                                         && (State.Campaign.ActiveGroup is not { } group || group.Contains(a.Name, StringComparer.OrdinalIgnoreCase)));
 
+    /// <summary>
+    /// Fewer adventurers would play than the group can hold, while unlocked members wait outside it (one of the
+    /// group Injured, gone or Unselectable): the GM is to choose again.
+    /// </summary>
+    private bool ActiveGroupShort()
+    {
+        if (State.Campaign.ActiveGroup is not { } group)
+        {
+            return false;
+        }
+
+        var lost = group.Any(name => Member(name) is not { Injured: false, Unselectable: false });
+        var waiting = State.Campaign.Party.Any(a => !a.Injured && !a.Unselectable && !group.Contains(a.Name, StringComparer.OrdinalIgnoreCase));
+        return lost && waiting && ActiveParty.Count() < ActiveGroupSize;
+    }
+
     private void EnterStoryRound(Node node, bool returning)
     {
         State.Campaign.StoryRound = new StoryRoundState { Node = node.Id };

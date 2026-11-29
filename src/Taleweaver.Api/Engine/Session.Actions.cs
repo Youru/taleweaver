@@ -73,6 +73,10 @@ internal sealed partial class Session
             case InternalActions.AskStatus:
                 AskStatus(action);
                 break;
+            case InternalActions.EnterEncounter
+                when Scenario.Nodes.FirstOrDefault(n => n.Id == action.Node) is { IsEncounter: true } node:
+                EnterEncounter(node);
+                break;
             case InternalActions.AskArrival:
                 AskArrival(ExtraString(action, "adventurer"));
                 break;

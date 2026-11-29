@@ -65,7 +65,7 @@ public class StoryRoundTests
     }
 
     [Fact]
-    public void TheEncounter_IsPlayedByTheActiveGroup_WithoutTheInjured()
+    public void TheEncounter_IsPlayedByTheActiveGroup_WithoutTheInjured_ReplacedByWhoWaits()
     {
         var game = Game();
 
@@ -74,8 +74,8 @@ public class StoryRoundTests
         game.Answer("explore").Answer("venture:0");
 
         game.Encounter.InitiativeTrack.Where(c => c.StartsWith("adventurer:", StringComparison.Ordinal))
-            .Should().Equal("adventurer:Nightingale", "adventurer:Rook");
-        game.Encounter.Adventurers.Select(a => a.Name).Should().Equal("Nightingale", "Rook");
+            .Should().Equal("adventurer:Nightingale", "adventurer:Rook", "adventurer:Remi");
+        game.Encounter.Adventurers.Select(a => a.Name).Should().Equal("Nightingale", "Rook", "Remi");
     }
 
     [Fact]
