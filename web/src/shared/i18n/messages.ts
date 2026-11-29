@@ -925,6 +925,7 @@ export const messages = {
       scenarioTitle: 'Titre du scénario',
       kindLabel: 'Type de scénario',
       wip: 'En cours de création',
+      kindGroups: { story: 'Histoires suivies', standalone: 'Aventures indépendantes', bounty: 'Primes', crawl: 'Explorations' },
       kinds: {
         story: 'Histoire suivie',
         standalone: 'Aventure indépendante',
@@ -3107,6 +3108,7 @@ export const messages = {
       scenarioTitle: 'Scenario title',
       kindLabel: 'Scenario type',
       wip: 'Work in progress',
+      kindGroups: { story: 'Followed stories', standalone: 'Standalone adventures', bounty: 'Bounties', crawl: 'Crawls' },
       kinds: {
         story: 'Followed story',
         standalone: 'Standalone',

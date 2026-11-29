@@ -19,6 +19,7 @@ import { nameOf, workshopApi } from '../api/workshopApi'
 import { newScene, slug, text } from '../lib/graph'
 import { exportedFileName, readImported } from '../lib/sharing'
 import ScenarioKindField from '../components/ScenarioKindField.vue'
+import { SCENARIO_KINDS } from '../lib/kinds'
 
 /**
  * The workshop: the scenarios made here (open, delete), the official ones (read only: duplicate one
@@ -34,6 +35,13 @@ const remove = useDeleteDraft()
 
 const mine = computed(() => (list.data.value ?? []).filter((s) => s.editable))
 const official = computed(() => (list.data.value ?? []).filter((s) => !s.editable))
+/** The official scenarios by kind: followed stories, standalone adventures, Bounties (then Crawls). */
+const officialGroups = computed(() =>
+  SCENARIO_KINDS.map((kind) => ({
+    kind,
+    scenarios: official.value.filter((s) => (s.kind ?? 'standalone') === kind),
+  })).filter((g) => g.scenarios.length),
+)
 
 /** A name not taken yet: "my-bounty", "my-bounty-2"… */
 function freeName(title: string): string {
@@ -191,31 +199,34 @@ const error = computed(() => {
       </section>
       <section :aria-labelledby="'official-title'">
         <h2 id="official-title">{{ t('workshop.official') }}</h2>
-        <div class="cards">
-          <Card v-for="scenario in official" :key="scenario.id">
-            <template #title>{{ pick(scenario.title, language) }}</template>
-            <template #subtitle>{{ scenario.kind ? t(`workshop.kinds.${scenario.kind}`, scenario.kind) : '' }} · {{ t('workshop.readOnly') }}<template v-if="scenario.status === 'wip'"> · {{ t('workshop.wip') }}</template></template>
-            <template #footer>
-              <div class="actions">
-                <Button
-                  :label="t('workshop.duplicate')"
-                  :aria-label="t('workshop.duplicateScenario', { title: pick(scenario.title, language) })"
-                  icon="pi pi-copy"
-                  severity="secondary"
-                  :loading="save.isPending.value"
-                  @click="duplicate(scenario)"
-                />
-                <Button
-                  icon="pi pi-print"
-                  severity="secondary"
-                  text
-                  :aria-label="t('workshop.print.printScenario', { title: pick(scenario.title, language) })"
-                  @click="printOut(scenario.id)"
-                />
-              </div>
-            </template>
-          </Card>
-        </div>
+        <template v-for="group in officialGroups" :key="group.kind">
+          <h3 :id="`official-${group.kind}`" class="group">{{ t(`workshop.kindGroups.${group.kind}`) }}</h3>
+          <div class="cards">
+            <Card v-for="scenario in group.scenarios" :key="scenario.id">
+              <template #title>{{ pick(scenario.title, language) }}</template>
+              <template #subtitle>{{ t('workshop.readOnly') }}<template v-if="scenario.status === 'wip'"> · {{ t('workshop.wip') }}</template></template>
+              <template #footer>
+                <div class="actions">
+                  <Button
+                    :label="t('workshop.duplicate')"
+                    :aria-label="t('workshop.duplicateScenario', { title: pick(scenario.title, language) })"
+                    icon="pi pi-copy"
+                    severity="secondary"
+                    :loading="save.isPending.value"
+                    @click="duplicate(scenario)"
+                  />
+                  <Button
+                    icon="pi pi-print"
+                    severity="secondary"
+                    text
+                    :aria-label="t('workshop.print.printScenario', { title: pick(scenario.title, language) })"
+                    @click="printOut(scenario.id)"
+                  />
+                </div>
+              </template>
+            </Card>
+          </div>
+        </template>
       </section>
     </template>
 
@@ -236,6 +247,10 @@ const error = computed(() => {
 </template>
 
 <style scoped>
+.group {
+  margin: 0.75rem 0 0.5rem;
+  font-size: 1.05rem;
+}
 .workshop {
   padding: 0 1rem 1rem;
   display: grid;
