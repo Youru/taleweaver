@@ -13,6 +13,8 @@ export interface CurrentInput {
   strength?: number
   /** Its arrows are printed on the tiles or the water tokens: nothing to draw over them. */
   printed?: boolean
+  /** The colour the book draws it in ("blue", "green"); none: green when rapid, else blue. */
+  color?: string
 }
 
 export interface CurrentLane {
@@ -24,7 +26,7 @@ export interface CurrentLane {
   angle: number
   /** In squares. */
   length: number
-  /** Moves figures more than 1 space (Rapid Currents): drawn green, as in the books. */
+  /** Drawn green, as the books draw Rapid Currents: its colour, else when it moves figures more than 1 space. */
   rapid: boolean
   strength: number
 }
@@ -42,14 +44,14 @@ export function currentLanes(currents: CurrentInput[], tileArea: (ref: string) =
     if (c.printed) return []
     const area = c.rect ?? (c.tile ? tileArea(c.tile) : undefined)
     return area && FLOW[c.direction ?? ''] !== undefined
-      ? [{ area, direction: c.direction!, strength: c.strength ?? 1 }]
+      ? [{ area, direction: c.direction!, strength: c.strength ?? 1, color: c.color }]
       : []
   })
   const inCurrent = (x: number, y: number, self: number) =>
     areas.some(
       (a, i) => i !== self && x >= a.area.x && x < a.area.x + a.area.w && y >= a.area.y && y < a.area.y + a.area.h,
     )
-  return areas.flatMap(({ area, direction, strength }, i) => {
+  return areas.flatMap(({ area, direction, strength, color }, i) => {
     const angle = FLOW[direction]!
     const across = angle % 180 === 0
     const [dx, dy] = STEP[direction]!
@@ -62,7 +64,7 @@ export function currentLanes(currents: CurrentInput[], tileArea: (ref: string) =
       const reach = inCurrent(endX, endY, i) ? 0.5 : 0
       const x = across ? area.x + area.w / 2 + (dx * reach) / 2 : area.x + lane + 0.5
       const y = across ? area.y + lane + 0.5 : area.y + area.h / 2 + (dy * reach) / 2
-      return { key: `${i}-${lane}`, x, y, angle, length: length + reach, rapid: strength > 1, strength }
+      return { key: `${i}-${lane}`, x, y, angle, length: length + reach, rapid: color ? color === 'green' : strength > 1, strength }
     })
   })
 }

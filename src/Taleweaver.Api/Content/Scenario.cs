@@ -372,6 +372,12 @@ public sealed record Current
     /// <summary>Its arrows are printed on the tiles or the water tokens: the print does not draw them again.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool Printed { get; init; }
+
+    /// <summary>
+    /// The colour the book draws its arrows in ("blue", "green"); none: blue, green when it moves figures more
+    /// than 1 space (the Rapid Currents of Act 1).
+    /// </summary>
+    public string? Color { get; init; }
 }
 
 public sealed record ElevationArea(int Level, Rect Rect, LocalizedText? Note);
