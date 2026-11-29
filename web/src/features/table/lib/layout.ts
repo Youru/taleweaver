@@ -112,6 +112,10 @@ export interface UnplacedFigure {
   id: string
   kind: FigureKind
   name: string
+  /** Its picture and the number printed on its base, as on the board. */
+  href?: string
+  portrait?: boolean
+  label?: string
 }
 
 export const adventurerId = (name: string) => `adventurer:${name}`
@@ -272,13 +276,29 @@ export function boardLayout(
   const unplacedFigures: UnplacedFigure[] = [
     ...livingAllies
       .filter((a) => !a.position)
-      .map((a) => ({ id: allyId(a.id), kind: 'adventurer' as const, name: allyName(a) })),
+      .map((a) => {
+        const art = figureArt(pieces, a.figure ?? undefined, a.family)
+        return { id: allyId(a.id), kind: 'adventurer' as const, name: allyName(a), href: assetUrl(art.image), portrait: art.portrait }
+      }),
     ...(encounter.adventurers ?? [])
       .filter((a) => !a.position && !a.defeated)
-      .map((a) => ({ id: adventurerId(a.name), kind: 'adventurer' as const, name: a.name })),
+      .map((a) => {
+        const art = figureArt(pieces, a.name.toLowerCase())
+        return { id: adventurerId(a.name), kind: 'adventurer' as const, name: a.name, href: assetUrl(art.image), portrait: art.portrait }
+      }),
     ...alive
       .filter((c: CombatantState) => !c.position)
-      .map((c) => ({ id: c.instance, kind: 'combatant' as const, name: c.instance })),
+      .map((c) => {
+        const art = figureArt(pieces, c.figure, c.family)
+        return {
+          id: c.instance,
+          kind: 'combatant' as const,
+          name: c.instance,
+          href: assetUrl(art.image),
+          portrait: art.portrait,
+          ...(c.number > 0 ? { label: String(c.number) } : {}),
+        }
+      }),
   ]
 
   const roundTokens = tokens.filter((tk) => tk.round)

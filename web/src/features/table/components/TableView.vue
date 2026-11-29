@@ -223,17 +223,28 @@ function tap(cell: Cell) {
       <p v-if="selectedUnplaced" class="hint">{{ t('table.tapToPlace', { name: selectedUnplaced.name }) }}</p>
       <div v-if="toPlace.length || (hiddenUnplaced.length && !playersWatch)" class="unplaced">
         <span v-if="toPlace.length">{{ t('table.unplacedFigures') }}</span>
-        <Button
+        <!-- As on the board: its picture and the number on its base -->
+        <button
           v-for="figure in toPlace"
           :key="figure.id"
-          :label="figure.name"
-          size="small"
-          :severity="figure.kind === 'adventurer' ? 'info' : 'warn'"
-          :outlined="selected?.id !== figure.id"
+          type="button"
           class="to-place"
+          :class="[figure.kind, { selected: selected?.id === figure.id }]"
+          :title="figure.name"
+          :aria-label="figure.name"
           @pointerdown="startPlacing($event, figure)"
           @keydown.enter="selected = { kind: 'figure', id: figure.id }"
-        />
+        >
+          <img
+            v-if="figure.href"
+            :src="figure.href"
+            alt=""
+            draggable="false"
+            :class="{ standee: !figure.portrait }"
+          />
+          <span v-else class="initial">{{ (figure.label ?? figure.name[0] ?? '?').toUpperCase() }}</span>
+          <span v-if="figure.href && figure.label" class="badge">{{ figure.label }}</span>
+        </button>
         <Button
           v-if="hiddenUnplaced.length && !playersWatch"
           :label="showHidden ? t('table.hideHidden') : t('table.showHidden')"
@@ -311,8 +322,55 @@ function tap(cell: Cell) {
   color: var(--p-text-muted-color);
 }
 .to-place {
+  position: relative;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 3px solid var(--p-orange-500);
+  border-radius: 50%;
+  background: var(--p-surface-700);
   touch-action: none;
   cursor: grab;
+}
+.to-place.adventurer {
+  border-color: var(--p-sky-500);
+}
+.to-place.selected {
+  outline: 3px solid var(--p-primary-color);
+  outline-offset: 2px;
+}
+.to-place:focus-visible {
+  outline: 3px solid var(--p-primary-color);
+  outline-offset: 2px;
+}
+.to-place img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  pointer-events: none;
+}
+/* A standee: its left part, as on the board */
+.to-place img.standee {
+  object-position: left center;
+}
+.to-place .initial {
+  color: #fff;
+  font-weight: 700;
+}
+.to-place .badge {
+  position: absolute;
+  right: -0.35rem;
+  bottom: -0.35rem;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 0.65rem;
+  background: #1f1f1f;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.25rem;
+  text-align: center;
 }
 .ghost {
   position: fixed;

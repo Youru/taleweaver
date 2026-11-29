@@ -194,7 +194,7 @@ describe('boardLayout', () => {
         href: '/api/assets/act1/standees/nightingale-lowres.png',
       }),
     ])
-    expect(layout.unplacedFigures).toEqual([{ id: 'adventurer:Rook', kind: 'adventurer', name: 'Rook' }])
+    expect(layout.unplacedFigures).toMatchObject([{ id: 'adventurer:Rook', kind: 'adventurer', name: 'Rook' }])
   })
 
   it('hides the tiles of an area under the fog, and what stands on them, until it is revealed', () => {

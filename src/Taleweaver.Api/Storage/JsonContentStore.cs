@@ -203,7 +203,27 @@ public sealed class JsonContentStore(IOptions<ContentOptions> options, IHostEnvi
         };
     }
 
+    /// <summary>The scenarios read last, kept while no scenario file changed (every game command reads them).</summary>
+    private (string Signature, Dictionary<string, (Scenario Scenario, string Path)> Index)? _scenarios;
+
     private async Task<Dictionary<string, (Scenario Scenario, string Path)>> IndexScenariosAsync(CancellationToken cancellationToken)
+    {
+        // Listing the files is cheap; reading them all is not (a few hundred ms)
+        var signature = string.Join('|', _roots.All.Select(r => Path.Combine(r, _options.ScenariosDirectory)).Append(HomebrewPath)
+            .Where(Directory.Exists)
+            .SelectMany(folder => new DirectoryInfo(folder).EnumerateFiles("*.json", SearchOption.AllDirectories))
+            .Select(file => $"{file.FullName}:{file.Length}:{file.LastWriteTimeUtc.Ticks}"));
+        if (_scenarios is { } kept && kept.Signature == signature)
+        {
+            return kept.Index;
+        }
+
+        var read = await ReadScenariosAsync(cancellationToken);
+        _scenarios = (signature, read);
+        return read;
+    }
+
+    private async Task<Dictionary<string, (Scenario Scenario, string Path)>> ReadScenariosAsync(CancellationToken cancellationToken)
     {
         var index = new Dictionary<string, (Scenario, string)>(StringComparer.Ordinal);
         // The workshop folder may live outside the scenarios folder (e.g. a temporary one for tests): then the
