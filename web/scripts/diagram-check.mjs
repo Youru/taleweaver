@@ -42,7 +42,21 @@ for (const pack of readdirSync(join(root, 'packs'))) {
     sizes[t.id] = { size: t.size, category: t.category }
 }
 const sizeOf = (t) => ({ w: t.w ?? 1, h: t.h ?? 1 })
-const big = (family) => /defender|queen|docious|loa|gevaudan/.test(family ?? '')
+// Figure sizes from the packs' catalogue (baseSize, from the miniatures or the books)
+const bases = {}
+for (const pack of readdirSync(join(root, 'packs'))) {
+  const file = join(root, 'packs', pack, 'combatants.json')
+  if (!existsSync(file)) continue
+  for (const c of JSON.parse(readFileSync(file, 'utf8')).combatants ?? []) {
+    const n = c.baseSize === '2x2' ? 2 : 1
+    bases[c.id] = Math.max(bases[c.id] ?? 1, n)
+    bases[c.family] = Math.max(bases[c.family] ?? 1, n)
+  }
+}
+const figureSize = (c) => bases[c.figure] ?? bases[c.ref] ?? bases[c.family] ?? 1
+// A rect, or the cells of an area, as rectangles
+const rects = (a) => (a?.rect ? [a.rect] : (a?.rects ?? (a?.cells ?? []).map(([x, y]) => ({ x, y, w: 1, h: 1 }))))
+const tileOrigin = (map, ref) => map?.tiles?.find((t) => t.ref === ref)
 
 function pieces(map, setup, bold) {
   const list = []
@@ -54,9 +68,21 @@ function pieces(map, setup, bold) {
   }
   for (const c of setup?.combatants ?? [])
     if (c.at) {
-      const n = big(c.family) ? 2 : 1
+      const n = figureSize(c)
       list.push({ kind: 'figure', x: c.at.x, y: c.at.y, w: n, h: n, id: c.family ?? c.ref ?? '?', bold })
     }
+  for (const z of map?.zones ?? [])
+    for (const r of rects(z)) list.push({ kind: 'zone', ...r, id: `${z.kind === 'startingZone' ? 'START' : z.kind} ${z.id}`, bold })
+  for (const [i, cur] of (map?.currents ?? []).entries()) {
+    let rs = rects(cur)
+    if (!rs.length && cur.tile) {
+      const t = tileOrigin(map, cur.tile)
+      if (t) rs = [{ x: t.x, y: t.y, w: 6, h: 6 }]
+    }
+    for (const r of rs) list.push({ kind: 'current', ...r, dir: cur.direction, id: `c${i} ${cur.direction ?? '?'} ${cur.strength ?? ''}`, bold })
+  }
+  for (const e of map?.elevation ?? [])
+    for (const r of rects(e)) list.push({ kind: 'elevation', ...r, id: `élév ${e.level ?? ''}`, bold })
   return list
 }
 
@@ -125,12 +151,38 @@ for (const job of jobs) {
       const sq = given ? given[2] : Math.min((x1 - x0) / width, (y1 - y0) / height)
       const bx = given ? given[0] : x0
       const by = given ? given[1] : y0
-      const colors = { tile: '#ffffff', terrain: '#ff9900', token: '#00e5ff', figure: '#ff00d4' }
+      const colors = { tile: '#ffffff', terrain: '#ff9900', token: '#00e5ff', figure: '#ff00d4', zone: '#39ff14', current: '#2f7bff', elevation: '#ffe600' }
+      const area = { zone: 1, current: 1, elevation: 1 }
       g.font = `${Math.round(sq / 4)}px sans-serif`
       for (const p of list) {
         g.strokeStyle = colors[p.kind]
         g.lineWidth = p.kind === 'tile' ? 1 : p.bold ? 4 : 2
         g.setLineDash(p.kind === 'terrain' ? [5, 3] : [])
+        if (area[p.kind]) {
+          const rx = bx + p.x * sq, ry = by + p.y * sq
+          g.lineWidth = 3
+          g.setLineDash(p.kind === 'zone' ? [] : [8, 4])
+          g.strokeRect(rx + 1, ry + 1, p.w * sq - 2, p.h * sq - 2)
+          if (p.kind === 'current' && p.dir) {
+            // An arrow in each square
+            const d = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0] }[p.dir] ?? [0, 0]
+            g.setLineDash([])
+            for (let i = 0; i < p.w; i++)
+              for (let j = 0; j < p.h; j++) {
+                const cx = rx + (i + 0.5) * sq, cy = ry + (j + 0.5) * sq, r = sq * 0.3
+                g.beginPath()
+                g.moveTo(cx - d[0] * r, cy - d[1] * r)
+                g.lineTo(cx + d[0] * r, cy + d[1] * r)
+                g.lineTo(cx + d[0] * r * 0.4 - d[1] * r * 0.4, cy + d[1] * r * 0.4 + d[0] * r * 0.4)
+                g.moveTo(cx + d[0] * r, cy + d[1] * r)
+                g.lineTo(cx + d[0] * r * 0.4 + d[1] * r * 0.4, cy + d[1] * r * 0.4 - d[0] * r * 0.4)
+                g.stroke()
+              }
+          }
+          g.fillStyle = colors[p.kind]
+          g.fillText(p.id.slice(0, 16), rx + 4, ry + p.h * sq - 6)
+          continue
+        }
         const inset = p.kind === 'tile' ? 0 : p.kind === 'terrain' ? 3 : 7
         const rx = bx + p.x * sq + inset
         const ry = by + p.y * sq + inset
