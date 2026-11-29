@@ -25,16 +25,23 @@ const targetOf = (actions: DraftAction[] | undefined) => actions?.find((a) => a.
 
 const YES: LocalizedText = { en: 'Yes', fr: 'Oui' }
 const NO: LocalizedText = { en: 'No', fr: 'Non' }
+const PASS: LocalizedText = { en: 'Pass', fr: 'Réussite' }
+const FAIL: LocalizedText = { en: 'Fail', fr: 'Échec' }
 const joined = (a: LocalizedText | undefined, b: LocalizedText): LocalizedText =>
   a ? { en: `${a.en ?? ''} › ${b.en}`, fr: `${a.fr ?? a.en ?? ''} › ${b.fr}` } : b
 
 /**
- * The steps a list of actions goes to, in reading order: those of its checks (a "branch": YES, then NO,
+ * The steps a list of actions goes to, in reading order: those of its checks (a "branch": YES, then NO; a skill check: PASS, then FAIL;
  * a check nested in a NO reads "No › Yes") and any plain "go to". A choice's options are not followed.
  */
 export function gotosOf(actions: DraftAction[] | undefined, label?: LocalizedText): { label?: LocalizedText; target: string }[] {
   return (actions ?? []).flatMap((a) => {
     if (a.do === 'goToNode') return a.node ? [{ label, target: a.node }] : []
+    if (a.do === 'askSkillCheck')
+      return [
+        ...gotosOf(a.pass as DraftAction[] | undefined, joined(label, PASS)),
+        ...gotosOf(a.fail as DraftAction[] | undefined, joined(label, FAIL)),
+      ]
     if (a.do !== 'branch') return []
     return [
       ...gotosOf(a.then as DraftAction[] | undefined, joined(label, YES)),
@@ -49,6 +56,14 @@ function retarget(actions: DraftAction[], index: number, target: string | undefi
   const walk = (list: DraftAction[]): DraftAction[] =>
     list.flatMap((a) => {
       if (a.do === 'goToNode' && a.node) return n++ === index ? (target ? [{ ...a, node: target }] : []) : [a]
+      if (a.do === 'askSkillCheck')
+        return [
+          {
+            ...a,
+            pass: walk((a.pass as DraftAction[] | undefined) ?? []),
+            fail: walk((a.fail as DraftAction[] | undefined) ?? []),
+          },
+        ]
       if (a.do !== 'branch') return [a]
       return [
         {

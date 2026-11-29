@@ -18,6 +18,7 @@ import type { DraftScenario, WorkshopSummary } from '../api/types'
 import { nameOf, workshopApi } from '../api/workshopApi'
 import { newScene, slug, text } from '../lib/graph'
 import { exportedFileName, readImported } from '../lib/sharing'
+import ScenarioKindField from '../components/ScenarioKindField.vue'
 
 /**
  * The workshop: the scenarios made here (open, delete), the official ones (read only: duplicate one
@@ -64,6 +65,8 @@ async function create(scenario: DraftScenario) {
 // New scenario
 const naming = ref(false)
 const title = ref('')
+const kind = ref('standalone')
+const difficulty = ref<number | undefined>()
 function createNew() {
   const value = title.value.trim()
   if (!value) return
@@ -71,7 +74,8 @@ function createNew() {
   void create({
     id: `homebrew:scenario/${name}`,
     title: text(language.value, value),
-    kind: 'bounty',
+    kind: kind.value,
+    ...(kind.value === 'bounty' ? { difficulty: difficulty.value ?? 1 } : {}),
     packs: ['um1'],
     start: 'intro',
     nodes: [newScene('intro', language.value, t('workshop.newIntro'))],
@@ -190,7 +194,7 @@ const error = computed(() => {
         <div class="cards">
           <Card v-for="scenario in official" :key="scenario.id">
             <template #title>{{ pick(scenario.title, language) }}</template>
-            <template #subtitle>{{ scenario.kind }} · {{ t('workshop.readOnly') }}</template>
+            <template #subtitle>{{ scenario.kind ? t(`workshop.kinds.${scenario.kind}`, scenario.kind) : '' }} · {{ t('workshop.readOnly') }}</template>
             <template #footer>
               <div class="actions">
                 <Button
@@ -215,10 +219,16 @@ const error = computed(() => {
       </section>
     </template>
 
-    <Dialog v-model:visible="naming" modal :header="t('workshop.new')" :style="{ width: '26rem' }">
+    <Dialog v-model:visible="naming" modal :header="t('workshop.new')" :style="{ width: '36rem', maxWidth: '95vw' }">
       <form class="form" @submit.prevent="createNew">
         <label for="new-title">{{ t('workshop.scenarioTitle') }}</label>
         <InputText id="new-title" v-model="title" autofocus maxlength="80" />
+        <ScenarioKindField
+          id="new-kind"
+          :kind="kind"
+          :difficulty="difficulty"
+          @change="(v) => ((kind = v.kind), (difficulty = v.difficulty))"
+        />
         <Button type="submit" :label="t('workshop.create')" :disabled="!title.trim()" :loading="save.isPending.value" />
       </form>
     </Dialog>

@@ -5,7 +5,7 @@
     "en": "The bandit clearing",
     "fr": "La clairière des bandits"
   },
-  "kind": "homebrew",
+  "kind": "standalone",
   "packs": [
     "demo"
   ],

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
@@ -20,6 +20,8 @@ const router = useRouter()
 const confirm = useConfirm()
 const { language } = storeToRefs(usePreferences())
 const scenarios = useScenarios()
+// A Bounty is not launched by itself: a followed story's Story Round sends the party to it
+const playable = computed(() => (scenarios.data.value ?? []).filter((s) => s.kind !== 'bounty'))
 const games = useGames()
 const deleteGame = useDeleteGame()
 const starting = ref<{ id: string; title: string } | null>(null)
@@ -59,11 +61,13 @@ function remove(id: string) {
       <Message v-else-if="scenarios.isError.value" severity="error">
         {{ t('common.error', { message: scenarios.error.value?.message ?? '' }) }}
       </Message>
-      <p v-else-if="!scenarios.data.value?.length">{{ t('home.noScenario') }}</p>
+      <p v-else-if="!playable.length">{{ t('home.noScenario') }}</p>
       <div v-else class="cards">
-        <Card v-for="scenario in scenarios.data.value" :key="scenario.id">
+        <Card v-for="scenario in playable" :key="scenario.id">
           <template #title>{{ pick(scenario.title, language) }}</template>
-          <template #subtitle>{{ scenario.kind }} · {{ scenario.packs.join(', ') }}</template>
+          <template #subtitle>
+            {{ t(`workshop.kinds.${scenario.kind ?? 'standalone'}`, scenario.kind ?? '') }} · {{ scenario.packs.join(', ') }}
+          </template>
           <template #footer>
             <Button
               :label="t('home.play')"

@@ -78,4 +78,27 @@ describe('a remembered answer tested value by value', () => {
       },
     ])
   })
+  it('prints thresholds of a score as a list, each headed by its text lead', () => {
+    const atLeast = (value: number, then: DraftAction[], otherwise: DraftAction[]): DraftAction => ({
+      do: 'branch',
+      if: [{ var: 'grade', op: '>=', value }],
+      then,
+      else: otherwise,
+    })
+    const actions = [
+      show('Determine your grade.'),
+      atLeast(60, [show('60+: Gain 240 Gold.'), { do: 'gainGold', amount: 240 }], [atLeast(47, [show('47-59: Gain 280 Gold.')], [show('46 or less: Gain 300 Gold.')])]),
+    ]
+    expect(printBlocks(actions, 'en', (a) => a.do, (id) => id)).toEqual([
+      {
+        kind: 'cases',
+        body: 'Determine your grade.',
+        cases: [
+          { label: '60+', outcome: { lines: ['Gain 240 Gold.'] } },
+          { label: '47-59', outcome: { lines: ['Gain 280 Gold.'] } },
+          { label: '46 or less', outcome: { lines: ['Gain 300 Gold.'] } },
+        ],
+      },
+    ])
+  })
 })

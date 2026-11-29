@@ -30,6 +30,6 @@ export function readImported(content: string): Imported {
   )
     return { error: 'notAScenario' }
   return {
-    scenario: { ...(s as DraftScenario), kind: s.kind ?? 'bounty', packs: Array.isArray(s.packs) ? s.packs : [] },
+    scenario: { ...(s as DraftScenario), kind: s.kind ?? 'standalone', packs: Array.isArray(s.packs) ? s.packs : [] },
   }
 }

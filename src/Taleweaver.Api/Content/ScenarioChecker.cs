@@ -28,6 +28,12 @@ public static partial class ScenarioChecker
     private static partial Regex ChapterIdPattern();
 
     private static readonly HashSet<string> CatalogKinds = ["combatant", "item", "item-upgrade", "discipline", "tile", "token", "initiative"];
+    /// <summary>
+    /// What a scenario is: a chapter of a followed story (Act 1, 2, 3), a standalone adventure, a Bounty
+    /// (played only from a story's Story Round, by its difficulty), a Crawl (later).
+    /// </summary>
+    public static readonly IReadOnlySet<string> ScenarioKinds = new HashSet<string> { "story", "standalone", "bounty", "crawl" };
+
     private static readonly HashSet<string> BlockingTerrain = ["obstructing", "dangerous"];
 
     /// <summary>The actions the engine plays (Engine/Session.Actions.cs); any other is skipped in play.</summary>
@@ -143,6 +149,21 @@ public static partial class ScenarioChecker
             foreach (var duplicate in ids.GroupBy(i => i).Where(g => g.Count() > 1))
             {
                 Error("DuplicateNode", "nodes", $"duplicate node id '{duplicate.Key}'");
+            }
+
+            // No kind: a standalone adventure
+            if (scenario.Kind is { } kind && !ScenarioKinds.Contains(kind))
+            {
+                Error("BadScenarioKind", "kind", $"kind '{scenario.Kind}' is none of story, standalone, bounty, crawl");
+            }
+
+            if (scenario.Kind == "bounty" && scenario.Difficulty is not (>= 1 and <= 5))
+            {
+                Error("BadBountyDifficulty", "difficulty", "a Bounty needs a difficulty from 1 to 5");
+            }
+            else if (scenario.Kind != "bounty" && scenario.Difficulty is not null)
+            {
+                Warn("UnusedDifficulty", "difficulty", "only a Bounty has a difficulty");
             }
 
             if (!ids.Contains(scenario.Start))

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "hb:scenario/meadow-ambush",
   "title": { "en": "Meadow ambush", "fr": "Embuscade dans la prairie" },
-  "kind": "homebrew",
+  "kind": "standalone",
   "packs": ["hb"],
   "start": "intro",
   "nodes": [

@@ -115,7 +115,7 @@ const folio = (index: number) => (props.firstPage ? props.firstPage + index : un
               <div v-for="answer in (['yes', 'no'] as const)" :key="answer" class="answer">
                 <p class="answer-head">
                   <span class="box" :class="answer" aria-hidden="true">{{ answer === 'yes' ? '✓' : '✕' }}</span>
-                  {{ t(`workshop.print.${answer}`) }}
+                  {{ t(`workshop.print.${block.skill ? (answer === 'yes' ? 'pass' : 'fail') : answer}`) }}
                 </p>
                 <p v-for="(line, j) in block[answer].lines" :key="j" class="answer-line"><DiceText :text="line" /></p>
                 <p v-if="block[answer].to" class="answer-line">{{ block[answer].to }}</p>

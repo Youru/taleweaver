@@ -254,6 +254,14 @@ function roundOf(node: DraftNode) {
 /** A Story Round's title without its "Story Round:" prefix (the kicker says it). */
 const roundTitle = (node: DraftNode) => captionOf(node, language.value).replace(/^[^:]*:\s*/, '')
 function actionLine(action: DraftAction): string {
+  if (action.do === 'askSkillCheck') {
+    // "Zeke : Perception 10" (who makes it, then each skill it may use)
+    const who = typeof action.who === 'string' ? undefined : pick(action.who as Record<string, string> | undefined, language.value)
+    const skills = ((action.options as { skill: string; difficulty: number }[] | undefined) ?? [])
+      .map((o) => `${t(`room.player.skills.${o.skill.toLowerCase()}`, o.skill)} ${o.difficulty}`)
+      .join(t('workshop.print.or'))
+    return who ? `${who} : ${skills}` : skills
+  }
   const amount = typeof action.amount === 'number' ? ` ${action.amount}` : ''
   const label = t(`workshop.events.do.${action.do}`, action.do)
   const text = pick(action.text as Record<string, string> | undefined, language.value)

@@ -16,7 +16,7 @@ export interface PrintOutcome {
  */
 export type PrintBlock =
   | { kind: 'text'; title?: string; body: string }
-  | { kind: 'check'; title?: string; body: string; yes: PrintOutcome; no: PrintOutcome }
+  | { kind: 'check'; title?: string; body: string; yes: PrintOutcome; no: PrintOutcome; skill?: boolean }
   | { kind: 'cases'; title?: string; body: string; cases: PrintCase[] }
 
 /** One value of a remembered answer and what it leads to ("Nightingale: Continue to …"). */
@@ -26,39 +26,70 @@ export interface PrintCase {
   outcome: PrintOutcome
 }
 
-/** The variable and value a branch tests when it is a single "is it X?" test. */
-function equalsTest(action: DraftAction | undefined): { var: string; value: unknown } | undefined {
+/** The variable, comparison and value a branch tests when it is a single test. */
+function singleTest(action: DraftAction | undefined): { var: string; op: string; value: unknown } | undefined {
   if (action?.do !== 'branch') return undefined
   const tests = action.if as { var?: string; op?: string; value?: unknown }[] | undefined
   const only = tests?.length === 1 ? tests[0] : undefined
-  return only?.var && only.op === '==' && typeof only.value === 'string' ? { var: only.var, value: only.value } : undefined
+  return only?.var && only.op ? { var: only.var, op: only.op, value: only.value } : undefined
 }
 
 /**
- * The tests of one remembered answer chained by their NO ("Is it A? NO: is it B?…"), each with its
- * YES actions, then what is left when none matches; undefined for fewer than three values.
+ * The tests of one variable chained by their NO ("Is it A? NO: is it B?…", "60 or more? NO: 47 or
+ * more?…"), each with its YES actions, then what is left when none matches. Undefined for fewer than
+ * three cases (values of a remembered answer; thresholds count the last "otherwise").
  */
-function caseChain(branch: DraftAction): { values: [string, DraftAction[]][]; rest: DraftAction[] } | undefined {
-  const first = equalsTest(branch)
+function caseChain(
+  branch: DraftAction,
+): { values: { test: { op: string; value: unknown }; then: DraftAction[] }[]; rest: DraftAction[]; equality: boolean } | undefined {
+  const first = singleTest(branch)
   if (!first) return undefined
-  const values: [string, DraftAction[]][] = []
+  const equality = first.op === '==' && (typeof first.value === 'string' || typeof first.value === 'number')
+  const values: { test: { op: string; value: unknown }; then: DraftAction[] }[] = []
   let at: DraftAction | undefined = branch
   let rest: DraftAction[] = []
   while (at) {
-    values.push([String((at.if as { value: unknown }[])[0]!.value), (at.then as DraftAction[] | undefined) ?? []])
+    const test = singleTest(at)!
+    values.push({ test, then: (at.then as DraftAction[] | undefined) ?? [] })
     const otherwise: DraftAction[] = (at.else as DraftAction[] | undefined) ?? []
-    const next = otherwise.length === 1 ? equalsTest(otherwise[0]) : undefined
-    if (next?.var === first.var) at = otherwise[0]
+    const next = otherwise.length === 1 ? singleTest(otherwise[0]) : undefined
+    const same = next?.var === first.var && (!equality || next.op === '==')
+    if (same) at = otherwise[0]
     else {
       rest = otherwise
       at = undefined
     }
   }
-  return values.length >= 3 ? { values, rest } : undefined
+  const count = equality ? values.length : values.length + (rest.length ? 1 : 0)
+  return count >= 3 ? { values, rest, equality } : undefined
 }
+
+const OPS: Record<string, string> = { '>=': '≥', '<=': '≤', '>': '>', '<': '<', '==': '=', '!=': '≠' }
 
 /** Actions the text before them already says ("Mark the Story Flag…"): nothing more to print. */
 const SILENT = new Set(['setFlag', 'setVar', 'addVar', 'setInjured', 'setUnselectable', 'askChoice', 'goToNode'])
+
+/** Rewards that a text of the same list states, as the books print them. */
+const SAID: Record<string, RegExp> = { gainGold: /\bgold\b/i, gainXp: /\bxp\b/i }
+
+/** A check whose every answer only gives Gold or XP: the work of the text before it, not a question. */
+function onlyRewards(branch: DraftAction): boolean {
+  const ok = (list: DraftAction[] | undefined): boolean =>
+    (list ?? []).every((a) => a.do in SAID || (a.do === 'branch' && onlyRewards(a)))
+  const then = branch.then as DraftAction[] | undefined
+  return !!then?.length && ok(then) && ok(branch.else as DraftAction[] | undefined)
+}
+
+/** A reward whose amount a text of the same list states ("The party receives 240 Gold"). */
+function said(action: DraftAction, list: DraftAction[]): boolean {
+  const word = SAID[action.do]
+  const amount = (action.amount as number | undefined) ?? undefined
+  if (!word || amount === undefined) return false
+  return list.some((x) => {
+    const en = (x.text as Record<string, string> | undefined)?.en ?? ''
+    return x.do === 'showText' && word.test(en) && en.includes(String(amount))
+  })
+}
 
 /** "Flag Check: Does the party…?" → its title and its body; a text without a short title is all body. */
 export function titled(text: string): { title?: string; body: string } {
@@ -85,6 +116,12 @@ export function printBlocks(
       const text = pick(a.text as Record<string, string> | undefined, language)
       if (!text) continue
       // A text followed by a check is the check's question
+      // A reward the text explains how to work out ("Reduce the Gold by 10 for each…"): the text alone
+      if (next?.do === 'branch' && onlyRewards(next)) {
+        blocks.push({ kind: 'text', ...titled(text) })
+        i++
+        continue
+      }
       if (next?.do === 'branch') {
         blocks.push(...check(next, titled(text)))
         i++
@@ -95,21 +132,45 @@ export function printBlocks(
       blocks.push(...check(a, { body: '' }))
       continue
     }
+    if (a.do === 'askSkillCheck') {
+      // "Skill Check: Zeke, Perception 10", then what a PASS and a FAIL do
+      const title = language === 'fr' ? 'Test de compétence :' : 'Skill Check:'
+      blocks.push(...check({ do: 'branch', then: a.pass, else: a.fail }, { title, body: describe(a) ?? '' }, true))
+      continue
+    }
     if (SILENT.has(a.do)) continue
+    // A reward the list's text already states ("The party receives 240 Gold") is not repeated
+    if (said(a, list)) continue
     const line = describe(a)
     if (line) blocks.push({ kind: 'text', body: line })
   }
   return blocks
 
   /** The check, then the checks its answers continue to (printed below it). */
-  function check(branch: DraftAction, question: { title?: string; body: string }): PrintBlock[] {
+  function check(branch: DraftAction, question: { title?: string; body: string }, skill = false): PrintBlock[] {
     const after: PrintBlock[] = []
-    const chain = caseChain(branch)
+    const chain = skill ? undefined : caseChain(branch)
     if (chain) {
       // A remembered answer read as a list, as the books print it ("Nightingale: Continue to …")
-      const cases: PrintCase[] = chain.values.map(([label, then]) => ({ label, outcome: outcome(then) }))
-      if (chain.rest.length) cases.push({ outcome: outcome(chain.rest) })
+      const cases: PrintCase[] = chain.values.map(({ test, then }) => {
+        if (chain.equality) return { label: String(test.value), outcome: outcome(then) }
+        // A threshold reads as the books print it: the text's lead ("60+:") is the case's head
+        const led = leading(then)
+        return { label: led.label ?? `${OPS[test.op] ?? test.op} ${String(test.value)}`, outcome: outcome(led.actions) }
+      })
+      if (chain.rest.length) {
+        const led = chain.equality ? { actions: chain.rest } : leading(chain.rest)
+        cases.push({ ...(led.label ? { label: led.label } : {}), outcome: outcome(led.actions) })
+      }
       return [{ kind: 'cases', ...question, cases }, ...after]
+    }
+    /** The lead of a case's first text ("60+: The party…") as its head, the rest kept as its line. */
+    function leading(answer: DraftAction[]): { label?: string; actions: DraftAction[] } {
+      const [head, ...others] = answer
+      if (head?.do !== 'showText') return { actions: answer }
+      const { title, body } = titled(pick(head.text as Record<string, string> | undefined, language) ?? '')
+      if (!title) return { actions: answer }
+      return { label: title.replace(/\s?:$/, ''), actions: [{ ...head, text: { en: body, fr: body } }, ...others] }
     }
     function outcome(answer: DraftAction[] | undefined): PrintOutcome {
       const nested = printBlocks(answer, language, describe, target)
@@ -124,6 +185,6 @@ export function printBlocks(
     }
     const yes = outcome(branch.then as DraftAction[] | undefined)
     const no = outcome(branch.else as DraftAction[] | undefined)
-    return [{ kind: 'check', ...question, yes, no }, ...after]
+    return [{ kind: 'check', ...question, yes, no, ...(skill ? { skill } : {}) }, ...after]
   }
 }

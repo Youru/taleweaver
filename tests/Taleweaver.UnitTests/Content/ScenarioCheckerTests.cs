@@ -115,6 +115,31 @@ public class ScenarioCheckerTests
         ]);
     }
 
+    [Theory]
+    [InlineData("adventure", null, "Scenarios.BadScenarioKind")]
+    [InlineData("bounty", null, "Scenarios.BadBountyDifficulty")]
+    [InlineData("bounty", 6, "Scenarios.BadBountyDifficulty")]
+    public void Check_KindAndDifficulty_ReportsError(string kind, int? difficulty, string code)
+    {
+        var scenario = Scenario(Encounter()) with { Kind = kind, Difficulty = difficulty };
+
+        var report = ScenarioChecker.Check(scenario, Catalog);
+
+        report.Errors.Should().ContainSingle().Which.Code.Should().Be(code);
+    }
+
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("story", null)]
+    [InlineData("standalone", null)]
+    [InlineData("bounty", 3)]
+    public void Check_KindAndDifficulty_Accepted(string? kind, int? difficulty)
+    {
+        var scenario = Scenario(Encounter()) with { Kind = kind, Difficulty = difficulty };
+
+        ScenarioChecker.Check(scenario, Catalog).Errors.Should().BeEmpty();
+    }
+
     [Fact]
     public void Check_UnknownStart_ReportsError()
     {

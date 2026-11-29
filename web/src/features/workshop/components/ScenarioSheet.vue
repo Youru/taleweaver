@@ -19,6 +19,7 @@ import {
 } from '../lib/chapters'
 import { captionOf, text } from '../lib/graph'
 import PartyEditor from './PartyEditor.vue'
+import ScenarioKindField from './ScenarioKindField.vue'
 import TextField from './TextField.vue'
 
 /**
@@ -35,6 +36,14 @@ const title = computed({
   get: () => props.scenario.title,
   set: (value: LocalizedText | undefined) => emit('change', { ...props.scenario, title: value ?? {} }),
 })
+
+const difficulty = computed(() => props.scenario.difficulty as number | undefined)
+/** The kind and the difficulty change together: a Bounty has one, nothing else does. */
+function setKind(value: { kind: string; difficulty?: number }) {
+  const next: DraftScenario = { ...props.scenario, kind: value.kind, difficulty: value.difficulty }
+  if (value.difficulty === undefined) delete next.difficulty
+  emit('change', next)
+}
 
 const chapters = computed(() => chaptersOf(props.scenario))
 const sizes = computed(() => chapterSizes(props.scenario))
@@ -70,6 +79,12 @@ function remove(chapter: DraftChapter) {
 <template>
   <section class="sheet" :aria-label="t('workshop.scenarioSheet')">
     <TextField v-model="title" :label="t('workshop.scenarioTitle')" />
+    <ScenarioKindField
+      id="scenario-kind"
+      :kind="scenario.kind ?? 'standalone'"
+      :difficulty="difficulty"
+      @change="setKind"
+    />
     <p class="hint">{{ t('workshop.howTo') }}</p>
     <Message v-for="(issue, i) in issues" :key="i" severity="error" size="small">
       {{ issue.where }} : {{ issue.message }}
