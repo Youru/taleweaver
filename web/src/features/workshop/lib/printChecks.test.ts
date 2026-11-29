@@ -101,4 +101,19 @@ describe('a remembered answer tested value by value', () => {
       },
     ])
   })
+  it('drop what the box already says: the answer head and a lone "continue to"', () => {
+    const check: DraftAction = {
+      do: 'askSkillCheck',
+      options: [{ skill: 'presence', difficulty: 12 }],
+      pass: [show('PASS: Gain 1 XP.'), go('a')],
+      fail: [show('FAIL: Continue to Elsewhere.'), go('b')],
+    }
+    const [block] = printBlocks([check], 'en', () => 'Presence 12', (id) => `Continue to ${id}, p. 4`)
+    expect(block).toMatchObject({
+      kind: 'check',
+      skill: true,
+      yes: { lines: ['Gain 1 XP.'], to: 'Continue to a, p. 4' },
+      no: { lines: [], to: 'Continue to b, p. 4' },
+    })
+  })
 })

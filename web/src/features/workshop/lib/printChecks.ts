@@ -69,6 +69,11 @@ const OPS: Record<string, string> = { '>=': '≥', '<=': '≤', '>': '>', '<': '
 /** Actions the text before them already says ("Mark the Story Flag…"): nothing more to print. */
 const SILENT = new Set(['setFlag', 'setVar', 'addVar', 'setInjured', 'setUnselectable', 'askChoice', 'goToNode'])
 
+/** The head of an answer the box already prints ("PASS:", "NO:"…). */
+const ANSWER = /^(pass|fail|success|yes|no|réussite|succès|échec|oui|non)\s?:$/i
+/** A sentence that only says where to go ("Continue to …", "If Zeke fails, continue to …"). */
+const CONTINUE = /^((if|si) [^,.]+, )?(continue|continuez|go|allez|rendez-vous)\b[^.]*\.?$/i
+
 /** Rewards that a text of the same list states, as the books print them. */
 const SAID: Record<string, RegExp> = { gainGold: /\bgold\b/i, gainXp: /\bxp\b/i }
 
@@ -177,8 +182,13 @@ export function printBlocks(
       const goto = (answer ?? []).find((x) => x.do === 'goToNode')?.node
       const checks = nested.filter((b) => b.kind !== 'text')
       after.push(...checks)
+      // The box already says the answer ("PASS:" under "Pass") and where it leads ("Continue to X, p. 4")
+      const lines = nested
+        .filter((b) => b.kind === 'text')
+        .map((b) => (b.title && !ANSWER.test(b.title) ? `${b.title} ${b.body}` : b.body))
+      if (goto && lines.length && CONTINUE.test(lines.at(-1)!)) lines.pop()
       return {
-        lines: nested.filter((b) => b.kind === 'text').map((b) => (b.title ? `${b.title} ${b.body}` : b.body)),
+        lines,
         ...(goto ? { to: target(goto) } : {}),
         ...(checks.length && !goto ? { below: true } : {}),
       }
