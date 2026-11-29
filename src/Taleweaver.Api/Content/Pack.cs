@@ -56,6 +56,9 @@ public sealed record Pack
     /// <summary>Other pictures this pack prints for the tokens of another pack (token id → images): BE1's cave-style Dangerous terrain.</summary>
     public IReadOnlyDictionary<string, IReadOnlyList<string>> TokenImageVariants { get; init; } = new Dictionary<string, IReadOnlyList<string>>();
 
+    /// <summary>Numbered pictures this pack prints for a token (token id → the image of number 1, 2…): BE1's numbered Burrows.</summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<string>> TokenNumberedImages { get; init; } = new Dictionary<string, IReadOnlyList<string>>();
+
     public IReadOnlyList<InitiativeCard> InitiativeCards { get; init; } = [];
 
     public IReadOnlyList<Die> Dice { get; init; } = [];

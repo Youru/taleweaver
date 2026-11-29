@@ -11,6 +11,7 @@ import {
   raise,
   squaresOf,
   standsOnToken,
+  standInImage,
   tokenImage,
   type BoardPieces,
   type CurrentInput,
@@ -157,7 +158,10 @@ function drawn(layer: { key: string; faded: boolean; terrainOnly?: boolean; map:
     const piece = [figure, family].map((k) => (k ? props.pieces?.figures[k] : undefined)).find((p) => !!p)
     const n = (piece?.baseSize ?? (family ? props.pieces?.families[family]?.baseSize : undefined)) === '2x2' ? 2 : 1
     // The round portrait of the books' diagrams, else the standee
-    const art = figureArt(props.pieces, figure, family)
+    const number = typeof c.number === 'number' ? c.number : undefined
+    // A figure that starts Burrowed is drawn as the token that replaces it (the book's numbered Burrow)
+    const standIn = standInImage(props.pieces?.tokens, c.effects, number)
+    const art = standIn ? { image: standIn, portrait: true } : figureArt(props.pieces, figure, family)
     const label = nameOf(family ? props.pieces?.families[family]?.name : undefined) || family || figure || '?'
     return [
       {
@@ -170,7 +174,7 @@ function drawn(layer: { key: string; faded: boolean; terrainOnly?: boolean; map:
         label,
         own: friendlyOf(c),
         // The activation number the book prints on the figure (setup "number")
-        number: typeof c.number === 'number' ? c.number : undefined,
+        number,
       },
     ]
   })

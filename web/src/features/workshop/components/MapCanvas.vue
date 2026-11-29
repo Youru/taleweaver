@@ -8,6 +8,7 @@ import {
   figureArt,
   fitBox,
   panBox,
+  standInImage,
   tokenImage,
   zoomBox,
   type BoardPieces,
@@ -134,13 +135,18 @@ const combatants = computed(() =>
         .pop()
         ?.replace(/-g\d.*$/, '')
     const size = sizeOfFamily(family)
+    const number = typeof c.number === 'number' ? c.number : undefined
+    // A figure that starts Burrowed is drawn as the token that replaces it
+    const standIn = standInImage(props.pieces?.tokens, c.effects, number)
     return [
       {
         index,
         x: c.at.x,
         y: c.at.y,
         size,
-        ...(({ image, portrait }) => ({ href: assetUrl(image), portrait }))(figureArt(props.pieces, family)),
+        ...(standIn
+          ? { href: assetUrl(standIn), portrait: true }
+          : (({ image, portrait }) => ({ href: assetUrl(image), portrait }))(figureArt(props.pieces, family))),
         name: (family && pick(props.pieces?.families[family]?.name, language.value)) || family || c.ref || '?',
         number: typeof c.number === 'number' ? c.number : undefined,
       },

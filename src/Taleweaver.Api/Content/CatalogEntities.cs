@@ -324,6 +324,12 @@ public sealed record TokenType
     /// <summary>Other pictures of the same token (another print, another sheet): a map token may pick one (<see cref="MapToken.Image"/>).</summary>
     public IReadOnlyList<string> ImageVariants { get; init; } = [];
 
+    /// <summary>
+    /// The effect a figure has when this token stands in its place on the board ("burrowed": a Burrowed figure is
+    /// replaced by the Burrow token): a setup figure that starts with it is drawn as this token.
+    /// </summary>
+    public string? FigureEffect { get; init; }
+
     public string? Terrain { get; init; }
 
     public bool? BlocksLineOfSight { get; init; }

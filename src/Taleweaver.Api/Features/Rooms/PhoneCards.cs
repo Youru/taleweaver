@@ -188,6 +188,7 @@ public sealed class CardSight
             }
 
             Read(pack.TokenImageVariants.Values.SelectMany(v => v));
+            Read(pack.TokenNumberedImages.Values.SelectMany(v => v));
             Read(pack.Combatants.Where(c => SeesFamily(c.Family)).Select(c => c.Miniature));
             Read(pack.Manifest.Figures.Where(f => SeesFigure(f.Key)).Select(f => f.Value.Image));
             Read(pack.Manifest.Portraits.Where(p => SeesFigure(p.Key)).Select(p => p.Value));

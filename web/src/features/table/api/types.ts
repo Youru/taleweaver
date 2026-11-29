@@ -37,6 +37,10 @@ export interface TokenPiece {
   colors?: Record<string, string>
   /** Its other pictures (another print, an expansion's version): a map token may show one. */
   variants?: string[]
+  /** The effect of a figure this token stands in for ("burrowed": the Burrow token replaces it on the board). */
+  figureEffect?: string
+  /** Its pictures numbered 1, 2… (an expansion's numbered Burrows). */
+  numbered?: string[]
 }
 
 export interface FigurePiece {

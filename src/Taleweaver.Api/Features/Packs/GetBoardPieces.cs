@@ -25,14 +25,20 @@ public static class GetBoardPieces
         IReadOnlyList<string>? Terrain = null,
         IReadOnlyList<string>? Elevation = null);
 
-    /// <summary>A token type; <see cref="Variants"/>: its other pictures, from its pack and from the other enabled packs.</summary>
+    /// <summary>
+    /// A token type; <see cref="Variants"/>: its other pictures, from its pack and from the other enabled packs;
+    /// <see cref="FigureEffect"/>: the effect of a figure it stands in for; <see cref="Numbered"/>: its pictures
+    /// numbered 1, 2… (first enabled pack that prints them).
+    /// </summary>
     public sealed record TokenPiece(
         LocalizedText Name,
         string Category,
         string? Size,
         string? Image,
         IReadOnlyDictionary<string, string>? Colors,
-        IReadOnlyList<string>? Variants = null);
+        IReadOnlyList<string>? Variants = null,
+        string? FigureEffect = null,
+        IReadOnlyList<string>? Numbered = null);
 
     /// <summary>A figure: its standee (<see cref="Image"/>, absent when only its portrait is known) and the round portrait the books' diagrams show.</summary>
     public sealed record FigurePiece(string? Image, string? BaseSize, string? Portrait = null);
@@ -66,7 +72,8 @@ public static class GetBoardPieces
 
                 foreach (var token in pack.Tokens)
                 {
-                    tokens[token.Id] = new TokenPiece(token.Name, token.Category, token.Size, token.Image, token.Colors, VariantsOf(catalog, token));
+                    tokens[token.Id] = new TokenPiece(token.Name, token.Category, token.Size, token.Image, token.Colors, VariantsOf(catalog, token), token.FigureEffect,
+                        catalog.Packs.Select(p => p.TokenNumberedImages.GetValueOrDefault(token.Id)).FirstOrDefault(n => n is { Count: > 0 }));
                 }
 
                 foreach (var combatant in pack.Combatants)

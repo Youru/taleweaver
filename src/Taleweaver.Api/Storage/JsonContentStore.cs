@@ -200,6 +200,7 @@ public sealed class JsonContentStore(IOptions<ContentOptions> options, IHostEnvi
             Tiles = tiles?.Tiles ?? [],
             Tokens = tokens?.Tokens ?? [],
             TokenImageVariants = tokens?.ImageVariants ?? new Dictionary<string, IReadOnlyList<string>>(),
+            TokenNumberedImages = tokens?.NumberedImages ?? new Dictionary<string, IReadOnlyList<string>>(),
             InitiativeCards = initiative?.InitiativeCards ?? [],
             Dice = dice?.Dice ?? [],
             Disciplines = disciplines?.Disciplines ?? [],
@@ -349,7 +350,8 @@ public sealed class JsonContentStore(IOptions<ContentOptions> options, IHostEnvi
 
     private sealed record TokensFile(
         IReadOnlyList<TokenType> Tokens,
-        IReadOnlyDictionary<string, IReadOnlyList<string>>? ImageVariants);
+        IReadOnlyDictionary<string, IReadOnlyList<string>>? ImageVariants,
+        IReadOnlyDictionary<string, IReadOnlyList<string>>? NumberedImages = null);
 
     private sealed record InitiativeFile(IReadOnlyList<InitiativeCard> InitiativeCards);
 
