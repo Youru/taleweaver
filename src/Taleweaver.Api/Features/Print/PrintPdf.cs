@@ -189,14 +189,26 @@ public sealed class BrowserPdfPrinter(IOptions<PrintOptions> options, ILogger<Br
                 return PrintPdf.Errors.Failed($"more than {options.Value.TimeoutSeconds} s");
             }
 
-            if (!File.Exists(output) || new FileInfo(output).Length == 0)
+            // Edge 158 hands the work to a process of its own and exits at once (code 0): the PDF
+            // comes later, so wait for a whole file (ends with %%EOF) within the same time limit
+            if (!await WaitForPdfAsync(output, timeout.Token))
             {
+                if (cancellationToken.IsCancellationRequested)
+                {
+                    throw new OperationCanceledException(cancellationToken);
+                }
+
+
                 var detail = (await errors).Trim();
                 logger.LogWarning("No PDF for {Page}: {Errors}", page, detail);
                 return PrintPdf.Errors.Failed($"no file (exit code {process.ExitCode})");
             }
 
             return await File.ReadAllBytesAsync(output, cancellationToken);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            return PrintPdf.Errors.Failed($"more than {options.Value.TimeoutSeconds} s");
         }
         finally
         {
@@ -209,6 +221,47 @@ public sealed class BrowserPdfPrinter(IOptions<PrintOptions> options, ILogger<Br
                 // The browser may still hold its profile a moment: the temp folder is cleaned later
                 logger.LogDebug(exception, "Print folder left behind: {Folder}", work.FullName);
             }
+        }
+    }
+
+    /// <summary>True once the file is there, ends with %%EOF and has stopped growing.</summary>
+    private static async Task<bool> WaitForPdfAsync(string path, CancellationToken cancellationToken)
+    {
+        long last = -1;
+        try
+        {
+            while (true)
+            {
+                var file = new FileInfo(path);
+                if (file.Exists && file.Length > 0 && file.Length == last && EndsWithEof(path))
+                {
+                    return true;
+                }
+
+                last = file.Exists ? file.Length : -1;
+                await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+    }
+
+    private static bool EndsWithEof(string path)
+    {
+        try
+        {
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            var size = (int)Math.Min(32, stream.Length);
+            stream.Seek(-size, SeekOrigin.End);
+            var tail = new byte[size];
+            stream.ReadExactly(tail);
+            return System.Text.Encoding.ASCII.GetString(tail).Contains("%%EOF", StringComparison.Ordinal);
+        }
+        catch (IOException)
+        {
+            return false;
         }
     }
 }
