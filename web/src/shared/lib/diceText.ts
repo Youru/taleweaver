@@ -9,7 +9,11 @@ const colours: Record<string, string> = {
   WHITE: 'white', BLANC: 'white', BLANCS: 'white',
   GREY: 'grey', GRAY: 'grey', GRIS: 'grey',
   TEAL: 'teal',
+  // The Pit Boss: named only before "die" ("a FIRE die"), "ON FIRE" being a title
+  FIRE: 'fire', FEU: 'fire', SKY: 'sky', CIEL: 'sky',
 }
+
+const named = new Set(['fire', 'sky'])
 
 /** A piece of text, or a die named in it (the word is kept: it follows its icon). */
 export type DicePiece = { text: string } | { text: string; die: string }
@@ -30,6 +34,7 @@ export function diceText(text: string): DicePiece[] {
     const after = text.slice(m.index + m[0].length).trimStart()
     if (/\b[A-Z]{3,}$/.test(before) && !colours[/([A-Z]+)$/.exec(before)![1]!]) continue
     if (/^(EXIT|LOOT|OBJECTIVE|TOKEN|SORTIE|BUTIN|OBJECTIF|JETON)\b/.test(after)) continue
+    if (named.has(die) && !/^(die|dice|d[ée]s?|of)\b/i.test(after)) continue
     if (m.index > last) pieces.push({ text: text.slice(last, m.index) })
     pieces.push({ text: m[0], die })
     last = m.index + m[0].length

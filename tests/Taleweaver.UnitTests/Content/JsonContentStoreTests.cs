@@ -58,18 +58,22 @@ public class JsonContentStoreTests
     }
 
     [ContentFact]
-    public async Task GetPacksAsync_Companion_IsASecretStoryCardNeverSold()
+    public async Task GetPacksAsync_Companions_AreSecretStoryCardsNeverSold()
     {
         var catalog = await RepositoryContent.CatalogAsync();
-
-        var card = catalog.Packs.SelectMany(p => p.Items).Should().ContainSingle(i => i.IsCompanion).Subject;
-
-        card.Story.Should().BeTrue("no Store and no random draw offers a Story card");
-        (card.Unique, card.Tier, card.Cost).Should().Be((false, null, null));
         var sight = new CardSight(catalog);
-        sight.Sees(card).Should().BeFalse();
-        sight.SeesPicture(card.Image!).Should().BeFalse();
-        sight.SeesPicture(card.ImageBack!).Should().BeFalse();
+
+        var companions = catalog.Packs.SelectMany(p => p.Items).Where(i => i.IsCompanion).ToList();
+
+        companions.Select(c => c.Id).Should().Contain("be1:companion/domesticated-royal-sickling");
+        companions.Should().AllSatisfy(card =>
+        {
+            card.Story.Should().BeTrue("no Store and no random draw offers a Story card");
+            (card.Unique, card.Tier, card.Cost).Should().Be((false, null, null));
+            sight.Sees(card).Should().BeFalse();
+            sight.SeesPicture(card.Image!).Should().BeFalse();
+            sight.SeesPicture(card.ImageBack!).Should().BeFalse();
+        });
     }
 
     [ContentFact]

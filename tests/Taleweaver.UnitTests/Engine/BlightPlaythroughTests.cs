@@ -9,7 +9,7 @@ public class BlightPlaythroughTests
     [ContentFact]
     public async Task Play_BlightOfRhamsted_ReachesTheEndWithTheRewards()
     {
-        var game = new EngineDriver(await RepositoryContent.BlightAsync(), await RepositoryContent.CatalogAsync(), "Nightingale", "Rook", "Remi", "Zeke");
+        var game = new EngineDriver(await RepositoryContent.BlightAsync(), await RepositoryContent.BaseCatalogAsync(), "Nightingale", "Rook", "Remi", "Zeke");
 
         // Intro, then Search for the Lair: 3 Fragor, 1 Earth Loa, 2 Water Loa
         game.State.Log[0].Code.Should().Be("scene");
@@ -101,7 +101,7 @@ public class BlightPlaythroughTests
     [ContentFact]
     public async Task Play_TerrorFallsAndSkullIsRolled_WinsWithTheFallen()
     {
-        var game = new EngineDriver(await RepositoryContent.BlightAsync(), await RepositoryContent.CatalogAsync());
+        var game = new EngineDriver(await RepositoryContent.BlightAsync(), await RepositoryContent.BaseCatalogAsync());
         game.Continue().Do(GameCommand.ReachEndCondition("win-exit")).Continue()
             .Do(GameCommand.ReachEndCondition("win-exit")).Continue();
 
@@ -117,7 +117,7 @@ public class BlightPlaythroughTests
     [ContentFact]
     public async Task Play_TerrorClimbsBackAndAdventurerFailsAgility_AsksDamageThenAdventurer()
     {
-        var game = new EngineDriver(await RepositoryContent.BlightAsync(), await RepositoryContent.CatalogAsync());
+        var game = new EngineDriver(await RepositoryContent.BlightAsync(), await RepositoryContent.BaseCatalogAsync());
         game.Continue().Do(GameCommand.ReachEndCondition("win-exit")).Continue()
             .Do(GameCommand.ReachEndCondition("win-exit")).Continue();
         game.PlayRound();
@@ -140,7 +140,7 @@ public class BlightPlaythroughTests
     [ContentFact]
     public async Task Replay_HistoryOfAGame_RebuildsTheSameState()
     {
-        var game = new EngineDriver(await RepositoryContent.BlightAsync(), await RepositoryContent.CatalogAsync());
+        var game = new EngineDriver(await RepositoryContent.BlightAsync(), await RepositoryContent.BaseCatalogAsync());
         game.Continue().PlayRound("yes").PlayRound().Do(GameCommand.ActivateToken("totem:red"));
 
         var replayed = GameEngine.Replay(game.Context, game.Party, game.History);

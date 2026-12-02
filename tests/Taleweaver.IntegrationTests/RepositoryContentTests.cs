@@ -28,6 +28,19 @@ public class RepositoryContentTests(RepositoryFactory factory) : IClassFixture<R
     }
 
     [ContentFact]
+    public async Task ValidateScenario_ThePitBoss_NoErrorAndTheNavigatedBoardApart()
+    {
+        var scenario = await _client.GetFromJsonAsync<Scenario>("/api/scenarios/be2/the-pit-boss", JsonDefaults.Options, TestContext.Current.CancellationToken);
+
+        var response = await _client.PostAsJsonAsync("/api/scenarios/validate", scenario, JsonDefaults.Options, TestContext.Current.CancellationToken);
+
+        var report = await response.Content.ReadFromJsonAsync<ScenarioReport>(JsonDefaults.Options, TestContext.Current.CancellationToken);
+        report!.Errors.Should().BeEmpty();
+        // The Chapel: Diagram 13 replaces the board (NAVIGATE) and lays UM28 and UM30 again; Rapid Falls: Planks bridge the gap
+        report.Warnings.Should().NotContain(w => w.Where != null && w.Where.StartsWith("the-chapel/") && w.Code == "Scenarios.TerrainOverlap");
+    }
+
+    [ContentFact]
     public async Task ValidateScenario_Act1Pilot_NoError()
     {
         var scenario = await _client.GetFromJsonAsync<Scenario>("/api/scenarios/um1/act1", JsonDefaults.Options, TestContext.Current.CancellationToken);
@@ -228,7 +241,7 @@ public class RepositoryContentTests(RepositoryFactory factory) : IClassFixture<R
 
         scenarios.Should().HaveCount(files, "each file of scenarios/ must deserialize (see the API log for the one skipped)");
         // The placeholders of what is not encoded yet are marked, so that nothing launches or offers them
-        scenarios!.Should().Contain(s => s.Id == "be2:scenario/the-pit-boss" && s.Status == "wip");
+        scenarios!.Should().Contain(s => s.Id == "fon:scenario/fury-of-nature" && s.Status == "wip");
     }
 
     [ContentFact]
@@ -270,12 +283,14 @@ public class RepositoryContentTests(RepositoryFactory factory) : IClassFixture<R
     }
 
     [ContentFact]
-    public async Task GetDice_CorePack_NineDiceOfSixFaces()
+    public async Task GetDice_CorePackOfSixFaces_ThePitBossNamedWithoutFaces()
     {
         var dice = await _client.GetFromJsonAsync<Dictionary<string, Die>>("/api/catalog/dice", JsonDefaults.Options, TestContext.Current.CancellationToken);
+        string[] core = ["purple", "white", "orange", "teal", "red", "green", "grey", "blue", "black"];
 
-        dice!.Keys.Should().BeEquivalentTo("purple", "white", "orange", "teal", "red", "green", "grey", "blue", "black");
-        dice.Values.Should().AllSatisfy(d => d.Faces.Should().HaveCount(6));
+        dice!.Keys.Should().BeEquivalentTo([.. core, "fire", "sky", "brown", "pale-yellow"]);
+        core.Should().AllSatisfy(d => dice[d].Faces.Should().HaveCount(6));
+        dice["fire"].Faces.Should().BeEmpty("neither the booklet nor the cards give the faces of the new dice");
         dice["blue"].Faces.Average(f => f.Value).Should().Be(7.5);
     }
 
@@ -292,12 +307,26 @@ public class RepositoryContentTests(RepositoryFactory factory) : IClassFixture<R
     }
 
     [ContentFact]
-    public async Task GetEffects_RealPacks_ListsTheElevenEffectsOfTheRules()
+    public async Task Catalog_RealPacks_TheCorrectedCardsOfThePitBossReplaceThoseOfAct1()
+    {
+        var provider = factory.Services.GetRequiredService<CatalogProvider>();
+
+        var catalog = await provider.GetAsync(TestContext.Current.CancellationToken);
+
+        var corrected = catalog.Packs.Single(p => p.Manifest.Id == "be2").Manifest.Overrides;
+        corrected.Should().Contain(["um1:item/morbid-leather", "um1:adventurer/zeke"]);
+        catalog.FindItem("um1:item/morbid-leather")!.Image.Should().Contain("v1.2-items");
+        catalog.FindAdventurer("zeke")!.Image.Should().Contain("v1.2-adventurers");
+    }
+
+    [ContentFact]
+    public async Task GetEffects_RealPacks_ListsTheRulebookElevenAndThePitBossSedate()
     {
         var effects = await _client.GetFromJsonAsync<List<RuleEntry>>("/api/catalog/effects", JsonDefaults.Options, TestContext.Current.CancellationToken);
 
         effects!.Select(e => e.Id).Should().BeEquivalentTo(
-            "condemn", "darkness", "disease", "paralyze", "poison", "wilt", "barrier", "courage", "haste", "tether", "nemesis");
+            "condemn", "darkness", "disease", "paralyze", "poison", "wilt", "barrier", "courage", "haste", "tether", "nemesis", "sedate");
         effects!.Single(e => e.Id == "poison").Condition.Should().Be("status");
+        effects!.Single(e => e.Id == "sedate").Condition.Should().Be("passive");
     }
 }

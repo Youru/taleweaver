@@ -13,7 +13,7 @@ const symbolFiles: Record<SymbolName, string> = {
 }
 
 /** Dice whose faces print their symbols in white (the others print them in black). */
-const lightSymbols = new Set(['purple', 'orange', 'red', 'grey', 'black'])
+const lightSymbols = new Set(['purple', 'orange', 'red', 'grey', 'black', 'brown'])
 
 /** A combat symbol, white on dark dice and on the page, black on light dice. */
 export function symbolIcon(symbol: SymbolName, onDie?: string): string | undefined {

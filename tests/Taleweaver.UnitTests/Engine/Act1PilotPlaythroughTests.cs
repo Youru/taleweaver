@@ -9,7 +9,7 @@ public class Act1PilotPlaythroughTests
     {
         var scenario = await RepositoryContent.CreateStore().GetScenarioAsync("um1:scenario/act1", CancellationToken.None)
                        ?? throw new InvalidOperationException("Act 1 pilot not found.");
-        return new EngineDriver(scenario, await RepositoryContent.CatalogAsync(), "Nightingale", "Remi", "Zeke", "Rook");
+        return new EngineDriver(scenario, await RepositoryContent.BaseCatalogAsync(), "Nightingale", "Remi", "Zeke", "Rook");
     }
 
     [ContentFact]

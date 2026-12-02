@@ -25,7 +25,7 @@ const iconFiles: Record<string, string> = {
   Exhaust: 'text-tag-icons/exhaust-text-icon',
   'Per Encounter': 'text-tag-icons/per-encounter-text-icon',
 }
-const dice = new Set(['black', 'blue', 'green', 'grey', 'orange', 'purple', 'red', 'teal', 'white'])
+const dice = new Set(['black', 'blue', 'brown', 'fire', 'green', 'grey', 'orange', 'pale-yellow', 'purple', 'red', 'sky', 'teal', 'white'])
 
 function iconOf(name: string, before: string): string | undefined {
   // The book names the colour just before the die: "a **BLACK** [Die]"

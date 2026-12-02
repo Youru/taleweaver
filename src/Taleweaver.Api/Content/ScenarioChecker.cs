@@ -555,8 +555,18 @@ public static partial class ScenarioChecker
                 }
             }
 
-            CheckTiles(id, boards.SelectMany(b => b.Map.Tiles).ToList(), Bridges(boards.Select(b => b.Map)));
-            CheckGeometry(id, boards.Select(b => (b.Name, b.Map, b.Setup, b.ReplacesTerrain)).ToList());
+            // A diagram reached by NAVIGATE replaces the board: it is a board of its own, with the diagrams built on it
+            var builtOn = encounter.Diagrams.ToDictionary(d => d.Id, d => d.BuiltOn.ToHashSet());
+            var navigated = actions.Concat(encounter.EndConditions.SelectMany(e => ScenarioAction.Flatten(e.Mechanics)))
+                .Where(a => a.Do == "navigate" && a.Diagram is { } d && builtOn.ContainsKey(d)).Select(a => a.Diagram!).Distinct().Order().ToList();
+            bool On(string board, string target) => board == target || builtOn.GetValueOrDefault(board)?.Contains(target) == true;
+            var groups = navigated.Select(n => boards.Where(b => On(b.Name, n)).ToList())
+                .Prepend(boards.Where(b => !navigated.Any(n => On(b.Name, n))).ToList());
+            foreach (var group in groups)
+            {
+                CheckTiles(id, group.SelectMany(b => b.Map.Tiles).ToList(), Bridges(group.Select(b => b.Map)));
+                CheckGeometry(id, group.Select(b => (b.Name, b.Map, b.Setup, b.ReplacesTerrain)).ToList());
+            }
         }
 
         /// <summary>A spot the engine places ({x, y}, on a token or a figure) or leaves to the GM (next to, where).</summary>
@@ -802,8 +812,11 @@ public static partial class ScenarioChecker
         }
 
         /// <summary>The squares of the terrain tokens: laid off the tiles, they extend the board (a Passage between two tiles).</summary>
+        /// <summary>Squares off the tiles that still hold figures: terrain laid between tiles, and Planks laid as bridges (The Pit Boss).</summary>
         private static HashSet<Cell> Bridges(IEnumerable<BoardMap> maps) =>
-            maps.SelectMany(m => m.Tokens).Where(IsTerrain).SelectMany(t => t.Footprint.Cells()).ToHashSet();
+            maps.SelectMany(m => m.Tokens).Where(t => IsTerrain(t) || IsPlank(t)).SelectMany(t => t.Footprint.Cells()).ToHashSet();
+
+        private static bool IsPlank(MapToken token) => token.Type.Split('/')[^1].StartsWith("plank", StringComparison.Ordinal);
 
         private static bool IsTerrain(MapToken token) => token.Type.Split('/') is { Length: > 2 } kind && kind[^2] == "terrain";
 
