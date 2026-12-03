@@ -212,8 +212,9 @@ function drawn(layer: { key: string; faded: boolean; terrainOnly?: boolean; map:
       const size = small ? f.n * 0.6 : f.n
       return { ...f, size, left: small ? f.x + f.n - size : f.x, top: small ? f.y + f.n - size : f.y }
     })
-  // The currents and the Elevation ledges, as the books draw them (see boardLines)
-  const currents = currentLanes((layer.map.currents ?? []) as CurrentInput[], (ref) => {
+  // The currents and the Elevation ledges, as the books draw them (see boardLines); a diagram
+  // page leaves the currents out: the encounter's own map already shows them
+  const currents = props.diagram ? [] : currentLanes((layer.map.currents ?? []) as CurrentInput[], (ref) => {
     const tile = layer.map.tiles.find((t) => t.ref === ref)
     return tile && { x: tile.x, y: tile.y, w: TILE, h: TILE }
   })
