@@ -17,6 +17,8 @@ export interface DraftDiagram {
   map?: Partial<DraftMap>
   setup?: Partial<DraftSetup>
   specialRules?: { id: string; name: LocalizedText; text: LocalizedText }[]
+  /** For the GM: how to lay this diagram (a tile taken away first, its other side reused…). */
+  note?: LocalizedText
   [field: string]: unknown
 }
 

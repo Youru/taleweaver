@@ -132,10 +132,13 @@ const diagrams = computed(() =>
         board,
         under: underOf(node, diagram),
         setup: setupLines(board.map, board.setup, pieces.data.value, language.value, colorName),
-        rules: (diagram.specialRules ?? []).map((r) => ({
-          name: pick(r.name, language.value),
-          text: pick(r.text, language.value),
-        })),
+        rules: [
+          ...(diagram.note ? [{ name: t('play.gmNote'), text: pick(diagram.note, language.value) }] : []),
+          ...(diagram.specialRules ?? []).map((r) => ({
+            name: pick(r.name, language.value),
+            text: pick(r.text, language.value),
+          })),
+        ],
       }
     },
   ),
