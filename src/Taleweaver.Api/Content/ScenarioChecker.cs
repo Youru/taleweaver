@@ -564,7 +564,11 @@ public static partial class ScenarioChecker
                 .Prepend(boards.Where(b => !navigated.Any(n => On(b.Name, n))).ToList());
             foreach (var group in groups)
             {
-                CheckTiles(id, group.SelectMany(b => b.Map.Tiles).ToList(), Bridges(group.Select(b => b.Map)));
+                var removed = group.SelectMany(b => b.Map.RemoveTiles).ToHashSet();
+                CheckTiles(
+                    id,
+                    group.SelectMany(b => b.Map.RemoveTiles.Count > 0 ? b.Map.Tiles : b.Map.Tiles.Where(t => !removed.Contains(t.Ref))).ToList(),
+                    Bridges(group.Select(b => b.Map)));
                 CheckGeometry(id, group.Select(b => (b.Name, b.Map, b.Setup, b.ReplacesTerrain)).ToList());
             }
         }

@@ -280,6 +280,9 @@ public sealed record BoardMap
 
     public IReadOnlyList<MapTile> Tiles { get; init; } = [];
 
+    /// <summary>Tiles already laid that a diagram takes away before laying its own (to reuse their other side).</summary>
+    public IReadOnlyList<string> RemoveTiles { get; init; } = [];
+
     public IReadOnlyList<MapToken> Tokens { get; init; } = [];
 
     public IReadOnlyList<Zone> Zones { get; init; } = [];
