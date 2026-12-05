@@ -39,7 +39,7 @@ public sealed class ContentPacksEndpointsTests : IClassFixture<HomebrewFactory>,
         var installed = await response.Content.ReadFromJsonAsync<ContentPackFiles.Installed>(JsonDefaults.Options, Token);
         installed!.Id.Should().Be("demo-content");
         installed.Packs.Should().Equal("demo");
-        installed.Scenarios.Should().Be(2, "the clearing and the forest contract (a Crawl)");
+        installed.Scenarios.Should().Be(3, "the clearing and the forest and quarry contracts (Crawls)");
         (await Packs()).Should().Contain(p => p.Id == "demo" && p.Enabled);
         (await _client.GetFromJsonAsync<List<ScenarioSummary>>("/api/scenarios", JsonDefaults.Options, Token))
             .Should().Contain(s => s.Id == "demo:scenario/bandit-clearing").And.Contain(s => s.Id == "demo:scenario/forest-contract" && s.Kind == "crawl" && s.Rank == 1);

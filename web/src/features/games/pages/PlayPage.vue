@@ -679,7 +679,12 @@ function moveFigure(figure: string, to: Cell) {
         <Message v-if="state.status === 'Finished'" severity="success">
           {{ t('play.finished', { ending: endingLabel(state.ending) }) }}
         </Message>
-        <EndingPanel v-if="state.status === 'Finished'" :id="id" :fought="fought" />
+        <EndingPanel
+          v-if="state.status === 'Finished'"
+          :id="id"
+          :fought="fought"
+          :company="state.options?.company?.id"
+        />
       </div>
     </template>
   </main>

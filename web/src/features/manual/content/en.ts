@@ -47,6 +47,7 @@ export const en: Manual = {
                 'You are starting or resuming Act 1: [[#act1]].',
                 'A player joins, leaves or is away: [[#players]].',
                 'You want to write your own adventure: [[#workshop]].',
+                'You want to chain short contracts: [[#crawl]].',
               ],
               note: 'The players’ phones are optional: everything can be done from your screen.',
             },
@@ -125,6 +126,38 @@ export const en: Manual = {
             {
               title: 'After page 31',
               text: 'Carry on with the book. The rules search still works and you can rebuild an encounter in [[#workshop]], but this game will not follow the rest of the Act.',
+            },
+          ],
+        },
+        {
+          id: 'crawl',
+          title: 'Playing in Crawl Mode',
+          lead: 'Crawl chains short contracts with no followed story. Everything goes through a company: the party the app keeps from one contract to the next.',
+          parts: [
+            {
+              title: 'Creating a company',
+              steps: [
+                'Open the [[app.crawl]] tab, then [[crawl.newCompany]].',
+                'Keep the suggested name or change it, choose the [[crawl.new.rule]] and the [[crawl.new.startRank]]. [[crawl.rules.ordered]] goes up a Rank after each success; [[crawl.rules.free]] lets you choose the Rank at each contract; [[crawl.rules.epic]] starts at Rank 1 and stops at the first defeat.',
+                'The adventurers are made at the first contract, with the Gold and XP the book gives for its Rank, as in any preparation (on the phones or on your screen). The starting Store also sells the Unique Item drawn for this contract.',
+              ],
+            },
+            {
+              title: 'At the Vanguard’s office',
+              steps: [
+                '[[crawl.office.board]] offers three contracts of the company’s Rank. The table chooses one aloud, you decide.',
+                'Once per visit, [[crawl.office.redraw]] draws three others. Reloading the page does not change the board.',
+                '[[crawl.office.launch]] opens the game. After the first contract the setup is ignored: the company first goes to the contract’s Store, with its Gold and items.',
+              ],
+              note: 'A contract already won is still offered, marked [[crawl.office.done]], after the others.',
+            },
+            {
+              title: 'Back at the office',
+              text: 'At the end of the contract, [[ending.office]] brings you back to the office. A conclusion gives the company its Gold, items and XP, and is written in [[crawl.office.chronicle]]. A Game Over puts it back as it was when the contract was launched: everything it brought is lost. The adventurers rest between contracts.',
+            },
+            {
+              title: 'Saving, sharing',
+              text: '[[crawl.office.export]] gives a file of the company; [[crawl.import]] loads it again, here or on another computer. A company no longer played may be archived.',
             },
           ],
         },
@@ -430,7 +463,7 @@ export const en: Manual = {
             {
               steps: [
                 'In [[app.workshop]], choose [[workshop.new]], or [[workshop.duplicate]] to start from an official scenario.',
-                'Pick its [[workshop.kindLabel]]: a followed story (an Act), a standalone adventure, a bounty, with its difficulty from 1 to 5, or a crawl (Crawl Mode), with its Rank from 1 to 7. A bounty is not launched on its own: a Story Round offers it when its difficulty allows. Crawls are grouped by Rank on the home page; their Store is given once for the whole scenario, and each Story Round without a Store of its own sells it. Official scenarios are grouped by type; those marked [[workshop.wip]] cannot be played yet.',
+                'Pick its [[workshop.kindLabel]]: a followed story (an Act), a standalone adventure, a bounty, with its difficulty from 1 to 5, or a crawl (Crawl Mode), with its Rank from 1 to 7. A bounty is not launched on its own: a Story Round offers it when its difficulty allows. Crawls are played in the [[app.crawl]] tab ([[#crawl]]); their Store is given once for the whole scenario, and each Story Round without a Store of its own sells it. Official scenarios are grouped by type; those marked [[workshop.wip]] cannot be played yet.',
                 'Link scenes, encounters and Story Rounds on the graph, then fill in their sheets.',
                 'Draw each encounter’s map with [[workshop.map.open]]: tiles, tokens, enemies, start and hidden areas.',
                 'Add events, hidden texts and the party’s starting rules.',

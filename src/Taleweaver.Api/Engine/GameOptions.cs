@@ -51,6 +51,11 @@ public sealed record GameOptions
 
     public bool Reconnaissance { get; init; }
 
+    // Not a rule: the company that plays this contract (crawl-spec §3 bis)
+
+    /// <summary>A Crawl contract launched from a company: its party is brought in, its gains go back to it.</summary>
+    public CompanyLaunch? Company { get; init; }
+
     public const int DefaultUrgencyLimit = 4;
 
     public static bool IsKnownUrgencyLimit(int? limit) => limit is null or 3 or 4 or 5;

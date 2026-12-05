@@ -32,6 +32,8 @@ public static partial class PartyRules
 
         public static Error NotEnoughXp(string name) => Error.Conflict("Party.NotEnoughXp", $"{name} has not enough XP.");
 
+        public static Error UniqueTwice(string item) => Error.Conflict("Party.UniqueTwice", $"'{item}' is a Unique Item: only one copy may be bought.");
+
         public static readonly Error NotEnoughGold = Error.Conflict("Party.NotEnoughGold", "The party has not enough Gold.");
 
         public static readonly Error TooFew = Error.Conflict("Party.TooFew", "The party needs more adventurers.");
@@ -46,7 +48,8 @@ public static partial class PartyRules
     private static partial Regex CustomName();
 
     /// <summary>What the rules offer now, around the choices made.</summary>
-    internal static void Describe(PartyPreparation preparation, Party? rules, Catalog catalog)
+    /// <param name="uniques">The Store's Unique Items drawn for the departure (a Crawl's Store, rulebook p. 9): one copy each.</param>
+    internal static void Describe(PartyPreparation preparation, Party? rules, Catalog catalog, IReadOnlyList<string>? uniques = null)
     {
         var start = rules?.Start;
         var cards = catalog.Packs.SelectMany(p => p.Adventurers).GroupBy(a => a.Id).Select(g => g.Last()).ToList();
@@ -74,6 +77,13 @@ public static partial class PartyRules
                             && (store.Types is not { Count: > 0 } types || types.Contains(i.Type)))
                 .Select(i => new ItemOffer(i.Id, i.Cost!.Value))
                 .ToList();
+        if (preparation.ItemsOpen)
+        {
+            preparation.Items.AddRange((uniques ?? [])
+                .Select(catalog.FindItem)
+                .Where(i => i is { Cost: not null })
+                .Select(i => new ItemOffer(i!.Id, i.Cost!.Value, Unique: true)));
+        }
 
         var learning = start?.Disciplines;
         preparation.MaxDisciplines = learning?.Max;
@@ -147,6 +157,12 @@ public static partial class PartyRules
             {
                 return refused;
             }
+        }
+
+        // A Unique Item of the Store is one card: bought once by the whole party
+        if (preparation.Items.Where(o => o.Unique).FirstOrDefault(o => preparation.Choices.Sum(c => (c.Items ?? []).Count(i => i == o.Item)) > 1) is { } twice)
+        {
+            return Errors.UniqueTwice(twice.Item);
         }
 
         return GoldSpent(preparation) > preparation.Gold ? Errors.NotEnoughGold : null;

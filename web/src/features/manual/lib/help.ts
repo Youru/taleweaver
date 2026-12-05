@@ -3,6 +3,8 @@ const sectionOf: Record<string, string> = {
   home: 'overview',
   play: 'encounter',
   table: 'table',
+  crawl: 'crawl',
+  company: 'crawl',
   rules: 'rules',
   workshop: 'workshop',
   'workshop-editor': 'workshop',

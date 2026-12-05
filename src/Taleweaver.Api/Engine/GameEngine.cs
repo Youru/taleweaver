@@ -28,8 +28,9 @@ public static class GameEngine
     /// 20: an Attack or a Spell validated as one action, AI actions resolved only once.
     /// 21: Companions out of the Pack, the fallback of a Spawn with no card left.
     /// 22: Combatant Loot collected by each Adventurer (amountPer), conditional starting zones.
+    /// 23: a Crawl's Unique Item drawn for the Store of the departure; contracts played by a company.
     /// </summary>
-    public const int Version = 22;
+    public const int Version = 23;
 
     public static class Errors
     {
@@ -67,18 +68,22 @@ public static class GameEngine
     public static GameState Start(GameContext context, IReadOnlyList<string> party)
     {
         var scenario = context.Scenario;
+        var brought = context.Options?.Company?.Party;
         var state = new GameState
         {
             Scenario = scenario.Id,
-            Options = context.Options,
-            Campaign = new CampaignState
-            {
-                Gold = scenario.Party?.StartingGold ?? 0,
-                Party = party.Select(name => new AdventurerState { Name = name, Xp = scenario.Party?.StartingXp ?? 0 }).ToList(),
-            },
+            // The company's party is in the saved game's options, not in every state
+            Options = context.Options?.Company is { Party: not null } launch ? context.Options with { Company = launch with { Party = null } } : context.Options,
+            Campaign = brought is not null
+                ? CompanyContract.Enter(brought)
+                : new CampaignState
+                {
+                    Gold = scenario.Party?.StartingGold ?? 0,
+                    Party = party.Select(name => new AdventurerState { Name = name, Xp = scenario.Party?.StartingXp ?? 0 }).ToList(),
+                },
         };
         var session = new Session(state, context);
-        if (party.Count == 0)
+        if (party.Count == 0 && brought is null)
         {
             session.StartPreparation();
             session.UpdateAdventurerStats();

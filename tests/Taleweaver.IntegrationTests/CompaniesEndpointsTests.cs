@@ -1,0 +1,220 @@
+using System.Net;
+using System.Net.Http.Json;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Taleweaver.Api.Common;
+using Taleweaver.Api.Engine;
+using Taleweaver.Api.Features.Companies;
+using Taleweaver.Api.Features.Games;
+
+namespace Taleweaver.IntegrationTests;
+
+/// <summary>The API on taleweaver/demo (invented content), with a saves folder that may outlive one factory.</summary>
+public sealed class DemoFactory(string saves) : WebApplicationFactory<Program>
+{
+    private readonly string _homebrew = Directory.CreateTempSubdirectory("taleweaver-homebrew-").FullName;
+
+    public static string DemoRoot
+    {
+        get
+        {
+            for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+            {
+                var demo = Path.Combine(dir.FullName, "demo");
+                if (File.Exists(Path.Combine(demo, "packs", "demo", "pack.json")))
+                {
+                    return demo;
+                }
+            }
+
+            throw new InvalidOperationException("taleweaver/demo not found.");
+        }
+    }
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment("Development");
+        builder.UseSetting("Content:RootPath", DemoRoot);
+        builder.UseSetting("Content:EnabledPacks:0", "demo");
+        builder.UseSetting("Content:SavesPath", saves);
+        builder.UseSetting("Content:HomebrewDirectory", _homebrew);
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+        if (Directory.Exists(_homebrew))
+        {
+            Directory.Delete(_homebrew, recursive: true);
+        }
+    }
+}
+
+/// <summary>crawl-spec §5.1, K3 "Fini quand": a company plays a Rank 1 contract, comes back, plays a Rank 2 one after a restart.</summary>
+public sealed class CompaniesEndpointsTests : IDisposable
+{
+    private const string Forest = "demo:scenario/forest-contract";
+    private const string Quarry = "demo:scenario/quarry-contract";
+
+    private readonly string _saves = Directory.CreateTempSubdirectory("taleweaver-saves-").FullName;
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    public void Dispose() => Directory.Delete(_saves, recursive: true);
+
+    [Fact]
+    public async Task AnOrderedCompany_WinsRank1_ComesBackAfterARestart_AndAGameOverAtRank2_RestoresIt()
+    {
+        string id;
+        using (var first = new DemoFactory(_saves))
+        {
+            var client = first.CreateClient();
+            var created = await client.PostAsJsonAsync("/api/companies", new { name = "The Lanterns" }, Token);
+            created.StatusCode.Should().Be(HttpStatusCode.Created);
+            var company = await ReadAsync<CompanyView>(created);
+            id = company.Company.Id;
+            company.Company.Rule.Should().Be(CompanyRules.Ordered);
+            company.Board.Select(c => c.Scenario).Should().Equal(Forest);
+            company.MaxRank.Should().Be(2);
+
+            (await client.PostAsJsonAsync($"/api/companies/{id}/contracts", new { scenario = Quarry }, Token))
+                .StatusCode.Should().Be(HttpStatusCode.BadRequest, "Rank 2 is not on the board of an ordered company at Rank 1");
+
+            var launched = await ReadAsync<CompaniesEndpoints.LaunchResponse>(await client.PostAsJsonAsync($"/api/companies/{id}/contracts", new { scenario = Forest }, Token));
+            var game = launched.Game.Id;
+            launched.Game.State.Preparation.Should().NotBeNull("the first contract prepares the party within its rules");
+            launched.Game.State.Preparation!.Items.Should().Contain(o => o.Unique);
+            (await client.PostAsJsonAsync($"/api/companies/{id}/contracts", new { scenario = Forest }, Token))
+                .StatusCode.Should().Be(HttpStatusCode.Conflict, "a contract is in progress");
+
+            await OkAsync(client.PutAsJsonAsync($"/api/games/{game}/preparation/adventurers", new { adventurer = "Mira", items = new[] { "demo:item/club" } }, Token));
+            await OkAsync(client.PutAsJsonAsync($"/api/games/{game}/preparation/adventurers", new { adventurer = "Tobin" }, Token));
+            var view = await OkAsync(client.PostAsync($"/api/games/{game}/preparation/departure", null, Token));
+            view = await SettleAsync(client, view);
+            view = await SettleAsync(client, await OkAsync(client.PostAsync($"/api/games/{game}/encounter/end-conditions/chest", null, Token)));
+            view.State.Campaign.CurrentNode.Should().Be("outpost");
+            view = await AnswerAsync(client, game, "explore");
+            view = await SettleAsync(client, await AnswerAsync(client, game, "venture:0"));
+            view = await SettleAsync(client, await OkAsync(client.PostAsync($"/api/games/{game}/encounter/end-conditions/chest", null, Token)));
+            view.State.Ending.Should().Be("@victory");
+
+            company = await client.GetFromJsonAsync<CompanyView>($"/api/companies/{id}", JsonDefaults.Options, Token);
+            company!.Company.CurrentGame.Should().BeNull();
+            company.Company.Rank.Should().Be(2, "the next Rank after a success");
+            company.Company.Party!.Gold.Should().Be(90, "60 to start, 20 for the club, 50 at the conclusion");
+            company.Company.Party.Party.Select(a => a.Name).Should().Equal("Mira", "Tobin");
+            company.Company.Party.Party.Should().OnlyContain(a => a.Xp == 5, "3 to start, 2 for the chest");
+            company.Company.Chronicle.Should().ContainSingle().Which.Should().Match<ChronicleEntry>(e =>
+                e.Outcome == ChronicleOutcomes.Success && e.Rank == 1 && e.GoldGained == 30 && e.Encounters.Count == 2);
+            company.Board.Select(c => c.Scenario).Should().Equal(Quarry);
+        }
+
+        // Saved and taken up again: another server on the same saves
+        using var second = new DemoFactory(_saves);
+        var again = second.CreateClient();
+        var list = await again.GetFromJsonAsync<List<CompanySummary>>("/api/companies", JsonDefaults.Options, Token);
+        list.Should().ContainSingle().Which.Should().Match<CompanySummary>(c => c.Id == id && c.Gold == 90 && c.Successes == 1);
+
+        (await again.PostAsync($"/api/companies/{id}/board/redraw", null, Token)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await again.PostAsync($"/api/companies/{id}/board/redraw", null, Token)).StatusCode.Should().Be(HttpStatusCode.Conflict, "once per visit");
+
+        var rank2 = await ReadAsync<CompaniesEndpoints.LaunchResponse>(await again.PostAsJsonAsync($"/api/companies/{id}/contracts", new { scenario = Quarry }, Token));
+        var quarry = rank2.Game.Id;
+        rank2.Game.State.Preparation.Should().BeNull("the party is brought in");
+        rank2.Game.State.Campaign.Gold.Should().Be(90);
+        rank2.Game.State.Campaign.CurrentNode.Should().Be(CompanyContract.ShopNode);
+        await AnswerAsync(again, quarry, "explore");
+        var played = await SettleAsync(again, await AnswerAsync(again, quarry, "venture:0"));
+        played.State.Campaign.CurrentNode.Should().Be("quarry");
+        played = await SettleAsync(again, await OkAsync(again.PostAsync($"/api/games/{quarry}/encounter/end-conditions/lose", null, Token)));
+        played.State.Ending.Should().Be("@defeat");
+
+        var after = await again.GetFromJsonAsync<CompanyView>($"/api/companies/{id}", JsonDefaults.Options, Token);
+        after!.Company.Party!.Gold.Should().Be(90, "a Game Over brings the company back to how it entered");
+        after.Company.Party.Party.Should().OnlyContain(a => a.Xp == 5);
+        after.Company.Rank.Should().Be(2);
+        after.Company.Status.Should().Be(CompanyStatuses.Active);
+        after.Company.Chronicle.Select(e => e.Outcome).Should().Equal(ChronicleOutcomes.Success, ChronicleOutcomes.GameOver);
+        after.CanRedraw.Should().BeTrue("a new visit to the office");
+    }
+
+    [Fact]
+    public async Task AnEpicCompany_StartsAtRank1_AndEndsWithItsFirstDefeat()
+    {
+        using var factory = new DemoFactory(_saves);
+        var client = factory.CreateClient();
+        (await client.PostAsJsonAsync("/api/companies", new { name = "Epic", rule = "epic", startRank = 2 }, Token))
+            .StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var company = await ReadAsync<CompanyView>(await client.PostAsJsonAsync("/api/companies", new { name = "Epic", rule = "epic" }, Token));
+        var id = company.Company.Id;
+        (await client.PatchAsJsonAsync($"/api/companies/{id}", new { rank = 2 }, Token)).StatusCode.Should().Be(HttpStatusCode.Conflict, "only a Free company chooses its Rank");
+
+        var game = (await ReadAsync<CompaniesEndpoints.LaunchResponse>(await client.PostAsJsonAsync($"/api/companies/{id}/contracts", new { scenario = Forest }, Token))).Game.Id;
+        await OkAsync(client.PutAsJsonAsync($"/api/games/{game}/preparation/adventurers", new { adventurer = "Mira" }, Token));
+        await SettleAsync(client, await OkAsync(client.PostAsync($"/api/games/{game}/preparation/departure", null, Token)));
+        await SettleAsync(client, await OkAsync(client.PostAsync($"/api/games/{game}/encounter/end-conditions/lose", null, Token)));
+
+        var after = await client.GetFromJsonAsync<CompanyView>($"/api/companies/{id}", JsonDefaults.Options, Token);
+        after!.Company.Status.Should().Be(CompanyStatuses.Finished, "a defeat ends an Epic run");
+        after.Company.Party.Should().BeNull();
+        (await client.PostAsJsonAsync($"/api/companies/{id}/contracts", new { scenario = Forest }, Token)).StatusCode.Should().Be(HttpStatusCode.Conflict);
+    }
+
+    [Fact]
+    public async Task AFreeCompany_ChoosesItsRank_AndIsExportedThenImported()
+    {
+        using var factory = new DemoFactory(_saves);
+        var client = factory.CreateClient();
+        var company = await ReadAsync<CompanyView>(await client.PostAsJsonAsync("/api/companies", new { name = "Free", rule = "free", startRank = 2 }, Token));
+        company.Board.Select(c => c.Scenario).Should().Equal(Quarry);
+        var id = company.Company.Id;
+
+        var changed = await client.PatchAsJsonAsync($"/api/companies/{id}", new { rank = 1, name = "Freer" }, Token);
+        var view = await ReadAsync<CompanyView>(changed);
+        view.Company.Name.Should().Be("Freer");
+        view.Board.Select(c => c.Scenario).Should().Equal(Forest);
+
+        var file = await client.GetByteArrayAsync($"/api/companies/{id}/export", Token);
+        var imported = await client.PostAsync("/api/companies/import", new ByteArrayContent(file) { Headers = { ContentType = new("application/json") } }, Token);
+        imported.StatusCode.Should().Be(HttpStatusCode.Created);
+        var copy = await ReadAsync<CompanyView>(imported);
+        copy.Company.Id.Should().NotBe(id);
+        copy.Company.Name.Should().Be("Freer");
+    }
+
+    [Fact]
+    public async Task APlainGame_CannotClaimACompany()
+    {
+        using var factory = new DemoFactory(_saves);
+        var client = factory.CreateClient();
+        var response = await client.PostAsJsonAsync("/api/games", new { scenario = Forest, party = Array.Empty<string>(), options = new { company = new { id = "x" } } }, Token);
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    /// <summary>Answers every "continue" until the game asks something else.</summary>
+    private static async Task<GameView> SettleAsync(HttpClient client, GameView view)
+    {
+        for (var i = 0; i < 20 && view.State.Prompt?.Kind == PromptKinds.Continue; i++)
+        {
+            view = await AnswerAsync(client, view.Id, "continue");
+        }
+
+        return view;
+    }
+
+    private static Task<GameView> AnswerAsync(HttpClient client, string game, string option) =>
+        OkAsync(client.PostAsJsonAsync($"/api/games/{game}/answer", new { option }, Token));
+
+    private static async Task<GameView> OkAsync(Task<HttpResponseMessage> request)
+    {
+        var response = await request;
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Token));
+        return (await response.Content.ReadFromJsonAsync<GameView>(JsonDefaults.Options, Token))!;
+    }
+
+    private static async Task<T> ReadAsync<T>(HttpResponseMessage response)
+    {
+        response.IsSuccessStatusCode.Should().BeTrue(await response.Content.ReadAsStringAsync(Token));
+        return (await response.Content.ReadFromJsonAsync<T>(JsonDefaults.Options, Token))!;
+    }
+}

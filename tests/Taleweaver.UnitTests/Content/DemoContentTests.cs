@@ -82,6 +82,78 @@ public class DemoContentTests
         game.State.Ending.Should().Be("@defeat");
     }
 
+    [Fact]
+    public async Task DemoRank2Crawl_WithTheDemoPack_HasNoError()
+    {
+        var (scenario, catalog) = await LoadAsync("demo:scenario/quarry-contract");
+
+        var report = ScenarioChecker.Check(scenario, catalog);
+        report.Errors.Should().BeEmpty();
+        report.Warnings.Should().BeEmpty();
+        scenario.Rank.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task DemoCrawl_TheDeparture_SellsTheStoresUniqueItem_OnlyOnce()
+    {
+        var (scenario, catalog) = await LoadAsync("demo:scenario/forest-contract");
+        var context = new GameContext(scenario, catalog, new SeededRandomSource(7));
+        var state = GameEngine.Start(context, []);
+
+        state.Campaign.StoreUniques[Taleweaver.Api.Engine.Session.PreparationStore].Should().Equal("demo:item/lucky-charm");
+        state.Preparation!.Items.Should().ContainSingle(o => o.Unique).Which.Item.Should().Be("demo:item/lucky-charm");
+
+        state = Apply(state, context, GameCommand.ChooseAdventurer("Mira", items: ["demo:item/lucky-charm"]));
+        GameEngine.Apply(state, GameCommand.ChooseAdventurer("Tobin", items: ["demo:item/lucky-charm"]), context)
+            .Error!.Code.Should().Be("Party.UniqueTwice");
+        state = Apply(state, context, GameCommand.ChooseAdventurer("Tobin"));
+        state = Apply(state, context, GameCommand.SetOut());
+        state.Campaign.Gold.Should().Be(30, "60 to start, 30 for the charm");
+    }
+
+    [Fact]
+    public async Task DemoCrawl_PlayedByACompany_BringsItsParty_ToTheStoreFirst()
+    {
+        var (scenario, catalog) = await LoadAsync("demo:scenario/quarry-contract");
+        var party = new CampaignState
+        {
+            Gold = 110,
+            Party =
+            [
+                new AdventurerState { Name = "Mira", Xp = 5, Damage = 4, Defeated = true, Equipped = [new OwnedItem { Id = "item-1", Item = "demo:item/club" }] },
+                new AdventurerState { Name = "Tobin", Xp = 5 },
+            ],
+            Items = ["demo:item/club"],
+            ItemCount = 1,
+            VisitedNodes = ["road", "camp"],
+        };
+        var launch = new CompanyLaunch { Id = "c1", Rank = 2, Party = party };
+        var context = new GameContext(CompanyContract.Adapt(scenario, launch), catalog, new SeededRandomSource(7)) { Options = new GameOptions { Company = launch } };
+
+        var state = GameEngine.Start(context, []);
+
+        state.Preparation.Should().BeNull("the contract's setup is ignored");
+        state.Options!.Company!.Party.Should().BeNull("the snapshot stays in the saved game's options only");
+        state.Campaign.Gold.Should().Be(110, "no starting Gold after the first contract");
+        state.Campaign.Party.Select(a => (a.Name, a.Xp)).Should().Equal(("Mira", 5), ("Tobin", 5));
+        state.Campaign.Party[0].Should().Match<AdventurerState>(a => a.Damage == 0 && !a.Defeated, "restored between contracts");
+        state.Campaign.Party[0].Equipped.Should().ContainSingle(o => o.Item == "demo:item/club");
+        state.Campaign.VisitedNodes.Should().Equal(CompanyContract.ShopNode);
+        state.Campaign.StoryRound!.Phase.Should().Be(StoryRoundPhases.Shop);
+        state.Campaign.StoreUniques[CompanyContract.ShopNode].Should().Equal("demo:item/lucky-charm");
+
+        state = Apply(state, context, GameCommand.Answer("explore"));
+        state = Apply(state, context, GameCommand.Answer("venture:0"));
+        state.Campaign.CurrentNode.Should().Be("contract");
+    }
+
+    private static GameState Apply(GameState state, GameContext context, GameCommand command)
+    {
+        var result = GameEngine.Apply(state, command, context);
+        result.IsSuccess.Should().BeTrue(result.Error?.Message);
+        return result.Value;
+    }
+
     /// <summary>Answers every "continue" (scenes, rewards, the encounter's start) until the game asks something else.</summary>
     private static EngineDriver Settle(EngineDriver game)
     {

@@ -63,4 +63,5 @@ public sealed record PartyChoice
 
 public sealed record AdventurerOffer(string Name, string Id, string? Image, bool Hidden, bool Required);
 
-public sealed record ItemOffer(string Item, int Price);
+/// <param name="Unique">A Unique Item drawn for the Store (limit 1).</param>
+public sealed record ItemOffer(string Item, int Price, bool Unique = false);

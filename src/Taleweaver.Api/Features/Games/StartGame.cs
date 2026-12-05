@@ -22,6 +22,7 @@ public static class StartGame
                 .Must(p => p.Count <= 6).WithMessage("A party has at most 6 adventurers.")
                 .Must(p => p.Distinct(StringComparer.OrdinalIgnoreCase).Count() == p.Count).WithMessage("Adventurer names must be unique.");
             RuleFor(r => r.Options).Must(o => GameOptions.IsKnownUrgencyLimit(o?.UrgencyLimit)).WithMessage("The Urgency limit is 3, 4 or 5.");
+            RuleFor(r => r.Options).Must(o => o?.Company is null).WithMessage("A company's contract is launched from the company.");
             RuleForEach(r => r.Party).NotEmpty().MaximumLength(40);
         }
     }

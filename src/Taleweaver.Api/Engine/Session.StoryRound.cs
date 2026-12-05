@@ -100,6 +100,14 @@ internal sealed partial class Session
         }
 
         var drawn = new List<string>();
+        // A Crawl's Store is one for the whole scenario: drawn at the departure, they are those still unbought
+        if (node.Store is null && State.Campaign.StoreUniques.TryGetValue(PreparationStore, out var departure))
+        {
+            drawn.AddRange(departure.Where(id => !State.Campaign.Items.Contains(id)));
+            State.Campaign.StoreUniques[node.Id] = drawn;
+            return;
+        }
+
         // A Crawl's Store is one for the whole scenario: its Uniques, drawn at its first Story Round, are the same at the next
         if (node.Store is null && Campaign.Nodes.FirstOrDefault(n => n.IsStoryRound && n.Store is null && State.Campaign.StoreUniques.ContainsKey(n.Id)) is { } first)
         {

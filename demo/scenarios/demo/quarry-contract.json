@@ -1,0 +1,204 @@
+{
+  "schemaVersion": 1,
+  "id": "demo:scenario/quarry-contract",
+  "title": {
+    "en": "The quarry contract",
+    "fr": "Le contrat de la carrière"
+  },
+  "kind": "crawl",
+  "rank": 2,
+  "packs": [
+    "demo"
+  ],
+  "party": {
+    "size": 2,
+    "startingGold": 120,
+    "startingXp": 6,
+    "start": {
+      "items": {
+        "tiers": [
+          "mundane"
+        ]
+      }
+    }
+  },
+  "store": {
+    "items": [
+      {
+        "tiers": [
+          "mundane"
+        ]
+      }
+    ],
+    "upgrades": true,
+    "unique": {
+      "tier": "mundane",
+      "count": 1
+    }
+  },
+  "start": "contract",
+  "nodes": [
+    {
+      "id": "contract",
+      "type": "scene",
+      "name": {
+        "en": "The contract",
+        "fr": "Le contrat"
+      },
+      "narrative": {
+        "en": "The guild posts a second notice: the bandits' remnants hide in the old quarry.",
+        "fr": "La guilde affiche un second avis : les restes de la bande se cachent dans la vieille carrière."
+      },
+      "next": "quarry"
+    },
+    {
+      "id": "quarry",
+      "type": "encounter",
+      "lootLevel": "common",
+      "map": {
+        "tiles": [
+          {
+            "ref": "demo:tile/clearing",
+            "x": 0,
+            "y": 0,
+            "rotation": 0
+          },
+          {
+            "ref": "demo:tile/clearing-east",
+            "x": 6,
+            "y": 0,
+            "rotation": 90
+          }
+        ],
+        "tokens": [
+          {
+            "id": "chest",
+            "type": "demo:token/chest",
+            "x": 10,
+            "y": 4
+          }
+        ],
+        "zones": [
+          {
+            "id": "start",
+            "kind": "startingZone",
+            "rect": {
+              "x": 0,
+              "y": 1,
+              "w": 2,
+              "h": 4
+            }
+          }
+        ]
+      },
+      "setup": {
+        "combatants": [
+          {
+            "family": "bandit",
+            "at": {
+              "x": 6,
+              "y": 2
+            }
+          },
+          {
+            "family": "bandit",
+            "at": {
+              "x": 7,
+              "y": 4
+            }
+          },
+          {
+            "family": "bandit-chief",
+            "at": {
+              "x": 9,
+              "y": 3
+            }
+          }
+        ]
+      },
+      "tokens": {
+        "chest": {
+          "mode": "adjacentEncounterAction",
+          "events": [
+            "take-chest"
+          ]
+        }
+      },
+      "events": [
+        {
+          "id": "take-chest",
+          "trigger": {
+            "on": "tokenActivated",
+            "token": "chest"
+          },
+          "actions": [
+            {
+              "do": "removeToken",
+              "token": "chest"
+            },
+            {
+              "do": "endEncounter",
+              "endCondition": "chest"
+            }
+          ]
+        }
+      ],
+      "endConditions": [
+        {
+          "id": "chest",
+          "kind": "win",
+          "text": {
+            "en": "Take the chest back.",
+            "fr": "Reprendre le coffre."
+          },
+          "next": "paid",
+          "reward": {
+            "en": "The contract is fulfilled.",
+            "fr": "Le contrat est rempli."
+          }
+        },
+        {
+          "id": "lose",
+          "kind": "lose",
+          "builtIn": "allDefeated",
+          "text": {
+            "en": "All Adventurers are Defeated.",
+            "fr": "Tous les Aventuriers sont vaincus."
+          },
+          "reward": {
+            "en": "Game Over.",
+            "fr": "Fin de la partie."
+          },
+          "next": "@defeat"
+        }
+      ],
+      "name": {
+        "en": "The old quarry",
+        "fr": "La vieille carrière"
+      },
+      "intro": {
+        "en": "The bandits fell back to the quarry, chief and all.",
+        "fr": "Les bandits se sont repliés dans la carrière, chef compris."
+      }
+    },
+    {
+      "id": "paid",
+      "type": "scene",
+      "name": {
+        "en": "Conclusion",
+        "fr": "Conclusion"
+      },
+      "narrative": {
+        "en": "The guild pays the bounty.",
+        "fr": "La guilde paie la prime."
+      },
+      "mechanics": [
+        {
+          "do": "gainGold",
+          "amount": 80
+        }
+      ],
+      "next": "@victory"
+    }
+  ]
+}

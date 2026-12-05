@@ -47,6 +47,7 @@ export const fr: Manual = {
                 'Vous lancez ou reprenez l’Acte 1 : [[#act1]].',
                 'Un joueur arrive, part ou manque : [[#players]].',
                 'Vous voulez écrire votre aventure : [[#workshop]].',
+                'Vous voulez enchaîner de courts contrats : [[#crawl]].',
               ],
               note: 'Les téléphones des joueurs sont facultatifs : tout peut se faire depuis votre écran.',
             },
@@ -125,6 +126,38 @@ export const fr: Manual = {
             {
               title: 'Après la page 31',
               text: 'Continuez avec le livre. La recherche de règles reste utilisable et vous pouvez recréer une rencontre dans [[#workshop]], mais cette partie ne suivra pas la suite de l’acte.',
+            },
+          ],
+        },
+        {
+          id: 'crawl',
+          title: 'Jouer en mode Crawl',
+          lead: 'Le Crawl enchaîne de courts contrats sans histoire suivie. Tout passe par une compagnie : le groupe que l’appli garde d’un contrat à l’autre.',
+          parts: [
+            {
+              title: 'Créer une compagnie',
+              steps: [
+                'Ouvrez l’onglet [[app.crawl]], puis [[crawl.newCompany]].',
+                'Gardez le nom proposé ou changez-le, choisissez la [[crawl.new.rule]] et le [[crawl.new.startRank]]. [[crawl.rules.ordered]] fait monter d’un Rang après chaque réussite ; [[crawl.rules.free]] laisse choisir le Rang à chaque contrat ; [[crawl.rules.epic]] part du Rang 1 et s’arrête à la première défaite.',
+                'Les aventuriers se créent au premier contrat, avec l’or et l’XP que le livre donne pour son Rang, comme dans toute préparation (au téléphone ou sur votre écran). La boutique de départ propose aussi l’objet unique tiré pour ce contrat.',
+              ],
+            },
+            {
+              title: 'Au bureau du Vanguard',
+              steps: [
+                '[[crawl.office.board]] propose trois contrats du Rang de la compagnie. La table en choisit un de vive voix, vous tranchez.',
+                'Une fois par visite, [[crawl.office.redraw]] en tire trois autres. Recharger la page ne change pas le tableau.',
+                '[[crawl.office.launch]] ouvre la partie. Après le premier contrat, la mise en place est ignorée : la compagnie passe d’abord par la boutique du contrat, avec son or et ses objets.',
+              ],
+              note: 'Un contrat déjà réussi reste proposé, marqué [[crawl.office.done]], après les autres.',
+            },
+            {
+              title: 'Retour au bureau',
+              text: 'À la fin du contrat, [[ending.office]] ramène au bureau. Une conclusion rend à la compagnie or, objets et XP, et s’inscrit dans [[crawl.office.chronicle]]. Un Game Over la remet comme elle était au lancement du contrat : tout ce qu’il avait rapporté est perdu. Les aventuriers récupèrent entre deux contrats.',
+            },
+            {
+              title: 'Sauvegarder, partager',
+              text: '[[crawl.office.export]] donne un fichier de la compagnie ; [[crawl.import]] le recharge, ici ou sur un autre ordinateur. Une compagnie qu’on ne joue plus peut être archivée.',
             },
           ],
         },
@@ -430,7 +463,7 @@ export const fr: Manual = {
             {
               steps: [
                 'Dans [[app.workshop]], choisissez [[workshop.new]], ou [[workshop.duplicate]] pour partir d’un scénario officiel.',
-                'Choisissez son [[workshop.kindLabel]] : une histoire suivie (un Acte), une aventure indépendante, une prime, avec sa difficulté de 1 à 5, ou une exploration (mode Crawl), avec son Rang de 1 à 7. Une prime ne se lance pas seule : une phase d’histoire la propose si sa difficulté le permet. Les explorations sont rangées par Rang sur l’accueil ; leur boutique se donne une fois pour tout le scénario, et chaque phase d’histoire sans boutique propre la reprend. Les scénarios officiels sont rangés par type ; ceux marqués [[workshop.wip]] ne se jouent pas encore.',
+                'Choisissez son [[workshop.kindLabel]] : une histoire suivie (un Acte), une aventure indépendante, une prime, avec sa difficulté de 1 à 5, ou une exploration (mode Crawl), avec son Rang de 1 à 7. Une prime ne se lance pas seule : une phase d’histoire la propose si sa difficulté le permet. Les explorations se jouent dans l’onglet [[app.crawl]] ([[#crawl]]) ; leur boutique se donne une fois pour tout le scénario, et chaque phase d’histoire sans boutique propre la reprend. Les scénarios officiels sont rangés par type ; ceux marqués [[workshop.wip]] ne se jouent pas encore.',
                 'Reliez scènes, rencontres et phases d’histoire sur le graphe, puis remplissez leur fiche.',
                 'Dessinez la carte de chaque rencontre avec [[workshop.map.open]] : tuiles, jetons, ennemis, départ et zones cachées.',
                 'Ajoutez événements, textes cachés et règles de départ du groupe.',

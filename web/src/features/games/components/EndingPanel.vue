@@ -7,8 +7,11 @@ import { isHostDevice } from '@/shared/lib/screen'
 import { gamesApi } from '../api/gamesApi'
 import { useRestartGame } from '../api/queries'
 
-/** An Ending (rulebook p. 13): try again, start over, or keep the Adventure Sheet for the next Act. */
-const props = defineProps<{ id: string; fought: boolean }>()
+/**
+ * An Ending (rulebook p. 13): try again, start over, or keep the Adventure Sheet for the next Act. A company's contract
+ * goes back to the Vanguard's office instead: its gains, or its Game Over, are the company's (crawl-spec §3 bis).
+ */
+const props = defineProps<{ id: string; fought: boolean; company?: string | null }>()
 const { t } = useI18n()
 const router = useRouter()
 const host = isHostDevice()
@@ -23,6 +26,13 @@ function again(from: 'beginning' | 'lastEncounter') {
   <section class="ending" :aria-label="t('ending.title')">
     <p>{{ t('ending.intro') }}</p>
     <p v-if="!host">{{ t('screens.endingOnHost') }}</p>
+    <div v-else-if="company" class="buttons">
+      <Button
+        icon="pi pi-flag"
+        :label="t('ending.office')"
+        @click="router.push({ name: 'company', params: { id: company } })"
+      />
+    </div>
     <div v-else class="buttons">
       <Button
         v-if="fought"

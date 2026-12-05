@@ -78,6 +78,8 @@ export interface GameOptions {
   nobodyLeftBehind?: boolean
   favorableConditions?: boolean
   reconnaissance?: boolean
+  /** A Crawl contract played by a company (Crawl tab); set by the API, never by the launch dialog. */
+  company?: { id: string; name?: string | null; rule?: string | null; rank: number } | null
 }
 
 export interface AbraxisGame {

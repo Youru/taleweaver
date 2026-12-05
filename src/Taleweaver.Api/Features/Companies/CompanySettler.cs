@@ -1,0 +1,111 @@
+using Taleweaver.Api.Engine;
+using Taleweaver.Api.Features.Games;
+using Taleweaver.Api.Storage;
+
+namespace Taleweaver.Api.Features.Companies;
+
+/// <summary>
+/// Back at the Vanguard's office (crawl-spec §3 bis): when a company's contract ends, its gains go back to the company,
+/// or, on a Game Over, the company stays as it entered. Told by the runner after each saved change; also asked when the
+/// company is read, in case a change was missed.
+/// </summary>
+public sealed class CompanySettler(CompanyStore companies, IContentStore content, ContractCatalog contracts, TimeProvider time) : IGameObserver
+{
+    public const string Victory = "@victory";
+
+    public const string Defeat = "@defeat";
+
+    public async Task GameChangedAsync(Game game, CancellationToken cancellationToken)
+    {
+        if (game.State.Status != GameStatus.Finished || game.Options?.Company?.Id is not { } id)
+        {
+            return;
+        }
+
+        await companies.OneAtATimeAsync(id, async () =>
+        {
+            if (await companies.GetAsync(id, cancellationToken) is { } company && company.CurrentGame == game.Id)
+            {
+                await companies.SaveAsync(await SettleAsync(company, game, cancellationToken), cancellationToken);
+            }
+
+            return true;
+        }, cancellationToken);
+    }
+
+    /// <summary>The company after its contract: a pure change, apart from reading the contract's title.</summary>
+    public async Task<Company> SettleAsync(Company company, Game game, CancellationToken cancellationToken)
+    {
+        var scenario = await content.GetScenarioAsync(game.Scenario, cancellationToken);
+        var before = game.Options?.Company?.Party;
+        var after = game.State.Campaign;
+        var outcome = game.State.Ending switch
+        {
+            Defeat => ChronicleOutcomes.GameOver,
+            Victory => ChronicleOutcomes.Success,
+            _ => ChronicleOutcomes.Ended,
+        };
+        var rank = game.Options?.Company?.Rank ?? company.Rank;
+        var gainedItems = after.Items.ToList();
+        foreach (var held in before?.Items ?? [])
+        {
+            gainedItems.Remove(held);
+        }
+
+        var xpBefore = before?.Party.Sum(a => a.Xp) ?? (scenario?.Party?.StartingXp ?? 0) * after.Party.Count;
+        var entry = new ChronicleEntry
+        {
+            Game = game.Id,
+            Scenario = game.Scenario,
+            Title = scenario?.Title,
+            Rank = rank,
+            Outcome = outcome,
+            Ending = game.State.Ending,
+            At = time.GetUtcNow(),
+            GoldGained = outcome == ChronicleOutcomes.GameOver ? 0 : after.Gold - (before?.Gold ?? scenario?.Party?.StartingGold ?? 0),
+            XpGained = outcome == ChronicleOutcomes.GameOver ? 0 : after.Party.Sum(a => a.Xp) - xpBefore,
+            ItemsGained = outcome == ChronicleOutcomes.GameOver ? [] : gainedItems.Where(i => i.Contains(':')).ToList(),
+            Encounters = after.VisitedNodes.Distinct()
+                .Select(id => scenario?.Nodes.FirstOrDefault(n => n.Id == id))
+                .Where(n => n is { IsEncounter: true })
+                .Select(n => n!.Name ?? n.Title ?? new Dictionary<string, string> { ["en"] = n.Id })
+                .ToList(),
+            Fallen = after.Party.Where(a => a.Defeated).Select(a => a.Name).ToList(),
+        };
+
+        var next = company with
+        {
+            CurrentGame = null,
+            CurrentScenario = null,
+            UpdatedAt = time.GetUtcNow(),
+            Chronicle = [.. company.Chronicle, entry],
+            // A new visit to the office: a new board
+            Board = new ContractBoard { Seed = Random.Shared.Next() },
+        };
+        if (outcome == ChronicleOutcomes.GameOver)
+        {
+            // Everything gained in the contract is lost (rulebook p. 9): the party as it entered
+            return company.Rule == CompanyRules.Epic ? next with { Status = CompanyStatuses.Finished } : next;
+        }
+
+        next = next with { Party = CompanyContract.Keep(after) };
+        if (outcome == ChronicleOutcomes.Success && company.Rule is CompanyRules.Ordered or CompanyRules.Epic)
+        {
+            return await NextRankAsync(next, rank, cancellationToken);
+        }
+
+        return next;
+    }
+
+    /// <summary>The Rank after a success: the next one, or, at the last Rank, the end of an Epic run.</summary>
+    private async Task<Company> NextRankAsync(Company company, int won, CancellationToken cancellationToken)
+    {
+        var maxRank = Math.Max(won, ContractCatalog.MaxRank(await contracts.AllAsync(cancellationToken)));
+        if (won >= maxRank)
+        {
+            return company.Rule == CompanyRules.Epic ? company with { Status = CompanyStatuses.Finished, Rank = won } : company with { Rank = won };
+        }
+
+        return company with { Rank = won + 1 };
+    }
+}

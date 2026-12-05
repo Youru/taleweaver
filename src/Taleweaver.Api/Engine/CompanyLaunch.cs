@@ -1,0 +1,116 @@
+using System.Text.Json;
+using Taleweaver.Api.Common;
+using Taleweaver.Api.Content;
+
+namespace Taleweaver.Api.Engine;
+
+/// <summary>
+/// A Crawl contract played by a company (crawl-spec §3 bis): kept in <see cref="GameOptions.Company"/>, so that
+/// replaying the history gives the same game. <see cref="Party"/> is the company's party on entering the contract
+/// (the entry snapshot); null for its first contract, prepared within the contract's rules like any departure.
+/// </summary>
+public sealed record CompanyLaunch
+{
+    public required string Id { get; init; }
+
+    public string? Name { get; init; }
+
+    /// <summary><see cref="CompanyRules"/>.</summary>
+    public string? Rule { get; init; }
+
+    public int Rank { get; init; }
+
+    /// <summary>
+    /// The party brought in: adventurers, items, gold. Only in the saved game's options: the state's copy of the
+    /// options leaves it out (it would be one more party in every checkpoint).
+    /// </summary>
+    public CampaignState? Party { get; init; }
+}
+
+public static class CompanyRules
+{
+    /// <summary>Any Rank, with the party as it is.</summary>
+    public const string Free = "free";
+
+    /// <summary>The next Rank after each success, gains kept (the default).</summary>
+    public const string Ordered = "ordered";
+
+    /// <summary>Rank 1 to the last, never back, a defeat ends the run (rulebook, Epic Dungeon Crawl).</summary>
+    public const string Epic = "epic";
+
+    public static bool IsKnown(string? rule) => rule is Free or Ordered or Epic;
+}
+
+/// <summary>How a company's party enters a contract: the contract's setup is ignored, the party goes to its Store first.</summary>
+public static class CompanyContract
+{
+    /// <summary>The Story Round added before the contract's first step: its Shop and Train, then Venture Forth.</summary>
+    public const string ShopNode = "company-shop";
+
+    /// <summary>
+    /// The contract as the company plays it. Its first contract is the contract itself (the party is prepared within its
+    /// rules); afterwards a Story Round with the contract's Store comes first (rulebook p. 9: "ignore the setup, go to
+    /// Shop and Train").
+    /// </summary>
+    public static Scenario Adapt(Scenario contract, CompanyLaunch? launch)
+    {
+        if (launch?.Party is null || contract.Nodes.Any(n => n.Id == ShopNode))
+        {
+            return contract;
+        }
+
+        var shop = new Node
+        {
+            Id = ShopNode,
+            Type = Node.StoryRoundType,
+            Name = new Dictionary<string, string> { ["en"] = "The Vanguard's office", ["fr"] = "Le bureau du Vanguard" },
+            Narrative = new Dictionary<string, string>
+            {
+                ["en"] = "The company takes the contract. Before setting out: Shop and Train with the contract's Store.",
+                ["fr"] = "La compagnie prend le contrat. Avant de partir : boutique et entraînement avec la boutique du contrat.",
+            },
+            VentureForth = [new StoryExit { Node = contract.Start, Label = contract.Title }],
+        };
+        return contract with { Start = ShopNode, Nodes = [shop, .. contract.Nodes] };
+    }
+
+    /// <summary>The company's party, rested (rulebook p. 9: "Restore Adventurers" between scenarios), as the state's campaign.</summary>
+    internal static CampaignState Enter(CampaignState party)
+    {
+        var copy = JsonSerializer.Deserialize<CampaignState>(JsonSerializer.Serialize(party, JsonDefaults.Options), JsonDefaults.Options)!;
+        return new CampaignState
+        {
+            Gold = copy.Gold,
+            Party = copy.Party.Select(Rested).ToList(),
+            Stash = copy.Stash,
+            Unassigned = copy.Unassigned,
+            Items = copy.Items,
+            ItemCount = copy.ItemCount,
+            UnlockedUpgrades = copy.UnlockedUpgrades,
+            Achievements = copy.Achievements,
+            FreeRespecs = copy.FreeRespecs,
+        };
+    }
+
+    /// <summary>What a company keeps of a party after a contract: the same, rested, without the contract's flow.</summary>
+    public static CampaignState Keep(CampaignState party) => Enter(party);
+
+    private static AdventurerState Rested(AdventurerState member)
+    {
+        foreach (var item in member.Equipped.Concat(member.Pack))
+        {
+            item.Exhausted = false;
+            item.Used = false;
+        }
+
+        return new AdventurerState
+        {
+            Name = member.Name,
+            Xp = member.Xp,
+            Disciplines = member.Disciplines,
+            Equipped = member.Equipped,
+            Pack = member.Pack,
+            Conduits = member.Conduits,
+        };
+    }
+}

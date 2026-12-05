@@ -49,6 +49,13 @@ export const router = createRouter({
       props: true,
       meta: { game: true },
     },
+    { path: '/crawl', name: 'crawl', component: () => import('@/features/crawl/pages/CrawlPage.vue') },
+    {
+      path: '/crawl/:id',
+      name: 'company',
+      component: () => import('@/features/crawl/pages/CompanyPage.vue'),
+      props: true,
+    },
     { path: '/manual', name: 'manual', component: () => import('@/features/manual/pages/ManualPage.vue') },
     { path: '/rules', name: 'rules', component: () => import('@/features/reference/pages/RulesPage.vue') },
     {

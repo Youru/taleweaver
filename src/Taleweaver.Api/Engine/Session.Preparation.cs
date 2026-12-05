@@ -16,15 +16,49 @@ internal sealed partial class Session
         public static readonly Error SetOut = Error.Conflict("Games.SetOut", "The party has already set out.");
     }
 
+    /// <summary>Key of <see cref="CampaignState.StoreUniques"/> for the Store open before the departure.</summary>
+    public const string PreparationStore = "@preparation";
+
+    private IReadOnlyList<string>? PreparationUniques => State.Campaign.StoreUniques.GetValueOrDefault(PreparationStore);
+
     public void StartPreparation()
     {
         var preparation = new PartyPreparation();
-        PartyRules.Describe(preparation, Campaign.Party, Catalog);
+        DrawPreparationUniques();
+        PartyRules.Describe(preparation, Campaign.Party, Catalog, PreparationUniques);
         preparation.Choices = preparation.Adventurers.Where(a => a.Required).Take(preparation.Max)
             .Select(a => NewChoice(preparation, a.Name)).ToList();
-        PartyRules.Describe(preparation, Campaign.Party, Catalog);
+        PartyRules.Describe(preparation, Campaign.Party, Catalog, PreparationUniques);
         State.Preparation = preparation;
         RebuildParty();
+    }
+
+    /// <summary>
+    /// A Crawl's Store at the departure (rulebook p. 9: "1 random Unique Item"): drawn once, the same Store as at its
+    /// Story Rounds (the draw is kept for them).
+    /// </summary>
+    private void DrawPreparationUniques()
+    {
+        if (Campaign.Store?.Unique is not { } unique || Campaign.Party?.Start?.Items is null)
+        {
+            return;
+        }
+
+        var drawn = new List<string>();
+        State.Campaign.StoreUniques[PreparationStore] = drawn;
+        for (var i = 0; i < unique.Count; i++)
+        {
+            var left = UniquesLeft(unique.Tier).Except(drawn).ToList();
+            if (left.Count == 0)
+            {
+                Log("storeUniqueNone", args: Args(("tier", unique.Tier)));
+                break;
+            }
+
+            var item = left[NextRandom(left.Count)];
+            drawn.Add(item);
+            Log("storeUnique", args: Args(("item", item), ("tier", unique.Tier)));
+        }
     }
 
     /// <summary>An adventurer who has but one kit has nothing to choose: it is taken.</summary>
@@ -96,7 +130,7 @@ internal sealed partial class Session
     private Result CheckedRebuild()
     {
         var preparation = State.Preparation!;
-        PartyRules.Describe(preparation, Campaign.Party, Catalog);
+        PartyRules.Describe(preparation, Campaign.Party, Catalog, PreparationUniques);
         if (PartyRules.Check(preparation, Catalog) is { } refused)
         {
             return refused;
@@ -162,7 +196,7 @@ internal sealed partial class Session
     private Result SetOut()
     {
         var preparation = State.Preparation!;
-        PartyRules.Describe(preparation, Campaign.Party, Catalog);
+        PartyRules.Describe(preparation, Campaign.Party, Catalog, PreparationUniques);
         if ((PartyRules.Check(preparation, Catalog) ?? PartyRules.ToSetOut(preparation)) is { } refused)
         {
             return refused;

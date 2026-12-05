@@ -40,6 +40,7 @@ const languages = [
     <!-- A game fills the banner itself (GameBar) -->
     <div v-show="route.meta.game" id="app-bar" class="slot" />
     <nav v-if="!route.meta.game" class="nav">
+      <RouterLink v-if="host" :to="{ name: 'crawl' }">{{ t('app.crawl') }}</RouterLink>
       <RouterLink v-if="host" :to="{ name: 'workshop' }">{{ t('app.workshop') }}</RouterLink>
       <a v-if="route.path.startsWith('/games/')" href="/rules" :title="t('reference.shortcut')" @click="toRules">
         {{ t('reference.open') }}

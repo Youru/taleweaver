@@ -3,6 +3,7 @@ using Taleweaver.Api.Common;
 using Taleweaver.Api.Content;
 using Taleweaver.Api.Features.Allies;
 using Taleweaver.Api.Features.Assets;
+using Taleweaver.Api.Features.Companies;
 using Taleweaver.Api.Features.ContentPacks;
 using Taleweaver.Api.Features.Encounters;
 using Taleweaver.Api.Features.Games;
@@ -66,7 +67,7 @@ builder.Services.AddSingleton<IContentStore, JsonContentStore>();
 builder.Services.AddSingleton<IGameStore, JsonGameStore>();
 builder.Services.AddSingleton<CatalogProvider>();
 
-builder.Services.AddPacksFeature().AddScenariosFeature().AddGamesFeature().AddAssetsFeature().AddPrintFeature().AddRoomsFeature().AddContentPacksFeature();
+builder.Services.AddPacksFeature().AddScenariosFeature().AddGamesFeature().AddAssetsFeature().AddPrintFeature().AddRoomsFeature().AddContentPacksFeature().AddCompaniesFeature();
 
 var app = builder.Build();
 
@@ -85,7 +86,7 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
-app.MapPacksEndpoints().MapScenariosEndpoints().MapGamesEndpoints().MapEncountersEndpoints().MapPlayEndpoints().MapItemsEndpoints().MapPartyEndpoints().MapPreparationEndpoints().MapAlliesEndpoints().MapPrintEndpoints().MapRoomEndpoints().MapRulebookEndpoints().MapContentPacksEndpoints();
+app.MapPacksEndpoints().MapScenariosEndpoints().MapGamesEndpoints().MapEncountersEndpoints().MapPlayEndpoints().MapItemsEndpoints().MapPartyEndpoints().MapPreparationEndpoints().MapAlliesEndpoints().MapPrintEndpoints().MapRoomEndpoints().MapRulebookEndpoints().MapContentPacksEndpoints().MapCompaniesEndpoints();
 
 // The content packs dropped beside the app, before the first request reads the catalogue
 await app.Services.GetRequiredService<ContentPackFiles.Installer>().InstallDroppedAsync(CancellationToken.None);

@@ -13,7 +13,7 @@ export interface PartyPreparation {
   adventurers: AdventurerOffer[]
   kits: StarterKit[]
   itemsOpen: boolean
-  items: { item: string; price: number }[]
+  items: { item: string; price: number; /** A Unique Item drawn for the Store: one copy for the whole party. */ unique?: boolean }[]
   maxItems?: number | null
   disciplines: string[]
   maxDisciplines?: number | null
