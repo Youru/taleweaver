@@ -7,7 +7,7 @@ import Dialog from 'primevue/dialog'
 import Message from 'primevue/message'
 import Tag from 'primevue/tag'
 import { useDisciplines, useItems, type CatalogAdventurer } from '@/features/catalog'
-import { disciplineBlock, disciplineCost, type AdventurerState } from '@/features/games'
+import { adventurerMovement, disciplineBlock, disciplineCost, type AdventurerState } from '@/features/games'
 import type { PlayerCommand, PlayerRequest } from '../api/types'
 import { assetUrl } from '@/shared/api/assets'
 import { pick } from '@/shared/lib/localized'
@@ -29,38 +29,12 @@ const { language } = storeToRefs(usePreferences())
 const disciplines = useDisciplines()
 const items = useItems()
 
-/**
- * Movement and Agility with what is equipped, face up: the cards' Movement bonus, and HEAVY's -1 to both per card
- * that has it (rulebook p. 93).
- */
-const equippedSides = computed(() =>
-  (props.adventurer.equipped ?? []).flatMap((owned) => {
-    const item = items.data.value?.find((i) => i.id === owned.item)
-    if (!item) return []
-    const back = owned.flipped && item.backSide
-    return [
-      {
-        tags: back && item.backSide!.tags.length ? item.backSide!.tags : item.tags,
-        stats: back ? item.backSide!.stats : item.stats,
-      },
-    ]
-  }),
+/** Movement with what is equipped and learnt (shared with the table's movement preview); HEAVY's -1 to Agility too. */
+const moving = computed(() =>
+  adventurerMovement(props.adventurer, props.card, items.data.value, disciplines.data.value),
 )
-const heavy = computed(() => equippedSides.value.filter((s) => s.tags.includes('HEAVY')).length)
-// Tatva's +1 too, unless Flipped
-const disciplineMovement = computed(() =>
-  (props.adventurer.disciplines ?? [])
-    .filter((d) => !props.adventurer.flippedCards?.includes(d.id))
-    .reduce((sum, d) => sum + (disciplines.data.value?.find((c) => c.id === d.id)?.movement ?? 0), 0),
-)
-const movement = computed(() =>
-  props.card
-    ? props.card.movement +
-      equippedSides.value.reduce((sum, s) => sum + (s.stats?.movement ?? 0), 0) +
-      disciplineMovement.value -
-      heavy.value
-    : undefined,
-)
+const heavy = computed(() => moving.value?.heavy ?? 0)
+const movement = computed(() => moving.value?.total)
 const skillValue = (name: string) => (props.card?.skills[name] ?? 0) - (name === 'agility' ? heavy.value : 0)
 
 const learnt = computed(() =>

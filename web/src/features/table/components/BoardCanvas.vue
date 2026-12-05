@@ -8,6 +8,7 @@ import type { Cell } from '@/features/games'
 import { pick } from '@/shared/lib/localized'
 import { usePreferences } from '@/shared/lib/preferences'
 import type { BoardLayout, FigureShape, Selection } from '../lib/layout'
+import type { ReachCell } from '../lib/movePreview'
 import { lanePath, LATE_START } from '../lib/boardLines'
 import { cellAt, fitBox, panBox, zoomBox, type ViewBox } from '../lib/viewport'
 
@@ -27,6 +28,8 @@ const props = defineProps<{
   readonly?: boolean
   /** A duel: its attacker and target stand out, the other figures fade. */
   marks?: { attacker?: string; target?: string }
+  /** The movement preview of the selected figure: the squares it may end on. */
+  reach?: ReachCell[]
 }>()
 const emit = defineEmits<{
   select: [selection: Selection | null]
@@ -385,6 +388,28 @@ function select(selection: Selection) {
         />
       </g>
 
+      <g v-if="reach?.length" class="reach" aria-hidden="true">
+        <rect
+          v-for="r in reach"
+          :key="`reach-${r.x},${r.y}`"
+          :class="{ extra: r.extra }"
+          :x="r.x * S + 2"
+          :y="r.y * S + 2"
+          :width="r.size * S - 4"
+          :height="r.size * S - 4"
+          rx="6"
+        />
+        <text
+          v-for="r in reach"
+          :key="`reach-cost-${r.x},${r.y}`"
+          :x="(r.x + r.size) * S - 8"
+          :y="(r.y + r.size) * S - 8"
+          text-anchor="end"
+        >
+          {{ r.cost }}
+        </text>
+      </g>
+
       <g v-for="(m, index) in hint?.moves ?? []" :key="`hint-${index}`" class="hint" aria-hidden="true">
         <line
           :x1="(m.from.x + m.size / 2) * S"
@@ -603,6 +628,26 @@ svg {
   stroke: #f59e0b;
   stroke-width: 12;
   animation: pulse 1.2s ease-in-out infinite;
+}
+.reach rect {
+  fill: rgb(56 189 248 / 0.28);
+  stroke: rgb(56 189 248 / 0.9);
+  stroke-width: 2;
+  pointer-events: none;
+}
+.reach rect.extra {
+  fill: rgb(250 204 21 / 0.22);
+  stroke: rgb(250 204 21 / 0.85);
+  stroke-dasharray: 8 5;
+}
+.reach text {
+  fill: #fff;
+  font-size: 22px;
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: rgb(0 0 0 / 0.7);
+  stroke-width: 4px;
+  pointer-events: none;
 }
 .hint {
   pointer-events: none;

@@ -7,6 +7,8 @@ export interface Combatant {
   name: LocalizedText
   subtitle?: LocalizedText
   kind: string
+  /** FLIGHT, LARGE BASE…: the card's Tags. */
+  tags?: string[]
   lootLevel?: string
   activation?: string
   stats?: {

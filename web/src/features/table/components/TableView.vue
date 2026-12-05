@@ -17,6 +17,8 @@ import { useBoardPieces } from '../api/queries'
 import { boardLayout, type Selection } from '../lib/layout'
 import BoardCanvas from './BoardCanvas.vue'
 import TableSelection from './TableSelection.vue'
+import MovePreview from './MovePreview.vue'
+import { useMovePreview } from '../lib/movePreview'
 
 /**
  * The table: the board, what is selected on it and what to do with it. Used alone (table page)
@@ -95,6 +97,16 @@ const layout = computed(() => boardLayout(props.node, props.encounter, pieces.da
 
 /** What is selected on the table; shared with the page (e.g. a combatant picked in a list). */
 const selected = defineModel<Selection | null>('selected', { default: null })
+
+/** The GM's movement preview of the selected figure (never on the players' table). */
+const moves = useMovePreview({
+  layout,
+  encounter: computed(() => props.encounter),
+  selected,
+  cards: computed(() => props.cards),
+  party: computed(() => props.party),
+})
+const reach = computed(() => (props.forPlayers ? undefined : moves.cells.value))
 // Forget a selection that left the board (defeated, token removed, area revealed).
 watch(layout, (now) => {
   const s = selected.value
@@ -182,6 +194,7 @@ function tap(cell: Cell) {
         :layout="layout"
         :selected="selected"
         :hint="hint"
+        :reach="reach"
         :label="t('table.title', { name: pick(node?.name, language) })"
         @select="selected = $event"
         @move="move"
@@ -203,6 +216,20 @@ function tap(cell: Cell) {
           <Menu v-if="windowUrl" ref="displayMenu" :model="displays" popup />
         </template>
       </BoardCanvas>
+      <MovePreview
+        v-if="moves.figure.value && !forPlayers && !pieces.isPending.value"
+        v-model:shown="moves.shown.value"
+        v-model:extra-sp="moves.extraSp.value"
+        v-model:bonus="moves.bonus.value"
+        :flight="moves.flight.value"
+        class="move-overlay"
+        :base="moves.base.value"
+        :sp-left="moves.spLeft.value"
+        :adventurer="!!moves.member.value"
+        :total="moves.total.value"
+        :with-sp="moves.withSp.value"
+        @update:flight="moves.setFlight"
+      />
       <TableSelection
         v-if="selected && (expanded || !selectionOutside)"
         class="overlay"
@@ -297,6 +324,12 @@ function tap(cell: Cell) {
 }
 .board {
   height: 100%;
+}
+.move-overlay {
+  position: absolute;
+  right: 0.5rem;
+  top: 0.5rem;
+  z-index: 2;
 }
 /* Over the board, so that selecting never resizes it under the GM's finger. */
 .overlay {

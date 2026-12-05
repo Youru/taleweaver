@@ -152,8 +152,16 @@ export interface Reach {
 /**
  * Where a figure can end its movement (rulebook p. 41): orthogonal steps only, never through an
  * opponent, through an ally but never stopping on it, and leaving an ally's square costs 2.
+ * With `flight` (rulebook p. 178): Terrain and other figures are ignored while moving (each step
+ * costs 1, Dangerous Terrain may be crossed), but the figure still ends on a free square.
  */
-export function reachable(board: Board, mover: BoardFigure, movement: number): Reach[] {
+export function reachable(
+  board: Board,
+  mover: BoardFigure,
+  movement: number,
+  options: { flight?: boolean } = {},
+): Reach[] {
+  const flight = !!options.flight
   const owner = new Map<string, BoardFigure>()
   for (const f of board.figures)
     if (f.id !== mover.id) for (const c of footprint(f.position, f.size)) owner.set(key(c), f)
@@ -163,9 +171,10 @@ export function reachable(board: Board, mover: BoardFigure, movement: number): R
   const fits = (at: Cell) =>
     footprint(at, mover.size).every((c) => {
       const t = terrain(c)
-      return board.squares.has(key(c)) && t !== 'obstructing' && t !== 'dangerous'
+      return board.squares.has(key(c)) && t !== 'obstructing' && (flight || t !== 'dangerous')
     })
   const blocked = (at: Cell) =>
+    !flight &&
     footprint(at, mover.size).some((c) => {
       const f = owner.get(key(c))
       return !!f && f.side !== mover.side
@@ -190,7 +199,7 @@ export function reachable(board: Board, mover: BoardFigure, movement: number): R
     queue.sort((a, b) => a.cost - b.cost)
     const { at, cost } = queue.shift()!
     if (cost > (best.get(key(at)) ?? Infinity)) continue
-    const leaving = occupied(at) || slow(at) ? 2 : 1
+    const leaving = !flight && (occupied(at) || slow(at)) ? 2 : 1
     for (const [dx, dy] of [
       [1, 0],
       [-1, 0],
@@ -210,7 +219,7 @@ export function reachable(board: Board, mover: BoardFigure, movement: number): R
       const [x, y] = k.split(',').map(Number) as [number, number]
       return { at: { x, y }, cost }
     })
-    .filter((r) => r.cost === 0 || !occupied(r.at))
+    .filter((r) => r.cost === 0 || (!occupied(r.at) && !(flight && footprint(r.at, mover.size).some((c) => terrain(c) === 'dangerous'))))
 }
 
 /** Line of Sight between two figures, and the penalty to the Attack roll it carries. */

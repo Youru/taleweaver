@@ -61,6 +61,19 @@ describe('reachable', () => {
     expect(squares.find((s) => s.at.x === 6 && s.at.y === 3)?.cost).toBe(2)
     expect(squares.some((s) => s.at.x === 7 && s.at.y === 3)).toBe(false)
   })
+
+  it('with FLIGHT, flies over opponents and Hindering Terrain but never lands on Dangerous Terrain', () => {
+    const rook = fig('adventurer:Rook', 'adventurer', 0, 0)
+    const sickle = fig('sickle-1', 'combatant', 1, 0)
+    const b: Board = { ...board(rook, sickle), terrain: new Map<string, Terrain>([['2,0', 'dangerous'], ['0,1', 'hindering']]) }
+    const walking = reachable(b, rook, 3).map((s) => `${s.at.x},${s.at.y}`)
+    expect(walking).not.toContain('3,0')
+    const flying = reachable(b, rook, 3, { flight: true }).map((s) => `${s.at.x},${s.at.y}`)
+    expect(flying).toContain('3,0')
+    expect(flying).not.toContain('2,0')
+    expect(flying).not.toContain('1,0')
+    expect(flying).toContain('0,3')
+  })
 })
 
 describe('conditions', () => {
