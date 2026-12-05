@@ -73,6 +73,34 @@ public sealed class CrawlScenarioSource(IContentStore content, CatalogProvider c
     }
 }
 
+/// <summary>
+/// The Bounties of the enabled packs as contracts (crawl-spec §7 q. 2, settled on 2026-12-05: the Bounty books "insert"
+/// them in Crawl Mode, a Bounty of difficulty N is a Rank N contract). One without a difficulty of 1 to 7 is left out.
+/// </summary>
+public sealed class BountyScenarioSource(IContentStore content, CatalogProvider catalogs) : IContractSource
+{
+    public async Task<IReadOnlyList<ContractCard>> ContractsAsync(CancellationToken cancellationToken)
+    {
+        var enabled = (await catalogs.GetAsync(cancellationToken)).Packs.Select(p => p.Id).ToHashSet();
+        var cards = new List<ContractCard>();
+        foreach (var summary in await content.ListScenariosAsync(cancellationToken))
+        {
+            if (summary.Kind != "bounty" || summary.Status == "wip" || !summary.Packs.All(enabled.Contains)
+                || await content.GetScenarioAsync(summary.Id, cancellationToken) is not { Difficulty: >= 1 and <= 7 } scenario)
+            {
+                continue;
+            }
+
+            var encounters = scenario.Nodes.Count(n => n.IsEncounter);
+            var rank = scenario.Difficulty!.Value;
+            cards.Add(new ContractCard(scenario.Id, scenario.Title, rank, "bounty", Taleweaver.Api.Engine.CompanyContract.LootLevelOfRank(rank),
+                encounters, Math.Max(1, encounters) * 40, scenario.Packs));
+        }
+
+        return cards;
+    }
+}
+
 /// <summary>The contracts of every source, and the board drawn from them.</summary>
 public sealed class ContractCatalog(IEnumerable<IContractSource> sources)
 {

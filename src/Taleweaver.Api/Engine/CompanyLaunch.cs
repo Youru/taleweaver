@@ -70,8 +70,35 @@ public static class CompanyContract
                 ["fr"] = "La compagnie prend le contrat. Avant de partir : boutique et entraînement avec la boutique du contrat.",
             },
             VentureForth = [new StoryExit { Node = contract.Start, Label = contract.Title }],
+            // A Bounty inserted in Crawl Mode has no Store of its own: the one of its Rank
+            Store = contract.Store is null ? StoreForRank(launch.Rank) : null,
         };
         return contract with { Start = ShopNode, Nodes = [shop, .. contract.Nodes] };
+    }
+
+    /// <summary>The Loot Level of a Rank, as the Crawl Book's contracts give it (Rank 1 Mundane, 2 Common, 3-4 Uncommon, 5+ Rare).</summary>
+    public static string LootLevelOfRank(int rank) => rank switch
+    {
+        <= 1 => "mundane",
+        2 => "common",
+        3 or 4 => "uncommon",
+        _ => "rare",
+    };
+
+    /// <summary>
+    /// The Store of a Rank, for a contract without one (a Bounty): every item up to the Rank's Loot Level, the upgrades,
+    /// one Unique Item of that level, like the Crawl Book's own contracts.
+    /// </summary>
+    public static Store StoreForRank(int rank)
+    {
+        string[] levels = ["mundane", "common", "uncommon", "rare"];
+        var level = LootLevelOfRank(rank);
+        return new Store
+        {
+            Items = [new StoreFilter { Tiers = levels[..(Array.IndexOf(levels, level) + 1)] }],
+            Upgrades = true,
+            Unique = new StoreUnique(level),
+        };
     }
 
     /// <summary>The company's party, rested (rulebook p. 9: "Restore Adventurers" between scenarios), as the state's campaign.</summary>

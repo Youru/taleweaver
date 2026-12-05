@@ -56,6 +56,7 @@ public sealed class CompaniesEndpointsTests : IDisposable
 {
     private const string Forest = "demo:scenario/forest-contract";
     private const string Quarry = "demo:scenario/quarry-contract";
+    private const string Mill = "demo:scenario/mill-bounty";
 
     private readonly string _saves = Directory.CreateTempSubdirectory("taleweaver-saves-").FullName;
 
@@ -107,7 +108,7 @@ public sealed class CompaniesEndpointsTests : IDisposable
             company.Company.Party.Party.Should().OnlyContain(a => a.Xp == 5, "3 to start, 2 for the chest");
             company.Company.Chronicle.Should().ContainSingle().Which.Should().Match<ChronicleEntry>(e =>
                 e.Outcome == ChronicleOutcomes.Success && e.Rank == 1 && e.GoldGained == 30 && e.Encounters.Count == 2);
-            company.Board.Select(c => c.Scenario).Should().Equal(Quarry);
+            company.Board.Select(c => c.Scenario).Should().BeEquivalentTo([Quarry, Mill], "a Bounty of difficulty 2 is a Rank 2 contract");
         }
 
         // Saved and taken up again: another server on the same saves
@@ -167,7 +168,7 @@ public sealed class CompaniesEndpointsTests : IDisposable
         using var factory = new DemoFactory(_saves);
         var client = factory.CreateClient();
         var company = await ReadAsync<CompanyView>(await client.PostAsJsonAsync("/api/companies", new { name = "Free", rule = "free", startRank = 2 }, Token));
-        company.Board.Select(c => c.Scenario).Should().Equal(Quarry);
+        company.Board.Select(c => c.Scenario).Should().BeEquivalentTo([Quarry, Mill]);
         var id = company.Company.Id;
 
         var changed = await client.PatchAsJsonAsync($"/api/companies/{id}", new { rank = 1, name = "Freer" }, Token);
@@ -255,6 +256,47 @@ public sealed class CompaniesEndpointsTests : IDisposable
         var request = new HttpRequestMessage(HttpMethod.Put, $"/api/rooms/{code}/office/vote") { Content = JsonContent.Create(new { scenario }) };
         request.Headers.Authorization = new("Seat", token);
         return client.SendAsync(request, Token);
+    }
+
+    [Fact]
+    public async Task ABounty_PlayedByACompany_IsARankContract_WithTheStoreOfItsRank()
+    {
+        using var factory = new DemoFactory(_saves);
+        var client = factory.CreateClient();
+        var id = (await ReadAsync<CompanyView>(await client.PostAsJsonAsync("/api/companies", new { name = "Hunters", rule = "free", startRank = 1 }, Token))).Company.Id;
+
+        // A first contract to make the party
+        var game = (await ReadAsync<CompaniesEndpoints.LaunchResponse>(await client.PostAsJsonAsync($"/api/companies/{id}/contracts", new { scenario = Forest }, Token))).Game.Id;
+        await OkAsync(client.PutAsJsonAsync($"/api/games/{game}/preparation/adventurers", new { adventurer = "Mira" }, Token));
+        await SettleAsync(client, await OkAsync(client.PostAsync($"/api/games/{game}/preparation/departure", null, Token)));
+        await SettleAsync(client, await OkAsync(client.PostAsync($"/api/games/{game}/encounter/end-conditions/trail", null, Token)));
+        await SettleAsync(client, await OkAsync(client.PostAsync($"/api/games/{game}/encounter/end-conditions/chest", null, Token)));
+        var board = await ReadAsync<CompanyView>(await client.PatchAsJsonAsync($"/api/companies/{id}", new { rank = 2 }, Token));
+        board.Board.Should().Contain(c => c.Scenario == Mill && c.Kind == "bounty" && c.Rank == 2 && c.LootLevel == "common");
+        var gold = board.Company.Party!.Gold;
+
+        var bounty = (await ReadAsync<CompaniesEndpoints.LaunchResponse>(await client.PostAsJsonAsync($"/api/companies/{id}/contracts", new { scenario = Mill }, Token))).Game;
+        bounty.State.Preparation.Should().BeNull();
+        bounty.State.Campaign.CurrentNode.Should().Be(CompanyContract.ShopNode, "the Store of Rank 2 first");
+        await AnswerAsync(client, bounty.Id, "explore");
+        var played = await SettleAsync(client, await AnswerAsync(client, bounty.Id, "venture:0"));
+        played.State.Campaign.CurrentNode.Should().Be("mill");
+        played.State.Encounter.Should().NotBeNull();
+        played = await SettleAsync(client, await OkAsync(client.PostAsync($"/api/games/{bounty.Id}/encounter/end-conditions/chest", null, Token)));
+        played.State.Ending.Should().Be("@currentStoryRound");
+
+        var after = await client.GetFromJsonAsync<CompanyView>($"/api/companies/{id}", JsonDefaults.Options, Token);
+        after!.Company.Chronicle[^1].Outcome.Should().Be(ChronicleOutcomes.Success, "the Bounty's last encounter was won");
+        after.Company.Party!.Gold.Should().Be(gold + 40);
+    }
+
+    [Fact]
+    public void TheStoreOfARank_SellsUpToItsLootLevel()
+    {
+        var store = CompanyContract.StoreForRank(3);
+        store.Items.Single().Tiers.Should().Equal("mundane", "common", "uncommon");
+        store.Unique!.Tier.Should().Be("uncommon");
+        CompanyContract.StoreForRank(7).Unique!.Tier.Should().Be("rare");
     }
 
     /// <summary>Answers every "continue" until the game asks something else.</summary>

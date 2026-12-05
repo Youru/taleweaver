@@ -36,6 +36,7 @@ public static class CompaniesEndpoints
     public static IServiceCollection AddCompaniesFeature(this IServiceCollection services) =>
         services.AddSingleton<CompanyStore>()
             .AddSingleton<IContractSource, CrawlScenarioSource>()
+            .AddSingleton<IContractSource, BountyScenarioSource>()
             .AddSingleton<ContractCatalog>()
             .AddSingleton<CompanySettler>()
             .AddSingleton<IGameObserver>(sp => sp.GetRequiredService<CompanySettler>())

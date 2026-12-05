@@ -94,6 +94,17 @@ public class DemoContentTests
     }
 
     [Fact]
+    public async Task DemoBounty_WithTheDemoPack_HasNoError()
+    {
+        var (scenario, catalog) = await LoadAsync("demo:scenario/mill-bounty");
+
+        var report = ScenarioChecker.Check(scenario, catalog);
+        report.Errors.Should().BeEmpty();
+        report.Warnings.Should().BeEmpty();
+        scenario.Difficulty.Should().Be(2);
+    }
+
+    [Fact]
     public async Task DemoCrawl_TheDeparture_SellsTheStoresUniqueItem_OnlyOnce()
     {
         var (scenario, catalog) = await LoadAsync("demo:scenario/forest-contract");

@@ -46,7 +46,13 @@ public sealed class CompanySettler(CompanyStore companies, IContentStore content
         {
             Defeat => ChronicleOutcomes.GameOver,
             Victory => ChronicleOutcomes.Success,
-            _ => ChronicleOutcomes.Ended,
+            // A Bounty ends on "@currentStoryRound": won or lost by its last encounter, a loss is a Game Over in Crawl Mode
+            _ => game.State.Log.LastOrDefault(l => l.Code == "encounterEnd")?.Args?.GetValueOrDefault("kind") switch
+            {
+                "win" => ChronicleOutcomes.Success,
+                "lose" => ChronicleOutcomes.GameOver,
+                _ => ChronicleOutcomes.Ended,
+            },
         };
         var rank = game.Options?.Company?.Rank ?? company.Rank;
         var gainedItems = after.Items.ToList();

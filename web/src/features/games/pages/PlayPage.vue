@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { companyShop, companyShopNode } from '../lib/companyShop'
 import { computed, nextTick, provide, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
@@ -242,7 +243,11 @@ const storyRoundNode = computed(() => {
   const round = state.value?.campaign.storyRound
   if (!round || round.phase === 'sideQuest' || encounter.value) return undefined
   const scenario = campaignScenario.data.value
-  const node = scenario?.nodes.find((n) => n.id === round.node)
+  const company = state.value?.options?.company
+  const node =
+    round.node === companyShopNode && company && scenario
+      ? companyShop(scenario, company.rank)
+      : scenario?.nodes.find((n) => n.id === round.node)
   // A Crawl's Story Round without a Store of its own sells the scenario's
   return node && !node.store && scenario?.store ? { ...node, store: scenario.store } : node
 })
