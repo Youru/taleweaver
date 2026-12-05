@@ -157,7 +157,7 @@ internal sealed partial class Session
         }
 
         var own = rule.VariationOf is null ? Left(card) : [];
-        return own.Count > 0 ? own : Left(Catalog.CardFor(rule.BaseFamily, card.LootLevel));
+        return own.Count > 0 ? own : Left(Catalog.CardFor(rule.BaseFamily, card.LootLevel, ScenarioPacks));
     }
 
     private bool CanGainMonsterLoot(Combatant? card) => MonsterLootLeft(card).Count > 0;

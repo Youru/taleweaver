@@ -60,8 +60,8 @@ public sealed class Catalog
     public Tile? FindTile(string? id) => id is null ? null : Packs.SelectMany(p => p.Tiles).LastOrDefault(t => t.Id == id);
 
     /// <summary>No Scaling (p. 88): the family's lowest Loot LVL card, whatever the encounter's.</summary>
-    public Combatant? LowestCardFor(string family) =>
-        IntelligentCards(family)
+    public Combatant? LowestCardFor(string family, IReadOnlySet<string>? packs = null) =>
+        IntelligentCards(family, packs)
             .OrderBy(c => LootLevels.IsKnown(c.LootLevel) ? LootLevels.Rank(c.LootLevel) : int.MaxValue)
             .ThenBy(c => FirstActivation(c.Activation))
             .FirstOrDefault();
@@ -109,13 +109,72 @@ public sealed class Catalog
         _families[family].Where(c => c.Kind == "intelligent").ToList();
 
     /// <summary>
+    /// The family's Intelligent cards of these packs; when none of them has the family, every pack's
+    /// (the checker then warns that another pack is used). Null: every pack.
+    /// </summary>
+    public IReadOnlyList<Combatant> IntelligentCards(string family, IReadOnlySet<string>? packs)
+    {
+        var all = IntelligentCards(family);
+        if (packs is null)
+        {
+            return all;
+        }
+
+        var own = all.Where(c => InPacks(c, packs)).ToList();
+        return own.Count > 0 ? own : all;
+    }
+
+    /// <summary>Is this card of one of these packs (null: of any)?</summary>
+    public static bool InPacks(Combatant card, IReadOnlySet<string>? packs) =>
+        packs is null || (ContentId.Parse(card.Id).Pack is { } pack && packs.Contains(pack));
+
+    /// <summary>
+    /// The packs a scenario plays with: those it declares, the packs they depend on, and homebrew.
+    /// Null when it declares none (every enabled pack).
+    /// </summary>
+    public IReadOnlySet<string>? ScenarioPacks(IReadOnlyCollection<string> declared)
+    {
+        if (declared.Count == 0)
+        {
+            return null;
+        }
+
+        var byId = Packs.ToDictionary(p => p.Id);
+        var packs = new HashSet<string> { Scenario.HomebrewPack };
+        var pending = new Stack<string>(declared);
+        while (pending.TryPop(out var id))
+        {
+            if (packs.Add(id) && byId.TryGetValue(id, out var pack))
+            {
+                foreach (var dependency in pack.Manifest.DependsOn)
+                {
+                    pending.Push(dependency);
+                }
+            }
+        }
+
+        return packs;
+    }
+
+    /// <summary>
     /// Rulebook p. 79: the card of the family with the highest loot level that does not exceed the
     /// encounter's. A card with loot level "any" (or none) always qualifies, at the lowest priority.
     /// </summary>
-    public Combatant? CardFor(string family, string? lootLevel)
+    /// <param name="packs">The scenario's packs (<see cref="ScenarioPacks"/>): their cards first.</param>
+    public Combatant? CardFor(string family, string? lootLevel, IReadOnlySet<string>? packs = null)
+    {
+        if (packs is not null && Best(lootLevel, IntelligentCards(family).Where(c => InPacks(c, packs))) is { } own)
+        {
+            return own;
+        }
+
+        return Best(lootLevel, IntelligentCards(family));
+    }
+
+    private static Combatant? Best(string? lootLevel, IEnumerable<Combatant> cards)
     {
         var encounterRank = LootLevels.Rank(lootLevel);
-        return IntelligentCards(family)
+        return cards
             .Where(c => c.LootLevel is null or LootLevels.Any
                         || (LootLevels.IsKnown(c.LootLevel) && encounterRank >= 0 && LootLevels.Rank(c.LootLevel) <= encounterRank))
             .OrderByDescending(c => LootLevels.Rank(c.LootLevel))

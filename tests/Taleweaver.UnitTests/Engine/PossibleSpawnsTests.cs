@@ -106,6 +106,32 @@ public class PossibleSpawnsTests
     }
 
     [Fact]
+    public void Spawn_VariationOfAPackTheScenarioDoesNotUse_IsNeverDrawn()
+    {
+        var cards = Enumerable.Range(0, 40).Select(seed =>
+        {
+            var game = Game(setupBrutes: 0, attempted: true, seed: seed, withExpansion: true);
+            game.Do(GameCommand.ActivateToken("totem:red"));
+            return game.Encounter.Combatants[0].Card;
+        }).ToHashSet();
+
+        cards.Should().BeEquivalentTo(["hb:combatant/brute-1-2", "hb:combatant/brute-rager-1-2", "hb:combatant/ogre"]);
+    }
+
+    [Fact]
+    public void Spawn_VariationOfADeclaredPack_IsAmongTheDraws()
+    {
+        var cards = Enumerable.Range(0, 60).Select(seed =>
+        {
+            var game = Game(setupBrutes: 0, attempted: true, seed: seed, withExpansion: true, packs: ["hb", "xp"]);
+            game.Do(GameCommand.ActivateToken("totem:red"));
+            return game.Encounter.Combatants[0].Card;
+        }).ToHashSet();
+
+        cards.Should().Contain("xp:combatant/brute-glowing-1-2");
+    }
+
+    [Fact]
     public void DefeatVariation_MonsterLoot_ComesFromTheBaseCombatant()
     {
         var game = Game(setupBrutes: 4, attempted: true, lootDeck: [new LootCard("monster", null, 1)]);
@@ -126,8 +152,21 @@ public class PossibleSpawnsTests
         game.State.Campaign.AttemptedScenarios.Should().Equal(Lair);
     }
 
-    private static EngineDriver Game(int setupBrutes, bool attempted, int totemSpawns = 1, int seed = 7, LootCard[]? lootDeck = null, int?[]? numbers = null)
+    private static EngineDriver Game(int setupBrutes, bool attempted, int totemSpawns = 1, int seed = 7, LootCard[]? lootDeck = null, int?[]? numbers = null,
+        bool withExpansion = false, string[]? packs = null)
     {
+        var expansion = new Pack
+        {
+            Manifest = new PackManifest { Id = "xp", Name = En("Expansion"), DependsOn = ["hb"] },
+            Combatants =
+            [
+                Card("brute-glowing-1-2", "brute-glowing", "1-2", []) with
+                {
+                    Id = "xp:combatant/brute-glowing-1-2",
+                    SpawnRule = new SpawnRule { BaseFamily = "brute", VariationOf = "brute-1-2" },
+                },
+            ],
+        };
         var catalog = new Catalog(
         [
             new Pack
@@ -149,10 +188,12 @@ public class PossibleSpawnsTests
                 Items = [new Item { Id = "hb:item/brute-tooth", Name = En("Brute Tooth"), Type = "relic", Tier = "monster", MonsterOf = "brute" }],
                 Rules = new PackRules { LootDecks = [new LootDeck { LootLevel = "common", Cards = lootDeck ?? [new LootCard("gold", 5, 10)] }] },
             },
+            .. withExpansion ? [expansion] : Array.Empty<Pack>(),
         ]);
         var scenario = new Scenario
         {
             Id = Lair,
+            Packs = packs ?? ["hb"],
             Title = En("Lair"),
             Start = "fight",
             Nodes =

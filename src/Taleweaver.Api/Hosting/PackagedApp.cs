@@ -129,6 +129,20 @@ public sealed class PackagedApp
         _lock.Dispose();
     }
 
+    /// <summary>
+    /// From the repository (dotnet run): <see cref="DataVariable"/> moves the saves (and the image cache) there too,
+    /// unless Content:SavesPath is set. Scenarios and packs stay those of the repository.
+    /// </summary>
+    public static void ApplyDataVariable(IConfigurationManager configuration, string? chosen)
+    {
+        if (string.IsNullOrWhiteSpace(chosen) || !string.IsNullOrWhiteSpace(configuration["Content:SavesPath"]))
+        {
+            return;
+        }
+
+        configuration["Content:SavesPath"] = Path.Combine(Path.GetFullPath(chosen), "saves");
+    }
+
     private static string UserFolder(Environment.SpecialFolder folder) =>
         // Create: on Linux the folder is "" as long as it does not exist
         Path.Combine(Environment.GetFolderPath(folder, Environment.SpecialFolderOption.Create), "Middara");

@@ -428,7 +428,8 @@ internal sealed partial class Session
         var key = color is null ? type : $"{type}:{color}";
         var token = new BoardToken
         {
-            Id = $"placed-{Encounter.Tokens.Count + 1}",
+            // An explicit id lets removeToken take the token away later
+            Id = ExtraString(action, "id") ?? $"placed-{Encounter.Tokens.Count + 1}",
             Key = key,
             Type = action.Type,
             Color = color,

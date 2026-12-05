@@ -205,7 +205,7 @@ cd taleweaver && dotnet test
 
 Routes, commandes et fonctionnement du moteur : [docs/design/backend-architecture.md](../../docs/design/backend-architecture.md) §4 et §5.
 
-Les parties sont enregistrées dans `%APPDATA%/Middara/saves`, un fichier par partie. Le dossier se change avec `Content:SavesPath`.
+Les parties sont enregistrées dans `%APPDATA%/Middara/saves`, un fichier par partie. Le dossier se change avec `Content:SavesPath`, ou sous `dotnet run` avec `TALEWEAVER_DATA` (les parties vont dans `<dossier>/saves` ; `Content:SavesPath` l'emporte).
 
 Un dossier de `scenarios/` qui contient `campaign.json` est **un** scénario écrit en plusieurs fichiers (un dossier par chapitre, un fichier par étape) : `Storage/CampaignFolder.cs` le rassemble à la lecture, chaque étape garde son `chapter`. L'Acte 1 (`scenarios/um1/act1/`) est rangé ainsi. L'API sert `chapters` (id et titre de chaque chapitre) avec le scénario ; un scénario de l'atelier qui a des chapitres est enregistré en dossier (`scenarios/homebrew/<nom>/`, `CampaignFolder.WriteAsync` : les anciens fichiers d'étapes et les dossiers de chapitres supprimés sont effacés), sinon en fichier ; passer de l'un à l'autre déplace le scénario. Le vérificateur exige des ids de chapitre en minuscules et tirets, uniques, et que chaque étape soit dans un chapitre déclaré.
 

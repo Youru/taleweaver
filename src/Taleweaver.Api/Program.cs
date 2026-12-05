@@ -49,6 +49,11 @@ if (packaged is null && System.Reflection.Assembly.GetEntryAssembly() == typeof(
     builder.Configuration.AddCommandLine(args);
 }
 
+if (packaged is null)
+{
+    PackagedApp.ApplyDataVariable(builder.Configuration, Environment.GetEnvironmentVariable(PackagedApp.DataVariable));
+}
+
 builder.Services.AddOptions<ContentOptions>().BindConfiguration(ContentOptions.Section);
 builder.Services.ConfigureHttpJsonOptions(o => JsonDefaults.Configure(o.SerializerOptions));
 builder.Services.AddProblemDetails();

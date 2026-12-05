@@ -21,6 +21,9 @@ internal sealed partial class Session(GameState state, GameContext context)
 
     private Catalog Catalog => context.Catalog;
 
+    /// <summary>The packs the scenario plays with (declared ones and their dependencies); null: every pack.</summary>
+    private IReadOnlySet<string>? ScenarioPacks => Catalog.ScenarioPacks(Scenario.Packs);
+
     private static readonly GameOptions NoOptions = new();
 
     private GameOptions Options => State.Options ?? NoOptions;

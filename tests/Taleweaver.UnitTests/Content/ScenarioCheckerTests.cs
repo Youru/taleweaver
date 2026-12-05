@@ -517,6 +517,52 @@ public class ScenarioCheckerTests
     }
 
     [Fact]
+    public void Check_FamilyAlsoInAnUndeclaredPack_AnnouncesTheCardOfTheScenarioPacks()
+    {
+        // An expansion gives the family a card the engine would take first (a later activation group comes after)
+        var catalog = new Catalog(Catalog.Packs.Append(new Pack
+        {
+            Manifest = new PackManifest { Id = "xp", Name = new Dictionary<string, string> { ["en"] = "Expansion" }, DependsOn = ["hb"] },
+            Combatants =
+            [
+                new Combatant
+                {
+                    Id = "xp:combatant/brute-uncommon", Family = "brute", Kind = "intelligent", LootLevel = "uncommon", Activation = "1-2",
+                    Name = new Dictionary<string, string> { ["en"] = "Brute" },
+                },
+            ],
+        }));
+        var encounter = Encounter() with { LootLevel = "uncommon", Setup = new Setup { Combatants = [new CombatantPlacement { Family = "brute", At = new Cell(1, 1) }] } };
+
+        var report = ScenarioChecker.Check(Scenario(encounter), catalog);
+
+        report.Cards.Should().ContainSingle().Which.CombatantId.Should().Be("hb:combatant/brute-common");
+        report.Warnings.Should().NotContain(w => w.Code == "Scenarios.PackNotDeclared");
+    }
+
+    [Fact]
+    public void Check_RemoveTokenOfATokenPlacedWithAnId_IsKnown()
+    {
+        var place = new ScenarioAction
+        {
+            Do = "placeToken", Type = "hb:token/objective", Color = "green", At = System.Text.Json.JsonSerializer.SerializeToElement(new { x = 1, y = 1 }),
+            Extra = new Dictionary<string, System.Text.Json.JsonElement> { ["id"] = System.Text.Json.JsonSerializer.SerializeToElement("goal") },
+        };
+        var encounter = Encounter() with
+        {
+            Events =
+            [
+                new ScenarioEvent { Id = "show", Trigger = new EventTrigger { On = "roundStart", Round = 1 }, Actions = [place] },
+                new ScenarioEvent { Id = "hide", Trigger = new EventTrigger { On = "roundStart", Round = 2 }, Actions = [new ScenarioAction { Do = "removeToken", Token = "goal" }] },
+            ],
+        };
+
+        var report = ScenarioChecker.Check(Scenario(encounter), Catalog);
+
+        report.Errors.Should().NotContain(e => e.Code == "Scenarios.UnknownToken");
+    }
+
+    [Fact]
     public void Check_PackNotEnabledOrNotDeclared_ReportsWarnings()
     {
         var scenario = Scenario(Encounter()) with { Packs = ["be1"] };

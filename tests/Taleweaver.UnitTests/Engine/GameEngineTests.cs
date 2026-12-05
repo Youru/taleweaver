@@ -684,6 +684,22 @@ public class GameEngineTests
         game.Encounter.Waiting.Should().ContainSingle(w => w.Area == "crypt");
     }
 
+    [Fact]
+    public void PlaceTokenWithAnId_RemoveTokenOfThatId_TakesItAway()
+    {
+        var place = new ScenarioAction
+        {
+            Do = "placeToken", Type = "loot", Color = "purple", At = JsonSerializer.SerializeToElement(new { x = 1, y = 1 }),
+            Extra = new Dictionary<string, JsonElement> { ["id"] = JsonSerializer.SerializeToElement("chest") },
+        };
+        var remove = new ScenarioAction { Do = "removeToken", Token = "chest" };
+        var game = Game(new ScenarioAction { Do = "branch", If = [], Then = [place, remove] }).Continue();
+
+        game.Do(GameCommand.ActivateToken("totem:red"));
+
+        game.Encounter.Tokens.Should().ContainSingle(t => t.Id == "chest").Which.Removed.Should().BeTrue();
+    }
+
     private static EngineDriver Game(ScenarioAction? spawn = null, Catalog? catalog = null, CombatantPlacement? hidden = null)
     {
         var scenario = new Scenario

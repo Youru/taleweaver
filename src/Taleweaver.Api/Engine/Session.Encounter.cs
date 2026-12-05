@@ -652,13 +652,13 @@ internal sealed partial class Session
     private CombatantState? FamilyFigure(string family, string? lootLevel, bool possibleSpawns, int? wanted = null)
     {
         possibleSpawns &= !Options.LessVariety;
-        var chosen = Options.NoScaling ? Catalog.LowestCardFor(family) : Catalog.CardFor(family, lootLevel);
+        var chosen = Options.NoScaling ? Catalog.LowestCardFor(family, ScenarioPacks) : Catalog.CardFor(family, lootLevel, ScenarioPacks);
         if (chosen is null)
         {
             return null;
         }
 
-        var bases = Catalog.IntelligentCards(family).Where(c => c.LootLevel == chosen.LootLevel).ToList();
+        var bases = Catalog.IntelligentCards(family, ScenarioPacks).Where(c => c.LootLevel == chosen.LootLevel).ToList();
         var variations = possibleSpawns ? Replacements(family, chosen.LootLevel).Where(c => c.SpawnRule!.VariationOf is not null).ToList() : [];
         var sameFigures = bases.Concat(variations).Select(c => c.Id).ToHashSet();
         var taken = Alive().Where(c => sameFigures.Contains(c.Card) || c.Family == family).Select(c => c.Number).ToHashSet();
@@ -769,9 +769,11 @@ internal sealed partial class Session
             .FirstOrDefault(c => c.Activation == group && c.LootLevel == card.LootLevel)?.InitiativeCards ?? [];
     }
 
-    /// <summary>The Alternate and Variation cards that may replace this family at this Loot LVL, prerequisites met.</summary>
+    /// <summary>The Alternate and Variation cards that may replace this family at this Loot LVL, prerequisites met.
+    /// Only the scenario's packs: an expansion's Variations never come into a game that does not use it.</summary>
     private IEnumerable<Combatant> Replacements(string family, string? lootLevel) =>
         Catalog.Combatants.Where(c => c.Kind == "intelligent" && c.SpawnRule?.BaseFamily == family && c.Family != family
+                                      && Catalog.InPacks(c, ScenarioPacks)
                                       && (c.LootLevel == lootLevel || c.LootLevel == LootLevels.Any)
                                       && c.SpawnRule.Requires.All(PrerequisiteMet(c)));
 

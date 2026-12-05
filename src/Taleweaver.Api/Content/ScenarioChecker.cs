@@ -74,7 +74,7 @@ public static partial class ScenarioChecker
 
     public static ScenarioReport Check(Scenario scenario, Catalog catalog)
     {
-        var run = new Run(catalog);
+        var run = new Run(catalog, catalog.ScenarioPacks(scenario.Packs));
         run.CheckNodes(scenario);
         run.CheckCatalogReferences(scenario);
         run.CheckCardPacks(scenario);
@@ -87,7 +87,8 @@ public static partial class ScenarioChecker
             run.Cards.Distinct().OrderBy(c => c.Encounter, StringComparer.Ordinal).ThenBy(c => c.Family, StringComparer.Ordinal).ToList());
     }
 
-    private sealed class Run(Catalog catalog)
+    /// <param name="scenarioPacks">The scenario's packs: the card announced is the one the engine takes.</param>
+    private sealed class Run(Catalog catalog, IReadOnlySet<string>? scenarioPacks)
     {
         /// <summary>An enemy named by its family may take its card from another pack: that pack is used too.</summary>
         public void CheckCardPacks(Scenario scenario)
@@ -588,6 +589,19 @@ public static partial class ScenarioChecker
             // Tokens placed during play are known too
             actions.AddRange(encounter.EndConditions.SelectMany(e => ScenarioAction.Flatten(e.Mechanics)));
             var placements = actions.Where(a => a.Do == "placeToken" && a.Type is not null).ToList();
+
+            // A token placed with an explicit id may be taken away by removeToken
+            var mapIds = tokenIds.ToHashSet();
+            foreach (var placedId in actions.Where(a => a.Do == "placeToken").Select(a => Extra(a, "id")).OfType<string>())
+            {
+                if (mapIds.Contains(placedId))
+                {
+                    Error("DuplicateToken", id, $"placeToken: id already taken by a token of the board '{placedId}'");
+                }
+
+                tokenIds.Add(placedId);
+            }
+
             var knownKeys = placements.Where(a => a.Color is not null and not "random").Select(a => TokenKey(a.Type!, a.Color!)).ToHashSet();
             knownKeys.UnionWith(tokenKeys);
             var randomLoot = placements.Any(a => a.Color == "random") || boards.Any(b => b.Map.Tokens.Any(t => t.Color == "random"));
@@ -710,7 +724,7 @@ public static partial class ScenarioChecker
                     {
                         Error("UnknownFamily", encounter.Id, $"family not in the catalogue '{family}'");
                     }
-                    else if (catalog.CardFor(family, ownLevel ?? encounter.LootLevel) is { } card)
+                    else if (catalog.CardFor(family, ownLevel ?? encounter.LootLevel, scenarioPacks) is { } card)
                     {
                         Cards.Add(new CardChoice(encounter.Id, family, card.Id));
                     }
@@ -731,12 +745,12 @@ public static partial class ScenarioChecker
             // A figure may name its own loot level: its cards are numbered apart
             foreach (var group in wanted.Where(w => w.Family is not null).GroupBy(w => (Family: w.Family!, Level: w.LootLevel ?? encounter.LootLevel)))
             {
-                if (catalog.CardFor(group.Key.Family, group.Key.Level) is not { } card)
+                if (catalog.CardFor(group.Key.Family, group.Key.Level, scenarioPacks) is not { } card)
                 {
                     continue;
                 }
 
-                var numbers = catalog.IntelligentCards(group.Key.Family)
+                var numbers = catalog.IntelligentCards(group.Key.Family, scenarioPacks)
                     .Where(c => c.LootLevel == card.LootLevel)
                     .SelectMany(c => Engine.Session.ActivationNumbers(c.Activation))
                     .Distinct()
