@@ -49,13 +49,15 @@ public static partial class PartyRules
 
     /// <summary>What the rules offer now, around the choices made.</summary>
     /// <param name="uniques">The Store's Unique Items drawn for the departure (a Crawl's Store, rulebook p. 9): one copy each.</param>
-    internal static void Describe(PartyPreparation preparation, Party? rules, Catalog catalog, IReadOnlyList<string>? uniques = null)
+    /// <param name="unlocked">A crawl company's unlocked adventurers: offered with the base ones, not as a spoiler.</param>
+    internal static void Describe(PartyPreparation preparation, Party? rules, Catalog catalog, IReadOnlyList<string>? uniques = null,
+        IReadOnlyList<string>? unlocked = null)
     {
         var start = rules?.Start;
         var cards = catalog.Packs.SelectMany(p => p.Adventurers).GroupBy(a => a.Id).Select(g => g.Last()).ToList();
         preparation.Adventurers = cards
-            .Where(card => IsRequired(rules, card) || IsOffered(rules, card, preparation.HiddenShown))
-            .Select(card => new AdventurerOffer(NameOf(card), card.Id, card.Image, card.Hidden, IsRequired(rules, card)))
+            .Where(card => IsRequired(rules, card) || IsOffered(rules, card, preparation.HiddenShown || unlocked?.Contains(card.Id) == true))
+            .Select(card => new AdventurerOffer(NameOf(card), card.Id, card.Image, card.Hidden && unlocked?.Contains(card.Id) != true, IsRequired(rules, card)))
             .ToList();
         preparation.Max = Math.Clamp(rules?.Size ?? LargestParty, 1, LargestParty);
         preparation.Min = Math.Clamp(Math.Max(rules?.MinSize ?? 1, preparation.Adventurers.Count(a => a.Required)), 1, preparation.Max);

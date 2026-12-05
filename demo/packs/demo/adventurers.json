@@ -67,6 +67,40 @@
         }
       },
       "image": "assets/demo/tobin.png"
+    },
+    {
+      "id": "demo:adventurer/wren",
+      "name": {
+        "en": "Wren"
+      },
+      "health": 11,
+      "defense": 4,
+      "movement": 6,
+      "stamina": {
+        "recovery": 3,
+        "max": 5
+      },
+      "skills": {
+        "presence": 2,
+        "lore": 3,
+        "agility": 4,
+        "perception": 4,
+        "strength": 1
+      },
+      "conviction": [
+        "plain"
+      ],
+      "casting": [
+        "plain"
+      ],
+      "ability": {
+        "name": {
+          "en": "Steady",
+          "fr": "Inébranlable"
+        }
+      },
+      "image": "assets/demo/mira.png",
+      "hidden": true
     }
   ]
 }

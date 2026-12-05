@@ -393,7 +393,8 @@ export type EncounterCommand =
   | { type: 'effect'; instance: string; effect: string; active: boolean }
   | { type: 'defeat'; instance: string; author?: string | null }
   | { type: 'target'; instance: string }
-  | { type: 'activateToken'; token: string; author?: string | null }
+  /** mode: one of the token's activation modes (an Exit both read and won); none: its first. */
+  | { type: 'activateToken'; token: string; author?: string | null; mode?: string }
   | { type: 'endCondition'; endCondition: string; author?: string | null }
   | { type: 'spend'; figure: string; action: string }
   | { type: 'react'; figure: string; kind: string; against?: string }

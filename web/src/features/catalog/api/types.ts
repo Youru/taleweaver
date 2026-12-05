@@ -158,4 +158,6 @@ export interface CatalogAdventurer {
   ability?: { name: LocalizedText } | null
   figure?: string | null
   image?: string | null
+  /** Still to unlock in the story (a spoiler). */
+  hidden?: boolean
 }

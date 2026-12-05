@@ -42,6 +42,9 @@ public sealed record Scenario
 
     public Party? Party { get; init; }
 
+    /// <summary>Presets to play out of a campaign (XP, gold, draws); not read by the engine yet, kept as written.</summary>
+    public IReadOnlyList<JsonElement>? QuickStart { get; init; }
+
     public IReadOnlyList<JsonElement> Variables { get; init; } = [];
 
     public required string Start { get; init; }
@@ -514,8 +517,12 @@ public sealed record SpecialRule(string Id, LocalizedText Name, LocalizedText Te
 
 public sealed record TokenRule
 {
-    /// <summary>How the token is activated (e.g. "encounterAction").</summary>
-    public string? Mode { get; init; }
+    /// <summary>
+    /// How the token is activated ("adjacentEncounterAction", "endTurnOn"…): one mode, or several (an Exit read by an
+    /// adjacent Encounter Action and won by ending a turn on it). The first one is the GM's default.
+    /// </summary>
+    [JsonConverter(typeof(SingleOrArrayConverter<string>))]
+    public IReadOnlyList<string>? Mode { get; init; }
 
     public LocalizedText? Activation { get; init; }
 
@@ -568,6 +575,9 @@ public sealed record ScenarioEvent
 
     public bool? Once { get; init; }
 
+    /// <summary>Once for each Adventurer (its author): "Each Adventurer may make this Check once".</summary>
+    public bool? OncePerAdventurer { get; init; }
+
     public LocalizedText? HiddenText { get; init; }
 
     public LocalizedText? Note { get; init; }
@@ -599,6 +609,22 @@ public sealed record EventTrigger
     public string? Counter { get; init; }
 
     public int? Value { get; init; }
+
+    /// <summary>tokenActivated: only when the token is activated in this mode ("endTurnOn"…).</summary>
+    public string? Mode { get; init; }
+
+    /// <summary>turnEnd: only an Adventurer ending their turn on one of these tiles; enterTerrain: water of these tiles.</summary>
+    [JsonConverter(typeof(SingleOrArrayConverter<string>))]
+    public IReadOnlyList<string>? Tile { get; init; }
+
+    /// <summary>enterTerrain: the Terrain entered ("water" by default).</summary>
+    public string? Terrain { get; init; }
+
+    /// <summary>enterTerrain: only the Terrain printed on the tile, not a Terrain token.</summary>
+    public bool? Printed { get; init; }
+
+    /// <summary>carriedLost: only this carried thing.</summary>
+    public string? Carried { get; init; }
 }
 
 /// <summary>A condition of an event: a variable test, an end-condition test, or a negation.</summary>

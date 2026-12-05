@@ -25,6 +25,9 @@ public sealed record CompanyLaunch
     /// options leaves it out (it would be one more party in every checkpoint).
     /// </summary>
     public CampaignState? Party { get; init; }
+
+    /// <summary>The company's unlocked adventurers: offered with the base ones when its party is made (crawl-spec §7 q. 3).</summary>
+    public IReadOnlyList<string> UnlockedAdventurers { get; init; } = [];
 }
 
 public static class CompanyRules

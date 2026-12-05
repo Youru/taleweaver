@@ -7,11 +7,16 @@ import { mapOf, tokenKey } from './map'
  * adventurer activates it, and the events (trigger → conditions → actions) of the engine.
  */
 export interface DraftTokenRule {
-  mode?: string
+  /** One mode, or several (an Exit read by an adjacent action and won by ending a turn on it). */
+  mode?: string | string[]
   activation?: LocalizedText
   events?: string[]
   [field: string]: unknown
 }
+
+/** The modes of a token's rule, as a list. */
+export const modesOf = (rule: DraftTokenRule | undefined): string[] =>
+  rule?.mode === undefined ? [] : Array.isArray(rule.mode) ? rule.mode : [rule.mode]
 
 export interface DraftTrigger {
   on: string
@@ -61,6 +66,8 @@ export const TRIGGERS: Record<string, 'token' | 'round' | 'family' | 'area' | 'r
   turnStart: null,
   turnEnd: null,
   counter: 'counter',
+  enterTerrain: null,
+  carriedLost: null,
 }
 
 /** The actions the workshop edits field by field; any other stays editable as JSON. */
@@ -109,6 +116,8 @@ export const ADVANCED_ACTIONS = {
   addInitiativeCard: { instance: '' },
   removeInitiativeCard: { card: '' },
   modifyFigure: { instance: '', stats: {} },
+  moveFigure: { family: '', at: { zone: '' }, text: {} },
+  unlockAdventurer: { ref: '' },
 } as const
 export type AdvancedAction = keyof typeof ADVANCED_ACTIONS
 

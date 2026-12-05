@@ -80,7 +80,7 @@ export function useAiAdvice(
   log: MaybeRefOrGetter<LogEntry[]>,
   prompt: MaybeRefOrGetter<Prompt | undefined>,
   /** The scenario's rule of each token (how it activates), by key. */
-  tokenRules?: MaybeRefOrGetter<Record<string, { mode?: string }> | undefined>,
+  tokenRules?: MaybeRefOrGetter<Record<string, { mode?: string | string[] }> | undefined>,
 ) {
   const board = computed(() => {
     const l = toValue(layout)

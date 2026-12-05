@@ -29,8 +29,10 @@ public static class GameEngine
     /// 21: Companions out of the Pack, the fallback of a Spawn with no card left.
     /// 22: Combatant Loot collected by each Adventurer (amountPer), conditional starting zones.
     /// 23: a Crawl's Unique Item drawn for the Store of the departure; contracts played by a company.
+    /// 24: tokens activated by ending a turn on them or entering them (positions followed), several activation modes,
+    /// turnEnd on a token or a tile, enterTerrain, carriedLost, once per Adventurer, moveFigure, adventurers unlocked.
     /// </summary>
-    public const int Version = 23;
+    public const int Version = 24;
 
     public static class Errors
     {
@@ -45,6 +47,8 @@ public static class GameEngine
         public static Error UnknownCombatant(string? instance) => Error.NotFound("Encounters.UnknownCombatant", $"No combatant '{instance}' on the board.");
 
         public static Error UnknownToken(string? token) => Error.NotFound("Encounters.UnknownToken", $"Token '{token}' is not part of this encounter.");
+
+        public static Error UnknownTokenMode(string token, string mode) => Error.Validation("Encounters.UnknownTokenMode", $"Token '{token}' is not activated by '{mode}'.");
 
         public static Error TokenRemoved(string? token) => Error.Conflict("Encounters.TokenRemoved", $"Token '{token}' was removed from the board.");
 

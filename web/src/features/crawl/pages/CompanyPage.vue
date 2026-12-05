@@ -5,13 +5,14 @@ import { useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import Button from 'primevue/button'
 import Card from 'primevue/card'
+import Checkbox from 'primevue/checkbox'
 import InputText from 'primevue/inputtext'
 import Message from 'primevue/message'
 import ProgressSpinner from 'primevue/progressspinner'
 import Select from 'primevue/select'
 import Tag from 'primevue/tag'
 import { useConfirm } from 'primevue/useconfirm'
-import { useItems } from '@/features/catalog'
+import { useAdventurers, useItems } from '@/features/catalog'
 import { pick } from '@/shared/lib/localized'
 import { usePreferences } from '@/shared/lib/preferences'
 import { companiesApi } from '../api/companiesApi'
@@ -36,6 +37,23 @@ const { language } = storeToRefs(usePreferences())
 const view = useCompany(() => props.id)
 const company = computed(() => view.data.value?.company)
 const items = useItems()
+const adventurers = useAdventurers()
+/** The adventurers still to unlock in the story: shown only when the GM asks (a spoiler). */
+const unlocking = ref(false)
+const hiddenAdventurers = computed(() => (adventurers.data.value ?? []).filter((a) => a.hidden))
+const unlocked = computed(() => company.value?.unlockedAdventurers ?? [])
+const unlockedNames = computed(() =>
+  unlocked.value
+    .map((id) => {
+      const card = adventurers.data.value?.find((a) => a.id === id)
+      return card ? pick(card.name, language.value) : (id.split('/').pop() ?? id)
+    })
+    .join(', '),
+)
+function toggleUnlock(id: string, on: boolean) {
+  const next = on ? [...new Set([...unlocked.value, id])] : unlocked.value.filter((a) => a !== id)
+  update.mutate({ unlockedAdventurers: next })
+}
 const office = useOfficeRoom(() => props.id)
 const votesFor = (scenario: string) => office.data.value?.tally.find((v) => v.scenario === scenario)?.votes ?? 0
 const boardTitles = computed(() =>
@@ -203,6 +221,29 @@ function outcomeSeverity(entry: ChronicleEntry): 'success' | 'danger' | 'seconda
             </span>
           </li>
         </ul>
+        <p class="hint">
+          {{ unlocked.length ? t('crawl.office.unlocked', { names: unlockedNames }) : t('crawl.office.noUnlocked') }}
+        </p>
+        <Button
+          :label="t('crawl.office.unlockByHand')"
+          icon="pi pi-lock-open"
+          size="small"
+          text
+          :aria-expanded="unlocking"
+          @click="unlocking = !unlocking"
+        />
+        <div v-if="unlocking" class="unlock">
+          <p class="hint">{{ t('crawl.office.unlockHint') }}</p>
+          <label v-for="card in hiddenAdventurers" :key="card.id" class="unlock-choice">
+            <Checkbox
+              :model-value="unlocked.includes(card.id)"
+              binary
+              :disabled="update.isPending.value"
+              @update:model-value="(on: boolean) => toggleUnlock(card.id, on)"
+            />
+            {{ pick(card.name, language) }}
+          </label>
+        </div>
       </section>
 
       <section :aria-labelledby="'board-title'">
@@ -427,5 +468,15 @@ h2 {
 }
 .chronicle p {
   margin: 0.1rem 0 0;
+}
+.unlock {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.unlock-choice {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 </style>

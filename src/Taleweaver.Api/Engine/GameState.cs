@@ -124,6 +124,9 @@ public sealed class CampaignState
     /// <summary>Item Upgrades unlocked (Adventure Sheet): for sale at every Shop and Train from now on (p. 28).</summary>
     public List<string> UnlockedUpgrades { get; set; } = [];
 
+    /// <summary>Adventurers unlocked in this game (unlockAdventurer, an Adventurer's Hidden Card): a crawl company keeps them.</summary>
+    public List<string> UnlockedAdventurers { get; set; } = [];
+
     /// <summary>What figures carry, or put down.</summary>
     public List<CarriedThing> Carried { get; set; } = [];
 

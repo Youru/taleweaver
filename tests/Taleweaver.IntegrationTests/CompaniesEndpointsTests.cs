@@ -4,6 +4,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Taleweaver.Api.Common;
+using Taleweaver.Api.Content;
 using Taleweaver.Api.Engine;
 using Taleweaver.Api.Features.Companies;
 using Taleweaver.Api.Features.Games;
@@ -288,6 +289,50 @@ public sealed class CompaniesEndpointsTests : IDisposable
         var after = await client.GetFromJsonAsync<CompanyView>($"/api/companies/{id}", JsonDefaults.Options, Token);
         after!.Company.Chronicle[^1].Outcome.Should().Be(ChronicleOutcomes.Success, "the Bounty's last encounter was won");
         after.Company.Party!.Gold.Should().Be(gold + 40);
+    }
+
+    [Fact]
+    public async Task AnAdventurerUnlockedInAContract_ComesBackToTheCompany_AndIsOfferedToTheNextOne()
+    {
+        using var factory = new DemoFactory(_saves);
+        var client = factory.CreateClient();
+        var id = (await ReadAsync<CompanyView>(await client.PostAsJsonAsync("/api/companies", new { name = "The Wardens" }, Token))).Company.Id;
+        var launched = await ReadAsync<CompaniesEndpoints.LaunchResponse>(await client.PostAsJsonAsync($"/api/companies/{id}/contracts", new { scenario = Forest }, Token));
+        var game = launched.Game.Id;
+        launched.Game.State.Preparation!.Adventurers.Select(a => a.Name).Should().Equal(["Mira", "Tobin"], "Wren is still to unlock");
+
+        await OkAsync(client.PutAsJsonAsync($"/api/games/{game}/preparation/adventurers", new { adventurer = "Mira" }, Token));
+        await OkAsync(client.PutAsJsonAsync($"/api/games/{game}/preparation/adventurers", new { adventurer = "Tobin" }, Token));
+        var view = await SettleAsync(client, await OkAsync(client.PostAsync($"/api/games/{game}/preparation/departure", null, Token)));
+
+        // The trail, read by an adjacent action: the Bandits are moved next to it, the second one by the GM
+        view = await SettleAsync(client, await OkAsync(client.PostAsync($"/api/games/{game}/encounter/tokens/objective/activation?author=Mira", null, Token)));
+        view.State.Encounter!.Combatants.Where(c => c.Family == "bandit").Select(c => c.Position).Should().BeEquivalentTo(new Cell?[] { new Cell(4, 1), new Cell(5, 1) });
+        view.State.Campaign.CurrentNode.Should().Be("road");
+
+        // Then won by ending a turn on it
+        view = await OkAsync(client.PutAsJsonAsync($"/api/games/{game}/encounter/figures/adventurer:Mira/position", new { x = 5, y = 0 }, Token));
+        for (var i = 0; i < 40 && view.State.Campaign.CurrentNode == "road"; i++)
+        {
+            view = view.State.Prompt is { } prompt
+                ? await AnswerAsync(client, game, prompt.Kind == PromptKinds.AiCondition ? "no" : prompt.Options[0].Id)
+                : await OkAsync(client.PostAsync($"/api/games/{game}/encounter/next-turn", null, Token));
+        }
+
+        view = await SettleAsync(client, view);
+        view.State.Campaign.CurrentNode.Should().Be("camp", "ending a turn on the trail wins the road");
+        view = await SettleAsync(client, await OkAsync(client.PostAsync($"/api/games/{game}/encounter/tokens/chest/activation?author=Tobin", null, Token)));
+        view.State.Ending.Should().Be("@victory");
+
+        var company = await client.GetFromJsonAsync<CompanyView>($"/api/companies/{id}", JsonDefaults.Options, Token);
+        company!.Company.UnlockedAdventurers.Should().Equal("demo:adventurer/wren");
+
+        // Ticked by hand on another company: offered when its party is made
+        var other = (await ReadAsync<CompanyView>(await client.PostAsJsonAsync("/api/companies", new { name = "The Scouts" }, Token))).Company.Id;
+        (await ReadAsync<CompanyView>(await client.PatchAsJsonAsync($"/api/companies/{other}", new { unlockedAdventurers = new[] { "demo:adventurer/wren" } }, Token)))
+            .Company.UnlockedAdventurers.Should().Equal("demo:adventurer/wren");
+        var next = await ReadAsync<CompaniesEndpoints.LaunchResponse>(await client.PostAsJsonAsync($"/api/companies/{other}/contracts", new { scenario = Forest }, Token));
+        next.Game.State.Preparation!.Adventurers.Should().Contain(a => a.Name == "Wren" && !a.Hidden);
     }
 
     [Fact]

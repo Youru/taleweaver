@@ -1028,8 +1028,13 @@ internal sealed partial class Session
         Log("restoreCombatant", args: Args(("instance", figure.Instance), ("damage", Number(damage)), ("at", Json(action.At))));
     }
 
-    private Result ActivateTokenCommand(string? key)
+    private Result ActivateTokenCommand(string? key, string? mode)
     {
+        if (mode is not null && key is not null && !ModesOf(key).Contains(mode))
+        {
+            return GameEngine.Errors.UnknownTokenMode(key, mode);
+        }
+
         var onBoard = Encounter.Tokens.Where(t => t.Key == key).ToList();
         var known = key is not null && (EncounterNode.Tokens.ContainsKey(key) || onBoard.Count > 0);
         if (!known)
@@ -1043,7 +1048,7 @@ internal sealed partial class Session
             return GameEngine.Errors.TokenRemoved(key);
         }
 
-        ActivateToken(key!);
+        ActivateToken(key!, mode);
         return Result.Success();
     }
 

@@ -52,10 +52,12 @@ public class RepositoryContentTests(RepositoryFactory factory) : IClassFixture<R
         // As in the book: The MAST: Day 1 is blocked (the party pushes the rock into the pits), the Red Exit of Bombing the
         // Sickles and two vault encounters lie past pits, some families outnumber their cards, bosses are hidden cards,
         // the mod's tiles clash, a cave is set up apart from the board (diagram 11), a satchel hangs over a pit, a boss keeps
-        // the Loot of the board before and stands walled in. Where a boss hides is left unnamed.
+        // the Loot of the board before and stands walled in. Where a boss hides is left unnamed. Only the cards of the
+        // scenario's packs count: without be1, Cave Sickles stop at 6.
         // An encounter that sets up a hidden card is a boss too, whatever its id
         var bosses = report.Warnings.Where(w => w.Code == "Scenarios.HiddenCard").Select(w => w.Where ?? "").ToHashSet();
         report.Warnings.Select(w => (w.Code, w.Where?.StartsWith("boss-fight-") == true || (w.Where is { } at && bosses.Contains(at)) ? "(boss)" : w.Where)).Should().Equal(
+            ("Scenarios.BeyondCards", "the-mast-day-1"),
             ("Scenarios.JumpNeeded", "the-mast-day-1/map"),
             ("Scenarios.BeyondCards", "bombing-the-sickles"),
             ("Scenarios.ThemesApart", "bombing-the-sickles"),
@@ -78,6 +80,7 @@ public class RepositoryContentTests(RepositoryFactory factory) : IClassFixture<R
             ("Scenarios.ThemesApart", "treacherous-rivulet"),
             ("Scenarios.ColoursApart", "treacherous-rivulet"),
             ("Scenarios.ColoursApart", "treacherous-rivulet"),
+            ("Scenarios.BeyondCards", "sticking-to-the-road"),
             ("Scenarios.ThemesApart", "sticking-to-the-road"),
             ("Scenarios.ColoursApart", "sticking-to-the-road"),
             ("Scenarios.JumpNeeded", "sticking-to-the-road/map"),
@@ -94,6 +97,7 @@ public class RepositoryContentTests(RepositoryFactory factory) : IClassFixture<R
             ("Scenarios.BeyondCards", "a-collection-of-corpses"),
             ("Scenarios.BeyondCards", "the-corpse-pond"),
             ("Scenarios.BeyondCards", "the-hidden-tunnel"),
+            ("Scenarios.BeyondCards", "the-hidden-tunnel"),
             ("Scenarios.TokenNeverPlaced", "the-hidden-tunnel"),
             ("Scenarios.TokenNeverPlaced", "the-hidden-tunnel"),
             ("Scenarios.TokenNeverPlaced", "the-hidden-tunnel"),
@@ -106,7 +110,9 @@ public class RepositoryContentTests(RepositoryFactory factory) : IClassFixture<R
             ("Scenarios.BeyondCards", "the-mines-of-hyde"),
             ("Scenarios.ThemesApart", "the-mines-of-hyde"),
             ("Scenarios.NoWayThrough", "the-mines-of-hyde/map"),
+            ("Scenarios.BeyondCards", "monsters-monsters-everywhere"),
             ("Scenarios.ThemesApart", "monsters-monsters-everywhere"),
+            ("Scenarios.BeyondCards", "through-the-rubble"),
             ("Scenarios.BeyondCards", "through-the-rubble"),
             ("Scenarios.BeyondCards", "through-the-rubble"),
             ("Scenarios.ThemesApart", "through-the-rubble"),
@@ -217,7 +223,10 @@ public class RepositoryContentTests(RepositoryFactory factory) : IClassFixture<R
         var seen = await phone.GetFromJsonAsync<List<Adventurer>>("/api/catalog/adventurers", JsonDefaults.Options, token);
 
         seen!.Should().HaveCount(4).And.OnlyContain(a => !a.Hidden);
-        (await _client.GetFromJsonAsync<List<Adventurer>>("/api/catalog/adventurers", JsonDefaults.Options, token)).Should().HaveCount(11);
+        // The GM sees them all, those still to unlock included (their number grows with the packs)
+        var all = await _client.GetFromJsonAsync<List<Adventurer>>("/api/catalog/adventurers", JsonDefaults.Options, token);
+        all.Should().Contain(a => a.Hidden).And.HaveCount(seen.Count + all!.Count(a => a.Hidden));
+        all.Select(a => a.Id).Should().Contain(seen.Select(a => a.Id));
         (await phone.GetAsync("/api/catalog/allies", token)).StatusCode.Should().Be(System.Net.HttpStatusCode.Forbidden);
     }
 
@@ -241,7 +250,10 @@ public class RepositoryContentTests(RepositoryFactory factory) : IClassFixture<R
 
         scenarios.Should().HaveCount(files, "each file of scenarios/ must deserialize (see the API log for the one skipped)");
         // The placeholders of what is not encoded yet are marked, so that nothing launches or offers them
-        scenarios!.Should().Contain(s => s.Id == "fon:scenario/fury-of-nature" && s.Status == "wip");
+        // (counted from the files, as the placeholders get encoded one by one)
+        var placeholders = Directory.EnumerateFiles(scenariosRoot, "*.json", SearchOption.AllDirectories)
+            .Count(f => File.ReadAllText(f).Contains("\"status\": \"wip\"", StringComparison.Ordinal));
+        scenarios!.Count(s => s.Status == "wip").Should().Be(placeholders);
     }
 
     [ContentFact]

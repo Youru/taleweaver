@@ -114,9 +114,14 @@ internal sealed partial class Session
 
     private void Lose(CarriedThing carried)
     {
+        var carrier = carried.Carrier;
         TakeOffBoard(carried);
         (carried.Carrier, carried.Position, carried.Lost) = (null, null, true);
         Log("carriedLost", carried.Name, Args(("id", carried.Id)));
+        var author = _author;
+        _author = AuthorOf(carrier) ?? _author;
+        Fire(e => e.Trigger.On == "carriedLost" && (e.Trigger.Carried is null || e.Trigger.Carried == carried.Id));
+        _author = author;
     }
 
     private void TakeOffBoard(CarriedThing carried) => State.Encounter?.Tokens.RemoveAll(t => t.Id == CarriedTokenId(carried));

@@ -75,7 +75,8 @@ export interface StoryExit {
 }
 
 export interface TokenRule {
-  mode?: string
+  /** One activation mode, or several (the first is the GM's default). */
+  mode?: string | string[]
   activation?: LocalizedText
   events: string[]
 }

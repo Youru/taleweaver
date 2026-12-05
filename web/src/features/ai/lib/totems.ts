@@ -17,13 +17,14 @@ export interface SeenToken {
 export function seenTokens(
   board: Board,
   layout: BoardLayout,
-  modeOf: (key: string) => string | undefined,
+  modeOf: (key: string) => string | string[] | undefined,
 ): SeenToken[] {
   const viewers = board.figures.filter((f) => f.side === 'adventurer')
   const seen: SeenToken[] = []
   for (const token of layout.tokens) {
-    const mode = modeOf(token.key) ?? (token.key.startsWith('totem:') ? 'lineOfSight' : undefined)
-    if (mode !== 'lineOfSight' || seen.some((s) => s.key === token.key)) continue
+    const given = modeOf(token.key)
+    const modes = given === undefined ? (token.key.startsWith('totem:') ? ['lineOfSight'] : []) : [given].flat()
+    if (!modes.includes('lineOfSight') || seen.some((s) => s.key === token.key)) continue
     const target = {
       id: `token:${token.id}`,
       name: token.key,

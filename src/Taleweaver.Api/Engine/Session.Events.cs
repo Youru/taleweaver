@@ -17,12 +17,21 @@ internal sealed partial class Session
         var actions = new List<ScenarioAction>();
         foreach (var ev in EncounterNode.Events.Where(matches))
         {
-            if ((ev.Once == true && encounter.FiredEvents.Contains(ev.Id)) || !ev.Conditions.All(IsTrue))
+            // Once per Adventurer: remembered with its author ("ev-chest@Rook"); unknown, it is not held back
+            var firedBy = ev.OncePerAdventurer == true && _author is { } author ? ev.Id + "@" + author : null;
+            if ((ev.Once == true && encounter.FiredEvents.Contains(ev.Id))
+                || (firedBy is not null && encounter.FiredEvents.Contains(firedBy))
+                || !ev.Conditions.All(IsTrue))
             {
                 continue;
             }
 
             encounter.FiredEvents.Add(ev.Id);
+            if (firedBy is not null)
+            {
+                encounter.FiredEvents.Add(firedBy);
+            }
+
             if (ev.HiddenText is not null)
             {
                 Log("hiddenText", ev.HiddenText, Args(("event", ev.Id)));
@@ -38,11 +47,14 @@ internal sealed partial class Session
     /// An Adventurer activates a token (or a text says to read it). Totems and loot are discarded once read
     /// (rulebook p. 17); objectives stay until a removeToken.
     /// </summary>
-    private void ActivateToken(string key)
+    /// <param name="mode">How it was activated; null: the first mode of its rule (the GM's default).</param>
+    private void ActivateToken(string key, string? mode = null)
     {
+        mode ??= ModesOf(key).FirstOrDefault();
         Encounter.ActivatedTokens.Add(key);
-        Log("tokenActivated", args: Args(("token", key)));
-        Fire(e => e.Trigger.On == "tokenActivated" && e.Trigger.Token?.Contains(key) == true);
+        Log("tokenActivated", args: Args(("token", key), ("mode", ModesOf(key).Count > 1 ? mode : null)));
+        Fire(e => e.Trigger.On == "tokenActivated" && e.Trigger.Token?.Contains(key) == true
+                  && (e.Trigger.Mode is null || e.Trigger.Mode == mode));
         if (key.StartsWith("totem:", StringComparison.Ordinal) || key.StartsWith("loot:", StringComparison.Ordinal))
         {
             foreach (var token in Encounter.Tokens.Where(t => t.Key == key && !t.Removed))
@@ -52,6 +64,10 @@ internal sealed partial class Session
             }
         }
     }
+
+    /// <summary>The activation modes the encounter gives a token (none when it says nothing).</summary>
+    private IReadOnlyList<string> ModesOf(string key) =>
+        State.Encounter is not null && EncounterNode.Tokens.TryGetValue(key, out var rule) ? rule.Mode ?? [] : [];
 
     private bool IsTrue(EventCondition condition)
     {

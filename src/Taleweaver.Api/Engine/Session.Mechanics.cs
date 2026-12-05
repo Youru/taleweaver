@@ -333,7 +333,8 @@ internal sealed partial class Session
         _author = AuthorOf(figure);
         Fire(e => e.Trigger.On == trigger
                   && (e.Trigger.Instance is null || e.Trigger.Instance == figure)
-                  && (e.Trigger.Family is null || Find(figure)?.Family == e.Trigger.Family));
+                  && (e.Trigger.Family is null || Find(figure)?.Family == e.Trigger.Family)
+                  && (trigger != "turnEnd" || EndsOn(e.Trigger, figure)));
         _author = author;
     }
 
@@ -355,6 +356,10 @@ internal sealed partial class Session
         }
 
         FireTurn("turnEnd", figure);
+        var author = _author;
+        _author = AuthorOf(figure);
+        ActivateTokensEndedOn(figure);
+        _author = author;
     }
 
     private void RemindTokensInCurrents()

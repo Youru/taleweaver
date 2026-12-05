@@ -25,10 +25,10 @@ internal sealed partial class Session
     {
         var preparation = new PartyPreparation();
         DrawPreparationUniques();
-        PartyRules.Describe(preparation, Campaign.Party, Catalog, PreparationUniques);
+        PartyRules.Describe(preparation, Campaign.Party, Catalog, PreparationUniques, Options.Company?.UnlockedAdventurers);
         preparation.Choices = preparation.Adventurers.Where(a => a.Required).Take(preparation.Max)
             .Select(a => NewChoice(preparation, a.Name)).ToList();
-        PartyRules.Describe(preparation, Campaign.Party, Catalog, PreparationUniques);
+        PartyRules.Describe(preparation, Campaign.Party, Catalog, PreparationUniques, Options.Company?.UnlockedAdventurers);
         State.Preparation = preparation;
         RebuildParty();
     }
@@ -130,7 +130,7 @@ internal sealed partial class Session
     private Result CheckedRebuild()
     {
         var preparation = State.Preparation!;
-        PartyRules.Describe(preparation, Campaign.Party, Catalog, PreparationUniques);
+        PartyRules.Describe(preparation, Campaign.Party, Catalog, PreparationUniques, Options.Company?.UnlockedAdventurers);
         if (PartyRules.Check(preparation, Catalog) is { } refused)
         {
             return refused;
@@ -196,7 +196,7 @@ internal sealed partial class Session
     private Result SetOut()
     {
         var preparation = State.Preparation!;
-        PartyRules.Describe(preparation, Campaign.Party, Catalog, PreparationUniques);
+        PartyRules.Describe(preparation, Campaign.Party, Catalog, PreparationUniques, Options.Company?.UnlockedAdventurers);
         if ((PartyRules.Check(preparation, Catalog) ?? PartyRules.ToSetOut(preparation)) is { } refused)
         {
             return refused;

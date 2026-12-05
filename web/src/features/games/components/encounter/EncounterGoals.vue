@@ -36,7 +36,11 @@ const endConditions = computed(() =>
 const tokens = computed(() => {
   const onBoard = new Set(props.encounter.tokens.filter((tk) => !tk.removed).map((tk) => tk.key))
   return Object.entries(props.node?.tokens ?? {})
-    .map(([key, rule]) => ({ key, rule, onBoard: onBoard.has(key) }))
+    .map(([key, rule]) => {
+      // A token of several modes gets a button each (an Exit read by an adjacent action, won by ending a turn on it)
+      const modes = rule.mode === undefined ? [] : [rule.mode].flat()
+      return { key, rule, onBoard: onBoard.has(key), modes: modes.length > 1 ? modes : [undefined] }
+    })
     .sort((a, b) => Number(b.onBoard) - Number(a.onBoard) || a.key.localeCompare(b.key))
 })
 </script>
@@ -89,12 +93,14 @@ const tokens = computed(() => {
         <strong>{{ token.key }}</strong>
         <span>{{ pick(token.rule.activation, language) }}</span>
         <Button
-          :label="t('play.activate')"
+          v-for="mode in token.modes"
+          :key="mode ?? ''"
+          :label="mode ? t(`workshop.events.mode.${mode}`) : t('play.activate')"
           size="small"
           severity="secondary"
           :disabled="locked || !token.onBoard"
           :aria-label="t('table.token', { token: token.key })"
-          @click="emit('command', { type: 'activateToken', token: token.key })"
+          @click="emit('command', { type: 'activateToken', token: token.key, mode })"
         />
       </li>
     </ul>

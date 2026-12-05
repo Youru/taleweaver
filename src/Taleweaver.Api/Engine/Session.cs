@@ -182,7 +182,7 @@ internal sealed partial class Session(GameState state, GameContext context)
             GameCommands.Resolve when reportsAllowed =>
                 Resolve(command.Instance, command.Against, command.Value ?? 0, command.Resolution, Math.Max(0, command.Tokens ?? 0)),
             GameCommands.Resolve => GameEngine.Errors.AwaitingAnswer,
-            GameCommands.ActivateToken when reportsAllowed => ActivateTokenCommand(command.Token),
+            GameCommands.ActivateToken when reportsAllowed => ActivateTokenCommand(command.Token, command.Option),
             GameCommands.ReachEndCondition when reportsAllowed => ReachEndCondition(command.EndCondition),
             GameCommands.RevealArea when reportsAllowed => RevealAreaCommand(command.Area),
             GameCommands.CompleteAchievement when reportsAllowed => CompleteAchievement(command.Item, command.Instance),

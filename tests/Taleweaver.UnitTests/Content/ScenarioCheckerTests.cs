@@ -281,7 +281,7 @@ public class ScenarioCheckerTests
     {
         var encounter = Encounter() with
         {
-            Tokens = new Dictionary<string, TokenRule> { ["objective:blue"] = new() { Mode = "adjacent" } },
+            Tokens = new Dictionary<string, TokenRule> { ["objective:blue"] = new() { Mode = ["adjacent"] } },
         };
 
         var report = ScenarioChecker.Check(Scenario(encounter), Catalog);
@@ -295,7 +295,7 @@ public class ScenarioCheckerTests
         var encounter = Encounter() with
         {
             Map = Board() with { Tokens = [new MapToken { Id = "heart", Type = "hb:token/totem", X = 1, Y = 1 }] },
-            Tokens = new Dictionary<string, TokenRule> { ["totem"] = new() { Mode = "adjacent" } },
+            Tokens = new Dictionary<string, TokenRule> { ["totem"] = new() { Mode = ["adjacent"] } },
         };
 
         var report = ScenarioChecker.Check(Scenario(encounter), Catalog);
@@ -316,7 +316,7 @@ public class ScenarioCheckerTests
                     new MapToken { Id = "t2", Type = "hb:token/totem", Color = "red", X = 3, Y = 3 },
                 ],
             },
-            Tokens = new Dictionary<string, TokenRule> { ["totem:red"] = new() { Mode = "adjacent" } },
+            Tokens = new Dictionary<string, TokenRule> { ["totem:red"] = new() { Mode = ["adjacent"] } },
         };
 
         var report = ScenarioChecker.Check(Scenario(encounter), Catalog);
@@ -343,7 +343,7 @@ public class ScenarioCheckerTests
         var encounter = Encounter() with
         {
             Map = Board() with { Tokens = [new MapToken { Id = "o", Type = "hb:token/objective", Color = "red", X = 0, Y = 0 }] },
-            Tokens = new Dictionary<string, TokenRule> { ["objective:red"] = new() { Mode = "whenSeenTwice" } },
+            Tokens = new Dictionary<string, TokenRule> { ["objective:red"] = new() { Mode = ["whenSeenTwice"] } },
             Events = [Event(new ScenarioAction { Do = "warp" }) with { Trigger = new EventTrigger { On = "moonRise" } }],
         };
 
@@ -659,6 +659,36 @@ public class ScenarioCheckerTests
         var report = ScenarioChecker.Check(Scenario(node), Catalog);
 
         report.Errors.Should().Contain(e => e.Code == "Scenarios.InvalidBuiltInEnd");
+    }
+
+    [Fact]
+    public void Check_AModeTheTokenHasNot_AndATileNotLaid_AreReported()
+    {
+        var encounter = Encounter() with
+        {
+            Map = Board() with { Tokens = [new MapToken { Id = "exit", Type = "hb:token/exit", Color = "blue", X = 2, Y = 2 }] },
+            Tokens = new Dictionary<string, TokenRule> { ["exit:blue"] = new() { Mode = ["adjacentEncounterAction"] } },
+            Events =
+            [
+                new ScenarioEvent { Id = "won", Trigger = new EventTrigger { On = "tokenActivated", Token = ["exit:blue"], Mode = "endTurnOn" } },
+                new ScenarioEvent { Id = "wet", Trigger = new EventTrigger { On = "enterTerrain", Terrain = "lava", Tile = ["hb:tile/t9"] } },
+            ],
+        };
+
+        var report = ScenarioChecker.Check(Scenario(encounter), Catalog);
+
+        report.Errors.Select(e => e.Code).Should().Contain(["Scenarios.TokenModeNotGiven", "Scenarios.UnknownTerrain"]);
+        report.Warnings.Should().Contain(w => w.Code == "Scenarios.TileNotLaid");
+    }
+
+    [Fact]
+    public void Check_MoveFigure_NeedsFiguresAndAPlace()
+    {
+        var encounter = Encounter() with { Events = [Event(new ScenarioAction { Do = "moveFigure", Family = "brute" })] };
+
+        var report = ScenarioChecker.Check(Scenario(encounter), Catalog);
+
+        report.Errors.Should().Contain(e => e.Code == "Scenarios.MoveWithoutPlace");
     }
 
     private static EndCondition Defeat(string id) => new() { Id = id, Kind = "lose", Next = "@end" };

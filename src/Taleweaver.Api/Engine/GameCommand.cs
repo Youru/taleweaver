@@ -221,7 +221,8 @@ public sealed record GameCommand
 
     public static GameCommand Defeat(string instance) => new() { Type = GameCommands.Defeat, Instance = instance };
 
-    public static GameCommand ActivateToken(string token) => new() { Type = GameCommands.ActivateToken, Token = token };
+    /// <param name="mode">One of the token's activation modes (an Exit both read and won); null: its first.</param>
+    public static GameCommand ActivateToken(string token, string? mode = null) => new() { Type = GameCommands.ActivateToken, Token = token, Option = mode };
 
     /// <summary>Moves a figure: a combatant's instance, or "adventurer:&lt;name&gt;".</summary>
     public static GameCommand Move(string figure, Cell to) => new() { Type = GameCommands.Move, Instance = figure, To = to };

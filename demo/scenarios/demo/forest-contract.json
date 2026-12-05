@@ -94,6 +94,15 @@
               "w": 2,
               "h": 4
             }
+          },
+          {
+            "id": "ambush",
+            "rect": {
+              "x": 4,
+              "y": 1,
+              "w": 2,
+              "h": 1
+            }
           }
         ]
       },
@@ -123,8 +132,12 @@
           ]
         },
         "objective": {
-          "mode": "endTurnOn",
+          "mode": [
+            "adjacentEncounterAction",
+            "endTurnOn"
+          ],
           "events": [
+            "peek-trail",
             "take-trail"
           ]
         }
@@ -148,10 +161,40 @@
           ]
         },
         {
+          "id": "peek-trail",
+          "trigger": {
+            "on": "tokenActivated",
+            "token": "objective",
+            "mode": "adjacentEncounterAction"
+          },
+          "once": true,
+          "actions": [
+            {
+              "do": "showText",
+              "text": {
+                "en": "Fresh tracks: the bandits heard you. They rush to cut off the trail.",
+                "fr": "Des traces fraîches : les bandits vous ont entendus. Ils se ruent pour couper la piste."
+              }
+            },
+            {
+              "do": "moveFigure",
+              "family": "bandit",
+              "at": {
+                "zone": "ambush"
+              },
+              "text": {
+                "en": "Move the Bandits next to the trail.",
+                "fr": "Placez les Bandits près de la piste."
+              }
+            }
+          ]
+        },
+        {
           "id": "take-trail",
           "trigger": {
             "on": "tokenActivated",
-            "token": "objective"
+            "token": "objective",
+            "mode": "endTurnOn"
           },
           "actions": [
             {
@@ -329,6 +372,17 @@
             {
               "do": "removeToken",
               "token": "chest"
+            },
+            {
+              "do": "showText",
+              "text": {
+                "en": "Tied up behind the chest, a scout named Wren offers to join your company.",
+                "fr": "Ligotée derrière le coffre, une éclaireuse nommée Wren propose de rejoindre votre compagnie."
+              }
+            },
+            {
+              "do": "unlockAdventurer",
+              "ref": "demo:adventurer/wren"
             },
             {
               "do": "endEncounter",

@@ -52,7 +52,7 @@ export function useImportCompany() {
 }
 
 export function useUpdateCompany(id: MaybeRefOrGetter<string>) {
-  return useCompanyChange((change: { name?: string; rank?: number; archived?: boolean }) =>
+  return useCompanyChange((change: { name?: string; rank?: number; archived?: boolean; unlockedAdventurers?: string[] }) =>
     companiesApi.update(toValue(id), change),
   )
 }

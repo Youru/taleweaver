@@ -97,7 +97,11 @@ public sealed class CompanySettler(CompanyStore companies, IContentStore content
             return company.Rule == CompanyRules.Epic ? next with { Status = CompanyStatuses.Finished } : next;
         }
 
-        next = next with { Party = CompanyContract.Keep(after) };
+        next = next with
+        {
+            Party = CompanyContract.Keep(after),
+            UnlockedAdventurers = [.. company.UnlockedAdventurers.Union(after.UnlockedAdventurers)],
+        };
         if (outcome == ChronicleOutcomes.Success && company.Rule is CompanyRules.Ordered or CompanyRules.Epic)
         {
             return await NextRankAsync(next, rank, cancellationToken);

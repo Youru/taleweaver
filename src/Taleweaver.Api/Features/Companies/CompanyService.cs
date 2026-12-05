@@ -107,9 +107,10 @@ public sealed class CompanyService(CompanyStore companies, ContractCatalog contr
     public Task<Result<CompanyView>> GetAsync(string id, CancellationToken cancellationToken) =>
         ChangeAsync(id, (company, _) => Task.FromResult<Result<Company>>(company), cancellationToken);
 
-    public async Task<Result<CompanyView>> UpdateAsync(string id, string? name, int? rank, bool? archived, CancellationToken cancellationToken)
+    public async Task<Result<CompanyView>> UpdateAsync(string id, string? name, int? rank, bool? archived, CancellationToken cancellationToken,
+        IReadOnlyList<string>? unlocked = null)
     {
-        var view = await ChangeRulesAsync(id, name, rank, archived, cancellationToken);
+        var view = await ChangeRulesAsync(id, name, rank, archived, unlocked, cancellationToken);
         if (view.IsSuccess && rank is not null)
         {
             // Another Rank, another board
@@ -119,9 +120,16 @@ public sealed class CompanyService(CompanyStore companies, ContractCatalog contr
         return view;
     }
 
-    private Task<Result<CompanyView>> ChangeRulesAsync(string id, string? name, int? rank, bool? archived, CancellationToken cancellationToken) =>
+    private Task<Result<CompanyView>> ChangeRulesAsync(string id, string? name, int? rank, bool? archived, IReadOnlyList<string>? unlocked,
+        CancellationToken cancellationToken) =>
         ChangeAsync(id, (company, all) =>
         {
+            // The GM ticks an unlock by hand (a Hidden Card read elsewhere, the book's "all, spoiler accepted")
+            if (unlocked is not null)
+            {
+                company = company with { UnlockedAdventurers = [.. unlocked.Where(a => !string.IsNullOrWhiteSpace(a)).Select(a => a.Trim()).Distinct()] };
+            }
+
             if (rank is { } chosen)
             {
                 if (company.Rule != CompanyRules.Free)
@@ -191,7 +199,11 @@ public sealed class CompanyService(CompanyStore companies, ContractCatalog contr
                 return Errors.NotOnBoard(scenario);
             }
 
-            var launch = new CompanyLaunch { Id = company.Id, Name = company.Name, Rule = company.Rule, Rank = rank, Party = company.Party };
+            var launch = new CompanyLaunch
+            {
+                Id = company.Id, Name = company.Name, Rule = company.Rule, Rank = rank, Party = company.Party,
+                UnlockedAdventurers = company.UnlockedAdventurers,
+            };
             var game = await runner.StartAsync(scenario, [], new GameOptions { Company = launch }, cancellationToken);
             if (!game.IsSuccess)
             {

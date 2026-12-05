@@ -68,7 +68,10 @@ export const gamesApi = {
       case 'target':
         return http<GameView>(`${base}/combatants/${e(command.instance)}/target`, { method: 'POST' })
       case 'activateToken':
-        return http<GameView>(`${base}/tokens/${e(command.token)}/activation${by(command.author)}`, { method: 'POST' })
+        return http<GameView>(
+          `${base}/tokens/${e(command.token)}/activation${by(command.author)}${command.mode ? `${command.author ? '&' : '?'}mode=${e(command.mode)}` : ''}`,
+          { method: 'POST' },
+        )
       case 'endCondition':
         return http<GameView>(`${base}/end-conditions/${e(command.endCondition)}${by(command.author)}`, {
           method: 'POST',

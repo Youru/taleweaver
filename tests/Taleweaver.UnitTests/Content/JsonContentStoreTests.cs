@@ -116,6 +116,34 @@ public class JsonContentStoreTests
     }
 
     [Fact]
+    public async Task SaveScenarioAsync_WithQuickStart_KeepsItsPresets()
+    {
+        var root = Directory.CreateTempSubdirectory("taleweaver-").FullName;
+        try
+        {
+            var store = RepositoryContent.CreateStore(root);
+            var preset = JsonDocument.Parse("""{ "id": "normal", "name": { "en": "Normal" }, "xpPerAdventurer": 35, "goldPerAdventurer": 1000 }""").RootElement;
+            var scenario = new Scenario
+            {
+                Id = "hb:scenario/quick",
+                Title = new Dictionary<string, string> { ["en"] = "Quick" },
+                Start = "intro",
+                QuickStart = [preset],
+                Nodes = [new Node { Id = "intro", Type = "scene", Next = "@end" }],
+            };
+
+            await store.SaveScenarioAsync(scenario, TestContext.Current.CancellationToken);
+            var read = await store.GetScenarioAsync(scenario.Id, TestContext.Current.CancellationToken);
+
+            read!.QuickStart.Should().ContainSingle().Which.GetProperty("xpPerAdventurer").GetInt32().Should().Be(35);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task GetScenarioAsync_CampaignFolder_ReadsItsChaptersAsOneScenarioInOrder()
     {
         var root = Directory.CreateTempSubdirectory("taleweaver-").FullName;

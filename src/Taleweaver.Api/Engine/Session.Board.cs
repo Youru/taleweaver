@@ -69,7 +69,9 @@ internal sealed partial class Session
                 return GameEngine.Errors.UnknownFigure(figure);
             }
 
+            var from = adventurer.Position;
             adventurer.Position = square;
+            Moved(figure, from, square);
             return Result.Success();
         }
 

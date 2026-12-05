@@ -10,7 +10,7 @@ export const companiesApi = {
   get: (id: string, signal?: AbortSignal) => http<CompanyView>(`${companies}/${e(id)}`, { signal }),
   create: (name: string, rule: CompanyRule, startRank: number) =>
     http<CompanyView>(companies, { method: 'POST', body: { name, rule, startRank } }),
-  update: (id: string, change: { name?: string; rank?: number; archived?: boolean }) =>
+  update: (id: string, change: { name?: string; rank?: number; archived?: boolean; unlockedAdventurers?: string[] }) =>
     http<CompanyView>(`${companies}/${e(id)}`, { method: 'PATCH', body: change }),
   redraw: (id: string) => http<CompanyView>(`${companies}/${e(id)}/board/redraw`, { method: 'POST' }),
   launch: (id: string, scenario: string) =>

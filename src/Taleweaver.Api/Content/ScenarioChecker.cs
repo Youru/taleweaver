@@ -45,14 +45,18 @@ public static partial class ScenarioChecker
         "restoreCombatant", "replaceInitiativeCard", "defeatAdventurer", "navigate", "addVar", "branch", "askNumber",
         "abraxis", "unlockUpgrade", "joinParty", "leaveParty", "setInjured", "setUnselectable", "setActiveGroup",
         "carry", "dropCarried", "loseCarried", "setCounter", "addCounter", "removeCounter", "drawAdventurers", "splitParty", "delay", "cancelDelay", "dealInitiative", "moveInitiative", "addInitiativeCard", "removeInitiativeCard", "modifyFigure",
+        "moveFigure", "unlockAdventurer",
     };
 
     /// <summary>The triggers the engine fires.</summary>
     public static readonly IReadOnlySet<string> Triggers = new HashSet<string>
     {
         "tokenActivated", "encounterStart", "roundStart", "roundEnd", "combatantDefeated", "adventurerDefeated",
-        "areaRevealed", "hiddenRuleRead", "turnStart", "turnEnd", "counter",
+        "areaRevealed", "hiddenRuleRead", "turnStart", "turnEnd", "counter", "enterTerrain", "carriedLost",
     };
+
+    /// <summary>The Terrains a square may have (rulebook Table 7).</summary>
+    private static readonly HashSet<string> TerrainNames = ["normal", "hindering", "obstructing", "dangerous", "water", "muck", "special"];
 
     /// <summary>How an Adventurer activates a token (shown to the GM).</summary>
     public static readonly IReadOnlySet<string> TokenModes = new HashSet<string>
@@ -111,6 +115,8 @@ public static partial class ScenarioChecker
 
         /// <summary>Every counter the scenario sets.</summary>
         private readonly HashSet<string> _counters = [];
+
+        private readonly HashSet<string> _carried = [];
 
         /// <summary>Every variable the scenario declares or sets.</summary>
         private readonly HashSet<string> _variables = [];
@@ -263,6 +269,58 @@ public static partial class ScenarioChecker
             }
         }
 
+        /// <summary>The places and modes of a trigger: a token mode it has, a tile of the encounter, a Terrain, a thing carried.</summary>
+        private void CheckPlaceTrigger(string where, ScenarioEvent ev, Node encounter, IReadOnlySet<string> laidTiles)
+        {
+            var trigger = ev.Trigger;
+            if (trigger.Mode is { } mode)
+            {
+                if (trigger.On != "tokenActivated")
+                {
+                    Warn("IgnoredTriggerField", where, $"'mode' only counts for tokenActivated, not '{trigger.On}'");
+                }
+                else if (!TokenModes.Contains(mode))
+                {
+                    Error("UnknownTokenMode", where, $"unknown activation mode '{mode}'");
+                }
+                else
+                {
+                    foreach (var key in (trigger.Token ?? []).Where(k => encounter.Tokens.TryGetValue(k, out var rule) && !(rule.Mode ?? []).Contains(mode)))
+                    {
+                        Error("TokenModeNotGiven", where, $"token '{key}' is not activated by '{mode}': add it to tokens.{key}.mode");
+                    }
+                }
+            }
+
+            if (trigger.Tile is { Count: > 0 } tiles)
+            {
+                if (trigger.On is not ("turnEnd" or "enterTerrain"))
+                {
+                    Warn("IgnoredTriggerField", where, $"'tile' only counts for turnEnd and enterTerrain, not '{trigger.On}'");
+                }
+
+                foreach (var tile in tiles.Where(t => !laidTiles.Contains(t)))
+                {
+                    Warn("TileNotLaid", where, $"tile '{tile}' is laid on no board of this encounter");
+                }
+            }
+
+            if (trigger.On == "enterTerrain" && trigger.Terrain is { } terrain && !TerrainNames.Contains(terrain))
+            {
+                Error("UnknownTerrain", where, $"unknown Terrain '{terrain}'");
+            }
+
+            if (trigger.On == "carriedLost" && trigger.Carried is { } carried && !_carried.Contains(carried))
+            {
+                Warn("UnknownCarried", where, $"'{carried}' is never carried (carry)");
+            }
+
+            if (ev.OncePerAdventurer == true && ev.Once == true)
+            {
+                Warn("OnceTwice", where, "once and oncePerAdventurer: once wins, the second Adventurer never fires it");
+            }
+        }
+
         private void CollectVariables(Scenario scenario)
         {
             foreach (var variable in scenario.Variables.Where(v => v.ValueKind == JsonValueKind.Object))
@@ -295,6 +353,10 @@ public static partial class ScenarioChecker
                 else if (action.Do == "setCounter" && Extra(action, "id") is { } counter)
                 {
                     _counters.Add(counter);
+                }
+                else if (action.Do == "carry" && Extra(action, "id") is { } carried)
+                {
+                    _carried.Add(carried);
                 }
             }
 
@@ -606,10 +668,15 @@ public static partial class ScenarioChecker
             knownKeys.UnionWith(tokenKeys);
             var randomLoot = placements.Any(a => a.Color == "random") || boards.Any(b => b.Map.Tokens.Any(t => t.Color == "random"));
 
-            foreach (var (key, rule) in encounter.Tokens.Where(t => t.Value.Mode is { } mode && !TokenModes.Contains(mode)))
+            foreach (var (key, rule) in encounter.Tokens)
             {
-                Warn("UnknownTokenMode", id, $"tokens.{key}: unknown activation mode '{rule.Mode}'");
+                foreach (var mode in (rule.Mode ?? []).Where(m => !TokenModes.Contains(m)))
+                {
+                    Warn("UnknownTokenMode", id, $"tokens.{key}: unknown activation mode '{mode}'");
+                }
             }
+
+            var laidTiles = boards.SelectMany(b => b.Map.Tiles).Select(t => t.Ref).ToHashSet();
 
             foreach (var ev in encounter.Events)
             {
@@ -623,6 +690,7 @@ public static partial class ScenarioChecker
                     Error("UnknownArea", $"{id}/{ev.Id}", $"unknown fog area '{area}'");
                 }
 
+                CheckPlaceTrigger($"{id}/{ev.Id}", ev, encounter, laidTiles);
                 if (ev.Trigger.On == "counter" && (ev.Trigger.Counter is not { } counted || !_counters.Contains(counted)))
                 {
                     Warn("UnknownCounter", $"{id}/{ev.Id}", $"trigger on a counter never set '{ev.Trigger.Counter}'");
@@ -795,6 +863,22 @@ public static partial class ScenarioChecker
                     break;
                 case "activateToken" when !describedTokens.ContainsKey(action.Token ?? ""):
                     Error("UndescribedToken", id, $"activateToken: token not described '{action.Token}'");
+                    break;
+                case "activateToken" when Extra(action, "mode") is { } mode && !(describedTokens[action.Token!].Mode ?? []).Contains(mode):
+                    Error("TokenModeNotGiven", id, $"activateToken: token '{action.Token}' is not activated by '{mode}'");
+                    break;
+                case "moveFigure" when action.Instance is null && action.Family is null && action.Who is null:
+                    Error("MoveWithoutFigure", id, "moveFigure: name the figures (instance, family or who)");
+                    break;
+                case "moveFigure" when action.At is not { ValueKind: JsonValueKind.Object } where
+                                       || !(where.TryGetProperty("zone", out _) || where.TryGetProperty("on", out _) || (where.TryGetProperty("x", out _) && where.TryGetProperty("y", out _))):
+                    Error("MoveWithoutPlace", id, "moveFigure: 'at' is {x, y}, {on: \"token:…\"} or {zone}");
+                    break;
+                case "moveFigure" when action.Text is null:
+                    Warn("MoveWithoutText", id, "moveFigure: give a 'text' for the GM, read when the square is taken or unknown");
+                    break;
+                case "unlockAdventurer" when catalog.FindAdventurer(action.Ref ?? Extra(action, "adventurer")) is null:
+                    Error("UnknownAdventurer", id, $"unlockAdventurer: unknown adventurer '{action.Ref ?? Extra(action, "adventurer")}'");
                     break;
             }
 

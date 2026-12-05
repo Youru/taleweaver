@@ -49,6 +49,8 @@ export interface Company {
   currentGame?: string | null
   currentScenario?: string | null
   board: { seed: number; redraws: number; rank?: number | null }
+  /** Adventurers unlocked for this company: offered with the base ones when its party is made. */
+  unlockedAdventurers?: string[]
   chronicle: ChronicleEntry[]
 }
 

@@ -10,7 +10,7 @@ internal sealed partial class Session
     private static readonly HashSet<string> Aiming =
     [
         "gainXp", "gainItem", "gainDiscipline", "askChoice", "askSkillCheck", "defeatAdventurer", "carry",
-        "leaveParty", "setInjured", "setUnselectable", "spawn", "setCounter", "moveInitiative", "addInitiativeCard",
+        "leaveParty", "setInjured", "setUnselectable", "spawn", "setCounter", "moveInitiative", "addInitiativeCard", "moveFigure",
     ];
 
     private void Do(ScenarioAction action)
@@ -143,7 +143,13 @@ internal sealed partial class Session
                 RemoveToken(action.Token);
                 break;
             case "activateToken" when State.Encounter is not null:
-                ActivateToken(action.Token!);
+                ActivateToken(action.Token!, ExtraString(action, "mode"));
+                break;
+            case "moveFigure" when State.Encounter is not null:
+                MoveFigures(action);
+                break;
+            case "unlockAdventurer":
+                UnlockAdventurer(action.Ref ?? ExtraString(action, "adventurer"));
                 break;
             case "spawn" when State.Encounter is not null:
                 if (action.Fallback is { Count: > 0 })
@@ -289,6 +295,25 @@ internal sealed partial class Session
         Log("gainGold", args: Args(("amount", Number(amount)), ("gold", Number(State.Campaign.Gold))));
     }
 
+    /// <summary>
+    /// An Adventurer unlocked (a Hidden Card, a hidden text): offered from then on to a crawl company that plays this
+    /// contract to its end (crawl-spec §7 q. 3), like the Act's adventurers who joined.
+    /// </summary>
+    private void UnlockAdventurer(string? nameOrId)
+    {
+        if (Catalog.FindAdventurer(nameOrId) is not { } card)
+        {
+            Log("manualAction", null, Args(("do", "unlockAdventurer"), ("adventurer", nameOrId)));
+            return;
+        }
+
+        if (!State.Campaign.UnlockedAdventurers.Contains(card.Id))
+        {
+            State.Campaign.UnlockedAdventurers.Add(card.Id);
+            Log("adventurerUnlocked", card.Name, Args(("adventurer", card.Id)));
+        }
+    }
+
     /// <summary>Several events may name the same card (rulebook p. 37): it is revealed once.</summary>
     private void RevealHiddenCard(string? size, string? code)
     {
@@ -297,6 +322,12 @@ internal sealed partial class Session
         {
             State.Campaign.RevealedHiddenCards.Add(key);
             Log("revealHiddenCard", args: Args(("size", size), ("code", code)));
+        }
+
+        // A Hidden Card that is an Adventurer's unlocks them
+        foreach (var id in Catalog.HiddenCardValues(key).Where(id => id.Contains(":adventurer/", StringComparison.Ordinal)))
+        {
+            UnlockAdventurer(id);
         }
     }
 

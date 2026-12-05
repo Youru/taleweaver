@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from 'primevue/button'
+import MultiSelect from 'primevue/multiselect'
 import Select from 'primevue/select'
 import type { BoardPieces } from '@/features/table'
 import type { DraftNode, DraftScenario } from '../api/types'
@@ -13,6 +14,7 @@ import {
   eventsOfToken,
   removeEvent,
   setEvent,
+  modesOf,
   setTokenRule,
   TOKEN_MODES,
   TRIGGERS,
@@ -39,9 +41,7 @@ const { t } = useI18n()
 const keys = computed(() => activatableKeys(props.node, (type) => props.pieces?.tokens[type]?.category))
 const rules = computed(() => tokenRulesOf(props.node))
 const modeOptions = computed(() => {
-  const used = Object.values(rules.value)
-    .map((r) => r.mode)
-    .filter((m): m is string => !!m)
+  const used = Object.values(rules.value).flatMap((r) => modesOf(r))
   return [...new Set([...TOKEN_MODES, ...used])].map((value) => ({
     value,
     label: (TOKEN_MODES as readonly string[]).includes(value) ? t(`workshop.events.mode.${value}`) : value,
@@ -74,15 +74,16 @@ const newTrigger = computed(() =>
         <h4>{{ key }}</h4>
         <div class="field">
           <span class="label">{{ t('workshop.events.modeLabel') }}</span>
-          <Select
+          <!-- Several modes: the first is the GM's button -->
+          <MultiSelect
             :aria-label="t('workshop.events.modeLabel')"
-            :model-value="rules[key]?.mode"
+            :model-value="modesOf(rules[key])"
             :options="modeOptions"
             option-label="label"
             option-value="value"
             show-clear
             :placeholder="t('workshop.events.noMode')"
-            @update:model-value="(v) => patchRule(key, { mode: v ?? undefined })"
+            @update:model-value="(v: string[] | null) => patchRule(key, { mode: !v?.length ? undefined : v.length === 1 ? v[0] : v })"
           />
         </div>
         <TextField

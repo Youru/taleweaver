@@ -46,7 +46,10 @@ public sealed record Company
 
     public ContractBoard Board { get; init; } = new();
 
-    /// <summary>Adventurers unlocked for this company (crawl-spec §7 q. 3: kept, not used yet).</summary>
+    /// <summary>
+    /// Adventurers unlocked for this company (crawl-spec §7 q. 3): offered with the 4 base ones when its party is made.
+    /// Brought back by a contract concluded (lost with it on a Game Over), or ticked by the GM.
+    /// </summary>
     public IReadOnlyList<string> UnlockedAdventurers { get; init; } = [];
 
     public IReadOnlyList<ChronicleEntry> Chronicle { get; init; } = [];

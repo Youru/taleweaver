@@ -11,7 +11,8 @@ public static class CompaniesEndpoints
 {
     public sealed record CreateRequest(string Name, string? Rule = null, int? StartRank = null);
 
-    public sealed record UpdateRequest(string? Name = null, int? Rank = null, bool? Archived = null);
+    /// <param name="UnlockedAdventurers">The company's unlocked adventurers, the whole list (catalogue ids).</param>
+    public sealed record UpdateRequest(string? Name = null, int? Rank = null, bool? Archived = null, IReadOnlyList<string>? UnlockedAdventurers = null);
 
     public sealed record LaunchRequest(string Scenario);
 
@@ -68,7 +69,7 @@ public static class CompaniesEndpoints
             .WithName("GetCompany");
 
         group.MapPatch("/{id}", async Task<Results<Ok<CompanyView>, ProblemHttpResult>> (string id, UpdateRequest request, CompanyService service, CancellationToken cancellationToken) =>
-                ToResponse(await service.UpdateAsync(id, request.Name, request.Rank, request.Archived, cancellationToken)))
+                ToResponse(await service.UpdateAsync(id, request.Name, request.Rank, request.Archived, cancellationToken, request.UnlockedAdventurers)))
             .WithValidation<UpdateRequest>()
             .WithName("UpdateCompany");
 
