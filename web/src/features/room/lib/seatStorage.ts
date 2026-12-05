@@ -5,6 +5,8 @@ export interface StoredSeat {
   code: string
   seatId: string
   token: string
+  /** A seat of a crawl company's office (vote for a contract). */
+  kind?: 'office'
 }
 
 const seatsKey = 'taleweaver.room.seats'

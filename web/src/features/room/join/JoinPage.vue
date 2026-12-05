@@ -10,6 +10,7 @@ import { ApiError } from '@/shared/api/http'
 import { pick } from '@/shared/lib/localized'
 import { usePreferences } from '@/shared/lib/preferences'
 import { roomPlayerApi } from '../api/roomApi'
+import { officePhoneApi } from '@/features/crawl/api/officeApi'
 import type { RoomSummary } from '../api/types'
 import { CODE_LENGTH, isCode, normalizeCode, seatColors } from '../lib/room'
 import { seatsOfGame, storeProfile, storeSeat, storedProfile, storedSeat } from '../lib/seatStorage'
@@ -43,13 +44,18 @@ async function find() {
   error.value = undefined
   const asked = code.value
   if (!isCode(asked)) return
-  if (storedSeat(code.value)) {
-    void router.replace({ name: 'player', params: { code: code.value } })
+  const stored = storedSeat(code.value)
+  if (stored) {
+    void router.replace({ name: stored.kind === 'office' ? 'office-phone' : 'player', params: { code: code.value } })
     return
   }
   try {
     const found = await roomPlayerApi.find(asked)
     if (code.value !== asked) return
+    if (found.kind === 'office') {
+      room.value = found
+      return
+    }
     // Already seated before the GM closed and opened the room again: the same seat, under the new code
     for (const seat of seatsOfGame(found.gameId)) {
       try {
@@ -74,6 +80,19 @@ async function join() {
   busy.value = true
   error.value = undefined
   try {
+    if (room.value?.kind === 'office') {
+      const seat = await officePhoneApi.join(code.value, displayName.value.trim(), color.value)
+      storeSeat({
+        code: code.value,
+        gameId: room.value.gameId,
+        seatId: seat.seatId,
+        token: seat.seatToken,
+        kind: 'office',
+      })
+      storeProfile({ displayName: displayName.value.trim(), color: color.value })
+      void router.replace({ name: 'office-phone', params: { code: code.value } })
+      return
+    }
     const joined = await roomPlayerApi.join(code.value, displayName.value.trim(), color.value)
     storeSeat({ code: code.value, gameId: joined.view.gameId, seatId: joined.seatId, token: joined.seatToken })
     storeProfile({ displayName: displayName.value.trim(), color: color.value })
@@ -96,7 +115,9 @@ onMounted(find)
 <template>
   <main class="join">
     <h1>{{ t('room.join.title') }}</h1>
-    <p v-if="room" class="scenario">{{ pick(room.scenarioTitle, language) || room.scenario }}</p>
+    <p v-if="room" class="scenario">
+      {{ room.kind === 'office' ? t('crawl.phone.office') : pick(room.scenarioTitle, language) || room.scenario }}
+    </p>
     <form @submit.prevent="join">
       <label>
         <span>{{ t('room.join.code') }}</span>

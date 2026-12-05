@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Taleweaver.Api.Common;
@@ -189,6 +190,71 @@ public sealed class CompaniesEndpointsTests : IDisposable
         var client = factory.CreateClient();
         var response = await client.PostAsJsonAsync("/api/games", new { scenario = Forest, party = Array.Empty<string>(), options = new { company = new { id = "x" } } }, Token);
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task TheOfficeRoom_TwoSeatsVote_TheGmSeesTheCount_AndANewBoardClearsTheVotes()
+    {
+        using var factory = new DemoFactory(_saves);
+        var client = factory.CreateClient();
+        var id = (await ReadAsync<CompanyView>(await client.PostAsJsonAsync("/api/companies", new { name = "Voters" }, Token))).Company.Id;
+        var room = await ReadAsync<OfficeRoomView>(await client.PostAsync($"/api/companies/{id}/room", null, Token));
+
+        var summary = await client.GetFromJsonAsync<JsonElement>($"/api/rooms/{room.Code}", JsonDefaults.Options, Token);
+        summary.GetProperty("kind").GetString().Should().Be("office");
+        (await client.PostAsJsonAsync($"/api/rooms/{room.Code}/seats", new { displayName = "Ann" }, Token))
+            .StatusCode.Should().Be(HttpStatusCode.Conflict, "an office is joined by its own route");
+
+        var ann = await ReadAsync<OfficeJoinResponse>(await client.PostAsJsonAsync($"/api/rooms/{room.Code}/office/seats", new { displayName = "Ann" }, Token));
+        var bob = await ReadAsync<OfficeJoinResponse>(await client.PostAsJsonAsync($"/api/rooms/{room.Code}/office/seats", new { displayName = "Bob" }, Token));
+        ann.View.Board.Select(c => c.Scenario).Should().Equal(Forest);
+
+        (await VoteAsync(client, room.Code, ann.SeatToken, Quarry)).StatusCode.Should().Be(HttpStatusCode.BadRequest, "only a contract of the board");
+        (await VoteAsync(client, room.Code, ann.SeatToken, Forest)).StatusCode.Should().Be(HttpStatusCode.OK);
+        var voted = await VoteAsync(client, room.Code, bob.SeatToken, Forest);
+        (await ReadAsync<OfficePhoneView>(voted)).MyVote.Should().Be(Forest);
+        await VoteAsync(client, room.Code, bob.SeatToken, Forest);
+
+        var gm = await client.GetFromJsonAsync<OfficeRoomView>($"/api/companies/{id}/room", JsonDefaults.Options, Token);
+        gm!.Tally.Should().ContainSingle().Which.Should().Be(new VoteCount(Forest, 2), "one vote per seat");
+        gm.Seats.Select(s => s.Vote).Should().Equal(Forest, Forest);
+
+        await client.PostAsync($"/api/companies/{id}/board/redraw", null, Token);
+        gm = await client.GetFromJsonAsync<OfficeRoomView>($"/api/companies/{id}/room", JsonDefaults.Options, Token);
+        gm!.Tally.Should().OnlyContain(v => v.Votes == 0, "drawn again: the votes start again");
+
+        await VoteAsync(client, room.Code, ann.SeatToken, Forest);
+        await client.PostAsJsonAsync($"/api/companies/{id}/contracts", new { scenario = Forest }, Token);
+        gm = await client.GetFromJsonAsync<OfficeRoomView>($"/api/companies/{id}/room", JsonDefaults.Options, Token);
+        gm!.Seats.Should().OnlyContain(s => s.Vote == null, "launched: the votes start again");
+        (await VoteAsync(client, room.Code, ann.SeatToken, Forest)).StatusCode.Should().Be(HttpStatusCode.Conflict, "no vote during a contract");
+    }
+
+    [Fact]
+    public async Task TheOfficeView_OfAPhone_HoldsOnlyTheWhiteList()
+    {
+        using var factory = new DemoFactory(_saves);
+        var client = factory.CreateClient();
+        var id = (await ReadAsync<CompanyView>(await client.PostAsJsonAsync("/api/companies", new { name = "Watched" }, Token))).Company.Id;
+        var code = (await ReadAsync<OfficeRoomView>(await client.PostAsync($"/api/companies/{id}/room", null, Token))).Code;
+        var token = (await ReadAsync<OfficeJoinResponse>(await client.PostAsJsonAsync($"/api/rooms/{code}/office/seats", new { displayName = "Eve" }, Token))).SeatToken;
+
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/rooms/{code}/office");
+        request.Headers.Authorization = new("Seat", token);
+        var json = await (await client.SendAsync(request, Token)).Content.ReadFromJsonAsync<JsonElement>(Token);
+
+        json.EnumerateObject().Select(p => p.Name).Should().BeSubsetOf(["code", "seat", "company", "rank", "inContract", "board", "myVote", "tally"]);
+        json.GetProperty("board").EnumerateArray().Should().NotBeEmpty().And.AllSatisfy(card =>
+            card.EnumerateObject().Select(p => p.Name).Should().BeSubsetOf(["scenario", "title", "rank", "kind", "lootLevel", "encounters", "minutes", "packs", "done"]));
+        var text = json.GetRawText();
+        text.Should().NotContainAny("party", "chronicle", "seed", "nodes", "narrative", "endConditions", "events");
+    }
+
+    private static Task<HttpResponseMessage> VoteAsync(HttpClient client, string code, string token, string scenario)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Put, $"/api/rooms/{code}/office/vote") { Content = JsonContent.Create(new { scenario }) };
+        request.Headers.Authorization = new("Seat", token);
+        return client.SendAsync(request, Token);
     }
 
     /// <summary>Answers every "continue" until the game asks something else.</summary>

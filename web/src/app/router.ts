@@ -26,6 +26,13 @@ export const router = createRouter({
       props: true,
       meta: { bare: true },
     },
+    {
+      path: '/office/:code',
+      name: 'office-phone',
+      component: () => import('@/features/crawl/pages/OfficePhonePage.vue'),
+      props: true,
+      meta: { bare: true },
+    },
     // A QR code of the screens (room-spec §7.6): exchanged once for this device's own link.
     {
       path: '/screen/:token',

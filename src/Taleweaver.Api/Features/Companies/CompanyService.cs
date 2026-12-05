@@ -1,6 +1,7 @@
 using Taleweaver.Api.Common;
 using Taleweaver.Api.Engine;
 using Taleweaver.Api.Features.Games;
+using Taleweaver.Api.Features.Rooms;
 using Taleweaver.Api.Storage;
 
 namespace Taleweaver.Api.Features.Companies;
@@ -38,7 +39,7 @@ public sealed record CompanySummary(
         c.CurrentGame);
 }
 
-public sealed class CompanyService(CompanyStore companies, ContractCatalog contracts, CompanySettler settler, GameRunner runner, IGameStore games, TimeProvider time)
+public sealed class CompanyService(CompanyStore companies, ContractCatalog contracts, CompanySettler settler, GameRunner runner, IGameStore games, RoomService rooms, TimeProvider time)
 {
     public static class Errors
     {
@@ -106,7 +107,19 @@ public sealed class CompanyService(CompanyStore companies, ContractCatalog contr
     public Task<Result<CompanyView>> GetAsync(string id, CancellationToken cancellationToken) =>
         ChangeAsync(id, (company, _) => Task.FromResult<Result<Company>>(company), cancellationToken);
 
-    public Task<Result<CompanyView>> UpdateAsync(string id, string? name, int? rank, bool? archived, CancellationToken cancellationToken) =>
+    public async Task<Result<CompanyView>> UpdateAsync(string id, string? name, int? rank, bool? archived, CancellationToken cancellationToken)
+    {
+        var view = await ChangeRulesAsync(id, name, rank, archived, cancellationToken);
+        if (view.IsSuccess && rank is not null)
+        {
+            // Another Rank, another board
+            await rooms.ClearVotesAsync(id, cancellationToken);
+        }
+
+        return view;
+    }
+
+    private Task<Result<CompanyView>> ChangeRulesAsync(string id, string? name, int? rank, bool? archived, CancellationToken cancellationToken) =>
         ChangeAsync(id, (company, all) =>
         {
             if (rank is { } chosen)
@@ -139,10 +152,18 @@ public sealed class CompanyService(CompanyStore companies, ContractCatalog contr
         }, cancellationToken);
 
     /// <summary>Once per visit, three other contracts (C1).</summary>
-    public Task<Result<CompanyView>> RedrawAsync(string id, CancellationToken cancellationToken) =>
-        ChangeAsync(id, (company, _) => Task.FromResult<Result<Company>>(
+    public async Task<Result<CompanyView>> RedrawAsync(string id, CancellationToken cancellationToken)
+    {
+        var view = await ChangeAsync(id, (company, _) => Task.FromResult<Result<Company>>(
             company.Board.Redraws > 0 ? Errors.AlreadyRedrawn : company with { Board = company.Board with { Redraws = 1 }, UpdatedAt = time.GetUtcNow() }),
             cancellationToken);
+        if (view.IsSuccess)
+        {
+            await rooms.ClearVotesAsync(id, cancellationToken);
+        }
+
+        return view;
+    }
 
     /// <summary>
     /// A contract of the board, played by the company: its party brought in (the entry snapshot), or, for the first
@@ -181,7 +202,13 @@ public sealed class CompanyService(CompanyStore companies, ContractCatalog contr
             return company with { CurrentGame = game.Value.Id, CurrentScenario = scenario, UpdatedAt = time.GetUtcNow() };
         }, cancellationToken);
 
-        return changed.IsSuccess ? (changed.Value, started!) : changed.Error!;
+        if (!changed.IsSuccess)
+        {
+            return changed.Error!;
+        }
+
+        await rooms.ClearVotesAsync(id, cancellationToken);
+        return (changed.Value, started!);
     }
 
     public async Task<Company?> FindAsync(string id, CancellationToken cancellationToken) => await companies.GetAsync(id, cancellationToken);

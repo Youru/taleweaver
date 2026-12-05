@@ -1,5 +1,6 @@
 using Taleweaver.Api.Engine;
 using Taleweaver.Api.Features.Games;
+using Taleweaver.Api.Features.Rooms;
 using Taleweaver.Api.Storage;
 
 namespace Taleweaver.Api.Features.Companies;
@@ -9,7 +10,7 @@ namespace Taleweaver.Api.Features.Companies;
 /// or, on a Game Over, the company stays as it entered. Told by the runner after each saved change; also asked when the
 /// company is read, in case a change was missed.
 /// </summary>
-public sealed class CompanySettler(CompanyStore companies, IContentStore content, ContractCatalog contracts, TimeProvider time) : IGameObserver
+public sealed class CompanySettler(CompanyStore companies, IContentStore content, ContractCatalog contracts, RoomService rooms, TimeProvider time) : IGameObserver
 {
     public const string Victory = "@victory";
 
@@ -27,6 +28,8 @@ public sealed class CompanySettler(CompanyStore companies, IContentStore content
             if (await companies.GetAsync(id, cancellationToken) is { } company && company.CurrentGame == game.Id)
             {
                 await companies.SaveAsync(await SettleAsync(company, game, cancellationToken), cancellationToken);
+                // A new visit, a new board: the votes start again
+                await rooms.ClearVotesAsync(id, cancellationToken);
             }
 
             return true;

@@ -18,9 +18,7 @@ const router = useRouter()
 const companies = useCompanies()
 const creating = ref(false)
 const showArchived = ref(false)
-const shown = computed(() =>
-  (companies.data.value ?? []).filter((c) => showArchived.value || c.status !== 'archived'),
-)
+const shown = computed(() => (companies.data.value ?? []).filter((c) => showArchived.value || c.status !== 'archived'))
 const archivedCount = computed(() => (companies.data.value ?? []).filter((c) => c.status === 'archived').length)
 
 const importing = useImportCompany()
@@ -74,7 +72,9 @@ async function importFile(event: Event) {
     <div v-else class="cards">
       <Card v-for="company in shown" :key="company.id" class="company">
         <template #title>
-          <span class="insignia" :aria-label="t('crawl.rank', { rank: company.rank })">{{ insignia(company.rank) }}</span>
+          <span class="insignia" :aria-label="t('crawl.rank', { rank: company.rank })">{{
+            insignia(company.rank)
+          }}</span>
           {{ company.name }}
         </template>
         <template #subtitle>

@@ -102,6 +102,8 @@ export interface RoomSummary {
   scenario: string
   scenarioTitle?: LocalizedText | null
   seats: string[]
+  /** office: a crawl company's office, where the phones vote for a contract. */
+  kind?: 'game' | 'office'
 }
 
 /** What a phone receives: a white list of the game state (room-spec §8). */

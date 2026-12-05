@@ -107,6 +107,7 @@ public static class CompaniesEndpoints
                 await service.DeleteAsync(id, cancellationToken) ? TypedResults.NoContent() : CompanyService.Errors.NotFound(id).ToProblem())
             .WithName("DeleteCompany");
 
+        OfficeRoom.Map(app);
         return app;
     }
 

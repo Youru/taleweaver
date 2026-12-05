@@ -17,13 +17,15 @@ import { usePreferences } from '@/shared/lib/preferences'
 import { companiesApi } from '../api/companiesApi'
 import {
   useCompany,
+  useOfficeRoom,
   useDeleteCompany,
   useLaunchContract,
   useRedrawContracts,
   useUpdateCompany,
 } from '../api/queries'
 import type { ChronicleEntry } from '../api/types'
-import { insignia, totalXp } from '../lib/company'
+import OfficeRoomPanel from '../components/OfficeRoomPanel.vue'
+import { epicRecap, insignia, totalXp } from '../lib/company'
 
 /** Screen 3 of crawl-spec §3 bis: the Vanguard's office, the heart of the Crawl tab. */
 const props = defineProps<{ id: string }>()
@@ -34,6 +36,14 @@ const { language } = storeToRefs(usePreferences())
 const view = useCompany(() => props.id)
 const company = computed(() => view.data.value?.company)
 const items = useItems()
+const office = useOfficeRoom(() => props.id)
+const votesFor = (scenario: string) => office.data.value?.tally.find((v) => v.scenario === scenario)?.votes ?? 0
+const boardTitles = computed(() =>
+  Object.fromEntries((view.data.value?.board ?? []).map((c) => [c.scenario, pick(c.title, language.value)])),
+)
+const recap = computed(() =>
+  company.value?.status === 'finished' && company.value.rule === 'epic' ? epicRecap(company.value) : null,
+)
 const update = useUpdateCompany(() => props.id)
 const redraw = useRedrawContracts(() => props.id)
 const launch = useLaunchContract(() => props.id)
@@ -116,8 +126,7 @@ function outcomeSeverity(entry: ChronicleEntry): 'success' | 'danger' | 'seconda
             <Button icon="pi pi-times" text :aria-label="t('common.cancel')" @click="renaming = null" />
           </form>
           <p class="hint">
-            {{ t(`crawl.rules.${company.rule}`) }} ·
-            {{ t('crawl.gold', { gold: company.party?.gold ?? 0 }) }} ·
+            {{ t(`crawl.rules.${company.rule}`) }} · {{ t('crawl.gold', { gold: company.party?.gold ?? 0 }) }} ·
             {{ t('crawl.office.xp', { xp: totalXp(company.party?.party) }) }}
             <Tag v-if="company.status !== 'active'" :value="t(`crawl.status.${company.status}`)" severity="secondary" />
           </p>
@@ -142,12 +151,42 @@ function outcomeSeverity(entry: ChronicleEntry): 'success' | 'danger' | 'seconda
             size="small"
             @click="archive(company.status !== 'archived')"
           />
-          <Button icon="pi pi-trash" severity="danger" text size="small" :aria-label="t('common.delete')" @click="destroy" />
+          <Button
+            icon="pi pi-trash"
+            severity="danger"
+            text
+            size="small"
+            :aria-label="t('common.delete')"
+            @click="destroy"
+          />
         </div>
       </header>
 
       <Message v-if="error" severity="error">{{ error.message }}</Message>
       <Message v-if="view.data.value.currentGameFinished" severity="success">{{ t('crawl.office.back') }}</Message>
+
+      <section v-if="recap" class="recap" :aria-labelledby="'recap-title'">
+        <h2 id="recap-title">{{ t('crawl.recap.title') }}</h2>
+        <p>
+          {{
+            recap.won
+              ? t('crawl.recap.won', { rank: recap.highestRank })
+              : t('crawl.recap.lost', { rank: recap.lastRank })
+          }}
+        </p>
+        <dl>
+          <dt>{{ t('crawl.recap.ranks') }}</dt>
+          <dd>
+            {{ recap.ranksWon.length ? recap.ranksWon.map((r) => t('crawl.rank', { rank: r })).join(', ') : '—' }}
+          </dd>
+          <dt>{{ t('crawl.recap.contracts') }}</dt>
+          <dd>{{ t('crawl.record', { won: recap.successes, lost: recap.failures }) }}</dd>
+          <dt>{{ t('crawl.recap.gains') }}</dt>
+          <dd>{{ t('crawl.office.gains', { gold: recap.gold, xp: recap.xp }) }}</dd>
+          <dt>{{ t('crawl.recap.adventurers') }}</dt>
+          <dd>{{ recap.adventurers.map((a) => `${a.name} (${a.xp} XP)`).join(', ') || '—' }}</dd>
+        </dl>
+      </section>
 
       <section :aria-labelledby="'party-title'">
         <h2 id="party-title">{{ t('crawl.office.party') }}</h2>
@@ -210,6 +249,11 @@ function outcomeSeverity(entry: ChronicleEntry): 'success' | 'danger' | 'seconda
               {{ t('crawl.rank', { rank: contract.rank }) }}
               <span v-if="contract.lootLevel">· {{ t(`crawl.loot.${contract.lootLevel}`, contract.lootLevel) }}</span>
               <Tag v-if="contract.done" :value="t('crawl.office.done')" severity="success" />
+              <Tag
+                v-if="office.data.value?.status === 'open'"
+                :value="t('crawl.room.votes', { n: votesFor(contract.scenario) })"
+                severity="info"
+              />
             </template>
             <template #content>
               <p class="hint">
@@ -229,7 +273,7 @@ function outcomeSeverity(entry: ChronicleEntry): 'success' | 'danger' | 'seconda
             </template>
           </Card>
         </div>
-        <p class="hint">{{ t('crawl.office.vote') }}</p>
+        <OfficeRoomPanel v-if="active" :id="id" :room="office.data.value" :titles="boardTitles" class="room" />
       </section>
 
       <section :aria-labelledby="'chronicle-title'">
@@ -240,7 +284,9 @@ function outcomeSeverity(entry: ChronicleEntry): 'success' | 'danger' | 'seconda
             <div class="line">
               <Tag :value="t(`crawl.outcome.${entry.outcome}`)" :severity="outcomeSeverity(entry)" />
               <strong>{{ pick(entry.title, language) || entry.scenario }}</strong>
-              <span class="hint">{{ t('crawl.rank', { rank: entry.rank }) }} · {{ d(new Date(entry.at), 'short') }}</span>
+              <span class="hint"
+                >{{ t('crawl.rank', { rank: entry.rank }) }} · {{ d(new Date(entry.at), 'short') }}</span
+              >
             </div>
             <p v-if="entry.encounters.length" class="hint">
               {{ t('crawl.office.played', { list: entry.encounters.map((e) => pick(e, language)).join(' → ') }) }}
@@ -252,7 +298,9 @@ function outcomeSeverity(entry: ChronicleEntry): 'success' | 'danger' | 'seconda
               </template>
             </p>
             <p v-else class="hint">{{ t('crawl.office.lost') }}</p>
-            <p v-if="entry.fallen.length" class="hint">{{ t('crawl.office.fallen', { list: entry.fallen.join(', ') }) }}</p>
+            <p v-if="entry.fallen.length" class="hint">
+              {{ t('crawl.office.fallen', { list: entry.fallen.join(', ') }) }}
+            </p>
           </li>
         </ol>
       </section>
@@ -341,6 +389,26 @@ h2 {
   grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
   gap: 1rem;
   margin-top: 0.5rem;
+}
+.room {
+  margin-top: 0.75rem;
+}
+.recap {
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--p-primary-color);
+  border-radius: 0.5rem;
+}
+.recap dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+  margin: 0.5rem 0 0;
+}
+.recap dt {
+  font-weight: 600;
+}
+.recap dd {
+  margin: 0;
 }
 .inline {
   margin-left: 0.5rem;

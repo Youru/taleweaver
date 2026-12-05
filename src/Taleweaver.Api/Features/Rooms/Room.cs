@@ -33,7 +33,19 @@ public sealed class Room
     /// <summary>The players' requests, pending first in the GM's queue, then the last answered ones.</summary>
     public List<PlayerRequest> Requests { get; set; } = [];
 
+    /// <summary>
+    /// A room of a crawl company's office (crawl-spec C8), not of a game: <see cref="GameId"/> is then
+    /// <see cref="OfficeKey"/> of the company, and the phones only vote for a contract of the board.
+    /// </summary>
+    public string? CompanyId { get; set; }
+
+    /// <summary>An office room: the contract each seat votes for (seat id → scenario id).</summary>
+    public Dictionary<string, string> Votes { get; set; } = [];
+
     public bool IsOpen => Status == RoomStatus.Open;
+
+    /// <summary>The key of a company's office room: never a game id (those are 32 hex digits).</summary>
+    public static string OfficeKey(string companyId) => "office" + companyId;
 }
 
 public static class RoomStatus
@@ -79,4 +91,5 @@ public sealed record RoomView(
 public sealed record SeatView(string Id, string DisplayName, string Color, IReadOnlyList<string> Adventurers, string? Followed, DateTimeOffset LastSeen, bool Connected, IReadOnlyList<string> Trusted);
 
 /// <summary>What a phone sees of a room before joining it; the game tells it whether it already has a seat here (the code changes at each opening).</summary>
-public sealed record RoomSummary(string Code, string GameId, string Scenario, LocalizedText? ScenarioTitle, IReadOnlyList<string> Seats);
+/// <param name="Kind">"game", or "office" for a crawl company's office (vote for a contract).</param>
+public sealed record RoomSummary(string Code, string GameId, string Scenario, LocalizedText? ScenarioTitle, IReadOnlyList<string> Seats, string Kind = "game");

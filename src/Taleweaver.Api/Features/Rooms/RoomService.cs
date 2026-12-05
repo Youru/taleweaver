@@ -50,6 +50,8 @@ public sealed partial class RoomService(RoomStore store, TimeProvider time)
 
         public static readonly Error TooManyTables = Error.Conflict("Rooms.TooManyTables", $"The room already has {MaxTables} table screens.");
 
+        public static readonly Error OfficeRoom = Error.Conflict("Rooms.Office", "This room is a company's office: join it to vote for a contract.");
+
         public static readonly Error InvalidName = Error.Validation("Rooms.InvalidName", "A name of 1 to 24 characters is needed.");
     }
 

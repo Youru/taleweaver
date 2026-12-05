@@ -199,6 +199,11 @@ public static class RoomEndpoints
                     return room.Error!.ToProblem();
                 }
 
+                if (room.Value.CompanyId is not null)
+                {
+                    return TypedResults.Ok(new RoomSummary(room.Value.Code, room.Value.GameId, "", null, room.Value.Seats.Select(s => s.DisplayName).ToList(), "office"));
+                }
+
                 var game = await games.GetAsync(room.Value.GameId, ct);
                 var scenario = game is null ? null : await content.GetScenarioAsync(game.Scenario, ct);
                 return TypedResults.Ok(new RoomSummary(room.Value.Code, room.Value.GameId, game?.Scenario ?? "", scenario?.Title, room.Value.Seats.Select(s => s.DisplayName).ToList()));
@@ -207,6 +212,12 @@ public static class RoomEndpoints
         group.MapPost("/seats", async Task<Results<Ok<JoinResponse>, ProblemHttpResult>> (
                 string code, JoinRequest request, RoomService rooms, GameRunner runner, RoomNotifier notifier, CancellationToken ct) =>
             {
+                // An office room is joined by its own route (it has no game to show)
+                if (await rooms.FindAsync(code) is { IsSuccess: true, Value.CompanyId: not null })
+                {
+                    return RoomService.Errors.OfficeRoom.ToProblem();
+                }
+
                 var joined = await rooms.JoinAsync(code, request.DisplayName, request.Color, ct);
                 if (!joined.IsSuccess)
                 {
@@ -431,7 +442,7 @@ public static class RoomEndpoints
         return assigned.IsSuccess ? Result.Success() : assigned.Error!;
     }
 
-    private static string? SeatToken(HttpContext http)
+    internal static string? SeatToken(HttpContext http)
     {
         var header = http.Request.Headers.Authorization.ToString();
         return header.StartsWith("Seat ", StringComparison.OrdinalIgnoreCase) ? header[5..].Trim() : null;
