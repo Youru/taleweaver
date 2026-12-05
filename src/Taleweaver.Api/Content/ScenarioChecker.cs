@@ -68,7 +68,7 @@ public static partial class ScenarioChecker
         ["crypt"] = "stone", ["ruins"] = "stone", ["tavern"] = "tavern",
     };
 
-    private static readonly HashSet<string> BuiltInVariables = ["round", "urgency", "gold"];
+    private static readonly HashSet<string> BuiltInVariables = ["round", "urgency", "gold", "lastEncounter", "lootCollected"];
     private static readonly string[] BooleanPrefixes = ["placed.", "activated.", "revealed.", "hiddenCard.", "carried.", "lost."];
     private static readonly string[] CountPrefixes = ["defeated.", "alive.", "counter."];
 
@@ -113,6 +113,9 @@ public static partial class ScenarioChecker
 
         /// <summary>Every variable the scenario declares or sets.</summary>
         private readonly HashSet<string> _variables = [];
+
+        /// <summary>The scenario's encounters, which lastEncounter may name.</summary>
+        private readonly HashSet<string> _encounters = [];
 
         private void Error(string code, string where, string message) => Errors.Add(new ScenarioIssue($"Scenarios.{code}", where, message));
 
@@ -175,6 +178,7 @@ public static partial class ScenarioChecker
 
             CheckChapters(scenario);
             CollectVariables(scenario);
+            _encounters.UnionWith(scenario.Nodes.Where(n => n.IsEncounter).Select(n => n.Id));
             foreach (var node in scenario.Nodes)
             {
                 CheckCards(node);
@@ -306,11 +310,22 @@ public static partial class ScenarioChecker
 
         private void CheckRewardsAndChecks(Node node)
         {
+            var itemTypes = catalog.Packs.SelectMany(p => p.Items).Select(i => i.Type).ToHashSet();
             foreach (var action in ScenarioAction.Flatten(node.Mechanics
                          .Concat(node.EndConditions.SelectMany(e => e.Mechanics))
                          .Concat(node.Events.SelectMany(e => e.Actions))
-                         .Concat(node.HiddenRules.SelectMany(r => r.Actions))))
+                         .Concat(node.HiddenRules.SelectMany(r => r.Actions))
+                         .Concat(node.Achievements.SelectMany(a => a.Actions))))
             {
+                CheckAmountPer(node.Id, action);
+                // "unique" names the card the GM draws (Mundane Unique Item), never a filter of the engine's draw
+                var drawnByTheGm = Extra(action, "pick") is null;
+                if (action.Do == "gainItem" && action.Type is { } type && Item.TypesOf(type) is var types
+                    && (types.Length == 0 || types.Any(t => !itemTypes.Contains(t) && !(drawnByTheGm && t == "unique"))))
+                {
+                    Error("UnknownItemType", node.Id, $"gainItem: type '{type}' matches no Item of the catalogue ({string.Join(", ", itemTypes.Order(StringComparer.Ordinal))}, or several joined by '/')");
+                }
+
                 if (action.Do == "gainItem" && Extra(action, "pick") is { } pick && pick is not ("random" or "choice"))
                 {
                     Error("BadPick", node.Id, $"gainItem: pick '{pick}' is neither random nor choice");
@@ -375,6 +390,31 @@ public static partial class ScenarioChecker
             }
         }
 
+        /// <summary>amountPer: on gainXp or gainGold only, a variable that counts (not a true/false one), known to the scenario.</summary>
+        private void CheckAmountPer(string where, ScenarioAction action)
+        {
+            if (action.Extra?.TryGetValue("amountPer", out var value) != true)
+            {
+                return;
+            }
+
+            if (action.Do is not ("gainXp" or "gainGold"))
+            {
+                Warn("IgnoredAmountPer", where, $"{action.Do}: amountPer is only read by gainXp and gainGold");
+                return;
+            }
+
+            var name = value.ValueKind == JsonValueKind.String ? value.GetString()! : "";
+            var counted = name.StartsWith("counter.", StringComparison.Ordinal) ? _counters.Contains(name["counter.".Length..])
+                : BuiltInVariables.Contains(name) && name != "lastEncounter"
+                  || CountPrefixes.Any(p => name.StartsWith(p, StringComparison.Ordinal) && name.Length > p.Length)
+                  || (_variables.Contains(name) && !_flags.Contains(name));
+            if (!counted)
+            {
+                Error("UnknownAmountPer", where, $"{action.Do}: amountPer '{name}' is no counted variable (counter.<id>, defeated.<family>, alive.<family>, round, urgency, gold, lootCollected, or a scenario variable)");
+            }
+        }
+
         /// <summary>Variables compared as they hold: true/false ones only with == or != against a boolean.</summary>
         private void CheckConditions(string where, IEnumerable<EventCondition> conditions, HashSet<string> tokenKeys, HashSet<string> areas, HashSet<string> diagrams)
         {
@@ -393,7 +433,11 @@ public static partial class ScenarioChecker
                 }
 
                 var rest = name.Contains('.', StringComparison.Ordinal) ? name[(name.IndexOf('.', StringComparison.Ordinal) + 1)..] : "";
-                if (name.StartsWith("activated.", StringComparison.Ordinal) && !tokenKeys.Contains(rest))
+                if (name == "lastEncounter" && (condition.Value is not { ValueKind: JsonValueKind.String } last || !_encounters.Contains(last.GetString()!)))
+                {
+                    Error("UnknownEncounter", where, $"condition 'lastEncounter {op} {condition.Value?.GetRawText()}': compare it with the id of an encounter");
+                }
+                else if (name.StartsWith("activated.", StringComparison.Ordinal) && !tokenKeys.Contains(rest))
                 {
                     Warn("AbsentToken", where, $"condition on a token never on the board '{rest}'");
                 }
@@ -522,6 +566,24 @@ public static partial class ScenarioChecker
             var rules = encounter.HiddenRules.Select(r => r.Id).ToHashSet();
             var ends = encounter.EndConditions.Select(e => e.Id).ToHashSet();
             CheckEnds(encounter);
+            foreach (var (name, map, setup, _) in boards)
+            {
+                var starting = map.Zones.Where(z => z.Kind == "startingZone").Select(z => z.Id).ToHashSet();
+                foreach (var start in setup.AdventurersStartWhen)
+                {
+                    if (start.Zones.Count == 0 || start.Zones.Any(z => !starting.Contains(z)))
+                    {
+                        Error("UnknownStartingZone", $"{id}/{name}", $"adventurersStartWhen: '{string.Join(", ", start.Zones)}' is not a starting zone of this map");
+                    }
+
+                    if (start.If.Count == 0)
+                    {
+                        Warn("UnconditionalStart", $"{id}/{name}", "adventurersStartWhen: an entry without 'if' always holds: use adventurersStart");
+                    }
+
+                    CheckConditions($"{id}/{name}", start.If, tokenKeys, areas, diagrams);
+                }
+            }
 
             // Tokens placed during play are known too
             actions.AddRange(encounter.EndConditions.SelectMany(e => ScenarioAction.Flatten(e.Mechanics)));

@@ -105,6 +105,11 @@ internal sealed partial class Session
             }
 
             encounter.LootDrawn.Add(drawn);
+            if (Member(_author)?.Name is { } collector)
+            {
+                encounter.LootCollected[collector] = encounter.LootCollected.GetValueOrDefault(collector) + 1;
+            }
+
             ApplyLoot(drawn, figure, card);
             return;
         }

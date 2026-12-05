@@ -58,7 +58,7 @@ internal sealed partial class Session
                 Log("text", action.Text);
                 break;
             case "gainGold":
-                GainGold(action.Amount ?? 0);
+                GainGold(AmountOf(action, null));
                 break;
             case "carry" or "dropCarried" or "loseCarried":
                 DoCarried(action);
@@ -230,19 +230,57 @@ internal sealed partial class Session
 
     private void GainXp(ScenarioAction action)
     {
-        var amount = action.Amount ?? 0;
+        var amount = AmountOf(action, null);
         string? who = null;
+        if (action.Each == true && ExtraString(action, AmountPerKey) is not null)
+        {
+            // A variable amount may differ from one Adventurer to the next: one line each
+            foreach (var adventurer in EachBut(action))
+            {
+                var own = AmountOf(action, adventurer.Name);
+                adventurer.Xp += own;
+                Log("gainXp", args: Args(("amount", Number(own)), ("adventurer", adventurer.Name)));
+            }
+
+            return;
+        }
+
         if (action.Each == true)
         {
             EachBut(action).ForEach(a => a.Xp += amount);
         }
         else if (action.Who is { ValueKind: JsonValueKind.String } named && Member(named.GetString()) is { } member)
         {
+            amount = AmountOf(action, member.Name);
             member.Xp += amount;
             who = member.Name;
         }
 
         Log("gainXp", args: Args(("amount", Number(amount)), ("each", action.Each == true ? "true" : null), ("adventurer", who)));
+    }
+
+    private const string AmountPerKey = "amountPer";
+
+    /// <summary>
+    /// "amount", or with "amountPer" (a variable of the conditions: counter.x, defeated.family, a scenario variable…)
+    /// "amount" (1 by default) for each one it counts. lootCollected counts the cards of the Adventurer named, if any.
+    /// </summary>
+    private int AmountOf(ScenarioAction action, string? adventurer)
+    {
+        if (ExtraString(action, AmountPerKey) is not { } per)
+        {
+            return action.Amount ?? 0;
+        }
+
+        var count = per == "lootCollected" && adventurer is not null && State.Encounter is { } encounter
+            ? encounter.LootCollected.GetValueOrDefault(adventurer)
+            : Variable(per) switch
+            {
+                { ValueKind: JsonValueKind.Number } number => (int)Math.Floor(number.GetDouble()),
+                { ValueKind: JsonValueKind.True } => 1,
+                _ => 0,
+            };
+        return (action.Amount ?? 1) * count;
     }
 
     private void GainGold(int amount)

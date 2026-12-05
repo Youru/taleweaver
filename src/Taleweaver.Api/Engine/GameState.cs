@@ -335,6 +335,9 @@ public sealed class EncounterState
     /// <summary>Cards drawn since the last Restore: they return to the deck when the party Restores.</summary>
     public List<string> LootDrawn { get; set; } = [];
 
+    /// <summary>Combatant Loot cards each Adventurer collected in this encounter (the one who Defeated the figure), by name.</summary>
+    public Dictionary<string, int> LootCollected { get; set; } = [];
+
     /// <summary>Gold of the Combatant Loot cards drawn, added to the party's at the end of the encounter.</summary>
     public int LootGold { get; set; }
 

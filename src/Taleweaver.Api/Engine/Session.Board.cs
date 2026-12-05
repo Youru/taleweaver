@@ -21,8 +21,12 @@ internal sealed partial class Session
     private void PlaceAdventurers(BoardMap? map, Setup? setup)
     {
         var zones = map?.Zones ?? [];
+        var conditional = setup?.AdventurersStartWhen ?? [];
+        var chosen = ConditionalStartOf(setup);
         var named = zones.FirstOrDefault(z => z.Id == setup?.AdventurersStart);
-        var starts = named is not null ? [named] : zones.Where(z => z.Kind == "startingZone").ToList();
+        var starts = chosen is not null ? zones.Where(z => chosen.Zones.Contains(z.Id)).ToList()
+            : named is not null ? [named]
+            : zones.Where(z => z.Kind == "startingZone" && !conditional.Any(c => c.Zones.Contains(z.Id))).ToList();
         var own = starts.Where(z => z.Adventurer is not null)
             .GroupBy(z => z.Adventurer!, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => RowByRow(g.First().Rect).First(), StringComparer.OrdinalIgnoreCase);
@@ -42,6 +46,10 @@ internal sealed partial class Session
             })
             .ToList();
     }
+
+    /// <summary>The first adventurersStartWhen entry whose conditions all hold, if any.</summary>
+    private ConditionalStart? ConditionalStartOf(Setup? setup) =>
+        (setup?.AdventurersStartWhen ?? []).FirstOrDefault(c => c.If.All(IsTrue));
 
     private static IEnumerable<Cell> RowByRow(Rect rect) =>
         Enumerable.Range(rect.Y, rect.H).SelectMany(y => Enumerable.Range(rect.X, rect.W).Select(x => new Cell(x, y)));

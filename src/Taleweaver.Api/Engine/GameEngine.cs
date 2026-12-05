@@ -27,8 +27,9 @@ public static class GameEngine
     /// 19: corrections, Ready, several figures at once, a turn ended by its player.
     /// 20: an Attack or a Spell validated as one action, AI actions resolved only once.
     /// 21: Companions out of the Pack, the fallback of a Spawn with no card left.
+    /// 22: Combatant Loot collected by each Adventurer (amountPer), conditional starting zones.
     /// </summary>
-    public const int Version = 21;
+    public const int Version = 22;
 
     public static class Errors
     {
@@ -43,6 +44,8 @@ public static class GameEngine
         public static Error UnknownCombatant(string? instance) => Error.NotFound("Encounters.UnknownCombatant", $"No combatant '{instance}' on the board.");
 
         public static Error UnknownToken(string? token) => Error.NotFound("Encounters.UnknownToken", $"Token '{token}' is not part of this encounter.");
+
+        public static Error TokenRemoved(string? token) => Error.Conflict("Encounters.TokenRemoved", $"Token '{token}' was removed from the board.");
 
         public static Error InactiveEndCondition(string? id) => Error.Conflict("Encounters.InactiveEndCondition", $"End condition '{id}' is not active.");
 

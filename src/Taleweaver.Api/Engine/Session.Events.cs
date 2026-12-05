@@ -89,6 +89,10 @@ internal sealed partial class Session
             "round" => encounter?.Round ?? 0,
             "urgency" => encounter?.Urgency ?? 0,
             "gold" => State.Campaign.Gold,
+            // The encounter played before this node (the last visited is the current one)
+            "lastEncounter" => LastEncounter(),
+            // Combatant Loot cards drawn in this encounter, by the whole party (gainXp "amountPer" counts each one's)
+            "lootCollected" => encounter?.LootCollected.Values.Sum() ?? 0,
             "counter" => State.Campaign.Counters.FirstOrDefault(c => c.Id == rest)?.Value ?? 0,
             "carried" => State.Campaign.Carried.Any(c => c.Id == rest && c.Carrier is not null),
             "lost" => State.Campaign.Carried.Any(c => c.Id == rest && c.Lost),
@@ -112,6 +116,9 @@ internal sealed partial class Session
 
         return State.Campaign.Variables.TryGetValue(name, out var stored) ? stored : null;
     }
+
+    private string? LastEncounter() =>
+        State.Campaign.VisitedNodes.SkipLast(1).LastOrDefault(id => Scenario.Nodes.FirstOrDefault(n => n.Id == id)?.IsEncounter == true);
 
     private int CountOfSide(string side) =>
         Alive().Count(c => SideOf(c) == side) + Encounter.Waiting.Count(w => (ExtraString(w.Action, "side") ?? EnemiesSide) == side);

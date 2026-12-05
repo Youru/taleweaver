@@ -440,7 +440,7 @@ internal sealed partial class Session
     /// <summary>The setup may move the party; else each stays where they stood.</summary>
     private void StandWhereTheyWere(Node node, KeptBoard board)
     {
-        if (node.Setup?.AdventurersStart is null)
+        if (node.Setup?.AdventurersStart is null && ConditionalStartOf(node.Setup) is null)
         {
             foreach (var figure in Encounter.Adventurers)
             {

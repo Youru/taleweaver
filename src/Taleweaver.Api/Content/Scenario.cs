@@ -403,6 +403,12 @@ public sealed record Setup
 
     public string? AdventurersStart { get; init; }
 
+    /// <summary>
+    /// Starting zones chosen by a condition (the last encounter, a flag…): the first entry whose conditions all hold
+    /// gives the zones; none holds: adventurersStart, else the starting zones these entries do not name.
+    /// </summary>
+    public IReadOnlyList<ConditionalStart> AdventurersStartWhen { get; init; } = [];
+
     public IReadOnlyList<HiddenCardReveal> RevealHiddenCards { get; init; } = [];
 
     /// <summary>A note of the author, for whoever edits the file: kept, never shown in play.</summary>
@@ -596,6 +602,14 @@ public sealed record EventTrigger
 }
 
 /// <summary>A condition of an event: a variable test, an end-condition test, or a negation.</summary>
+/// <summary>adventurersStartWhen: zones used when every condition of <see cref="If"/> holds.</summary>
+public sealed record ConditionalStart
+{
+    public IReadOnlyList<EventCondition> If { get; init; } = [];
+
+    public IReadOnlyList<string> Zones { get; init; } = [];
+}
+
 public sealed record EventCondition
 {
     public string? Var { get; init; }

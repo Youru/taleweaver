@@ -49,6 +49,9 @@ public sealed record Item
     public bool IsCompanion => Type == CompanionType || Tags.Contains("COMPANION");
 
     public const string CompanionType = "companion";
+
+    /// <summary>A reward's type, compound as the books print it: "armor/core" is an Armor or a Core.</summary>
+    public static string[] TypesOf(string type) => type.Split('/', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 }
 
 public sealed record ItemSide(LocalizedText Name, IReadOnlyList<string> Tags, LocalizedText Text)

@@ -1028,10 +1028,17 @@ internal sealed partial class Session
 
     private Result ActivateTokenCommand(string? key)
     {
-        var known = key is not null && (EncounterNode.Tokens.ContainsKey(key) || Encounter.Tokens.Any(t => t.Key == key && !t.Removed));
+        var onBoard = Encounter.Tokens.Where(t => t.Key == key).ToList();
+        var known = key is not null && (EncounterNode.Tokens.ContainsKey(key) || onBoard.Count > 0);
         if (!known)
         {
             return GameEngine.Errors.UnknownToken(key);
+        }
+
+        // Every token of this key left the board (read, discarded, removed by the scenario): nothing to activate
+        if (onBoard.Count > 0 && onBoard.All(t => t.Removed))
+        {
+            return GameEngine.Errors.TokenRemoved(key);
         }
 
         ActivateToken(key!);

@@ -151,7 +151,7 @@ internal sealed partial class Session
 
         var left = unique ? UniquesLeftOf(tiers).ToHashSet() : null;
         return cards.Where(i =>
-            (action.Type is null || i.Type == action.Type)
+            (action.Type is null || Item.TypesOf(action.Type).Contains(i.Type))
             && (left is not null
                 ? left.Contains(i.Id)
                 : !i.Unique && !i.Story && (tiers.Count > 0 ? i.Tier is { } tier && tiers.Contains(tier) : LootLevels.IsKnown(i.Tier)))).ToList();
