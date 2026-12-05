@@ -38,10 +38,12 @@ const title = computed({
 })
 
 const difficulty = computed(() => props.scenario.difficulty as number | undefined)
-/** The kind and the difficulty change together: a Bounty has one, nothing else does. */
-function setKind(value: { kind: string; difficulty?: number }) {
-  const next: DraftScenario = { ...props.scenario, kind: value.kind, difficulty: value.difficulty }
+const rank = computed(() => props.scenario.rank as number | undefined)
+/** The kind, the difficulty and the Rank change together: a Bounty has a difficulty, a Crawl a Rank. */
+function setKind(value: { kind: string; difficulty?: number; rank?: number }) {
+  const next: DraftScenario = { ...props.scenario, kind: value.kind, difficulty: value.difficulty, rank: value.rank }
   if (value.difficulty === undefined) delete next.difficulty
+  if (value.rank === undefined) delete next.rank
   emit('change', next)
 }
 
@@ -83,6 +85,7 @@ function remove(chapter: DraftChapter) {
       id="scenario-kind"
       :kind="scenario.kind ?? 'standalone'"
       :difficulty="difficulty"
+      :rank="rank"
       @change="setKind"
     />
     <p class="hint">{{ t('workshop.howTo') }}</p>

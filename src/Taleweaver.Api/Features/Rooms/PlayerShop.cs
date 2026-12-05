@@ -37,7 +37,7 @@ public static class PlayerShop
     {
         var campaign = state.Campaign;
         if (catalog is null || state.Encounter is not null || campaign.StoryRound is not { Phase: StoryRoundPhases.Shop } round
-            || scenario?.Nodes.FirstOrDefault(n => n.Id == round.Node)?.Store is not { } store)
+            || scenario?.StoreOf(scenario.Nodes.FirstOrDefault(n => n.Id == round.Node)) is not { } store)
         {
             return null;
         }

@@ -19,6 +19,18 @@
         "attack": "melee"
       },
       "image": "assets/demo/club.png"
+    },
+    {
+      "id": "demo:item/lucky-charm",
+      "name": {
+        "en": "Lucky charm",
+        "fr": "Porte-bonheur"
+      },
+      "tier": "mundane",
+      "type": "accessory",
+      "cost": 30,
+      "unique": true,
+      "tags": []
     }
   ]
 }

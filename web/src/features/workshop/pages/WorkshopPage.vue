@@ -80,6 +80,7 @@ const naming = ref(false)
 const title = ref('')
 const kind = ref('standalone')
 const difficulty = ref<number | undefined>()
+const rank = ref<number | undefined>()
 function createNew() {
   const value = title.value.trim()
   if (!value) return
@@ -89,6 +90,7 @@ function createNew() {
     title: text(language.value, value),
     kind: kind.value,
     ...(kind.value === 'bounty' ? { difficulty: difficulty.value ?? 1 } : {}),
+    ...(kind.value === 'crawl' ? { rank: rank.value ?? 1 } : {}),
     packs: ['um1'],
     start: 'intro',
     nodes: [newScene('intro', language.value, t('workshop.newIntro'))],
@@ -251,7 +253,8 @@ const error = computed(() => {
           id="new-kind"
           :kind="kind"
           :difficulty="difficulty"
-          @change="(v) => ((kind = v.kind), (difficulty = v.difficulty))"
+          :rank="rank"
+          @change="(v) => ((kind = v.kind), (difficulty = v.difficulty), (rank = v.rank))"
         />
         <Button type="submit" :label="t('workshop.create')" :disabled="!title.trim()" :loading="save.isPending.value" />
       </form>

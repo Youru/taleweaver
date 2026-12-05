@@ -166,6 +166,8 @@ public static partial class ScenarioChecker
                 Warn("UnusedDifficulty", "difficulty", "only a Bounty has a difficulty");
             }
 
+            CheckCrawl(scenario);
+
             if (!ids.Contains(scenario.Start))
             {
                 Error("UnknownStart", "start", $"unknown node '{scenario.Start}'");
@@ -219,6 +221,40 @@ public static partial class ScenarioChecker
                 {
                     Error("StoryRoundWithoutExit", node.Id, "a Story Round needs a 'ventureForth' choice: the game cannot go on");
                 }
+            }
+        }
+
+        /// <summary>A Crawl (rulebook p. 9): a Rank, a party built with its Gold and XP, a Store for each Shop and Train.</summary>
+        private void CheckCrawl(Scenario scenario)
+        {
+            if (scenario.Kind != "crawl")
+            {
+                if (scenario.Rank is not null)
+                {
+                    Warn("UnusedRank", "rank", "only a Crawl has a Rank");
+                }
+
+                if (scenario.Store is not null)
+                {
+                    Warn("UnusedStore", "store", "only a Crawl has a Store of its own (a Story Round names its Store)");
+                }
+
+                return;
+            }
+
+            if (scenario.Rank is not (>= 1 and <= 7))
+            {
+                Error("BadCrawlRank", "rank", "a Crawl needs a Rank from 1 to 7");
+            }
+
+            if (scenario.Party is not { StartingGold: not null, StartingXp: not null })
+            {
+                Warn("CrawlWithoutBudget", "party", "a Crawl's party is built with its Gold and XP: give 'startingGold' and 'startingXp'");
+            }
+
+            foreach (var node in scenario.Nodes.Where(n => n.IsStoryRound && scenario.StoreOf(n) is null))
+            {
+                Warn("ShopWithoutStore", node.Id, "this Shop and Train has no Store: give the Crawl a 'store', or the Story Round one");
             }
         }
 

@@ -21,6 +21,18 @@ public sealed record Scenario
     /// <summary>A Bounty's difficulty, in skulls (rulebook p. 13).</summary>
     public int? Difficulty { get; init; }
 
+    /// <summary>A Crawl's Rank, 1 to 7 (rulebook p. 9): the starting Gold and XP, and the Loot Level, come with it.</summary>
+    public int? Rank { get; init; }
+
+    /// <summary>
+    /// A Crawl's Store (the Scenario page's "Shop and Train"): the Store of each of its Story Rounds that names none.
+    /// Its random Unique Items are drawn once for the whole scenario.
+    /// </summary>
+    public Store? Store { get; init; }
+
+    /// <summary>The Store of a Story Round: its own, or the scenario's.</summary>
+    public Store? StoreOf(Node? node) => node is null ? null : node.Store ?? (node.IsStoryRound ? Store : null);
+
     /// <summary>"wip": not encoded yet (a placeholder); not launched, never offered by a Story Round.</summary>
     public string? Status { get; init; }
 

@@ -241,7 +241,10 @@ function itemCommand(value: ItemCommand) {
 const storyRoundNode = computed(() => {
   const round = state.value?.campaign.storyRound
   if (!round || round.phase === 'sideQuest' || encounter.value) return undefined
-  return campaignScenario.data.value?.nodes.find((n) => n.id === round.node)
+  const scenario = campaignScenario.data.value
+  const node = scenario?.nodes.find((n) => n.id === round.node)
+  // A Crawl's Story Round without a Store of its own sells the scenario's
+  return node && !node.store && scenario?.store ? { ...node, store: scenario.store } : node
 })
 const catalogItems = useItems()
 const store = computed(() => {

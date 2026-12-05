@@ -94,12 +94,20 @@ internal sealed partial class Session
     /// <summary>The Store's random Unique Items: drawn the first time the party reaches this Story Round, kept until it Ventures Forth.</summary>
     private void DrawStoreUniques(Node node)
     {
-        if (node.Store?.Unique is not { } unique || State.Campaign.StoreUniques.ContainsKey(node.Id))
+        if (Campaign.StoreOf(node)?.Unique is not { } unique || State.Campaign.StoreUniques.ContainsKey(node.Id))
         {
             return;
         }
 
         var drawn = new List<string>();
+        // A Crawl's Store is one for the whole scenario: its Uniques, drawn at its first Story Round, are the same at the next
+        if (node.Store is null && Campaign.Nodes.FirstOrDefault(n => n.IsStoryRound && n.Store is null && State.Campaign.StoreUniques.ContainsKey(n.Id)) is { } first)
+        {
+            drawn.AddRange(State.Campaign.StoreUniques[first.Id]);
+            State.Campaign.StoreUniques[node.Id] = drawn;
+            return;
+        }
+
         State.Campaign.StoreUniques[node.Id] = drawn;
         for (var i = 0; i < unique.Count; i++)
         {
@@ -354,7 +362,7 @@ internal sealed partial class Session
     /// <summary>25 Gold, +25 per Loot Level beyond Mundane of the current Story Round's Store (its highest tier).</summary>
     private int RespecPrice()
     {
-        var store = State.Campaign.StoryRound is { } round ? Campaign.Nodes.FirstOrDefault(n => n.Id == round.Node)?.Store : null;
+        var store = State.Campaign.StoryRound is { } round ? Campaign.StoreOf(Campaign.Nodes.FirstOrDefault(n => n.Id == round.Node)) : null;
         var tiers = (store?.Items ?? []).SelectMany(f => f.Tiers).Append(store?.Unique?.Tier);
         return 25 * (1 + Math.Max(0, tiers.Select(LootLevels.Rank).DefaultIfEmpty(0).Max()));
     }

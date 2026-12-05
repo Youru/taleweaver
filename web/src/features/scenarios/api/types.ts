@@ -8,6 +8,8 @@ export interface ScenarioSummary {
   packs: string[]
   /** "wip": a placeholder, not encoded yet. */
   status?: string
+  /** A Crawl's Rank, 1 to 7. */
+  rank?: number
 }
 
 /** The parts of Taleweaver.Api.Content.Scenario the front reads. */
@@ -15,6 +17,8 @@ export interface Scenario {
   id: string
   title: LocalizedText
   start: string
+  /** A Crawl's Store: that of each of its Story Rounds that names none. */
+  store?: Store
   nodes: ScenarioNode[]
   variables?: ScenarioVariable[]
 }

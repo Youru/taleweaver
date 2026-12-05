@@ -4,6 +4,7 @@ Un petit pack (`demo`) et un scénario, inventés pour Taleweaver : rien n'est t
 
 - `packs/demo/` : deux combattants, deux tuiles, deux jetons, un dé à six faces, une arme, deux aventuriers.
 - `scenarios/demo/bandit-clearing.json` : une scène, une rencontre, une fin.
+- `scenarios/demo/forest-contract.json` : un crawl de Rang 1 (deux rencontres, une sortie alternative qui saute la boutique, une boutique commune avec un objet unique, défaite = `@defeat`).
 - `assets/demo/` : images dessinées par script.
 
 Lancer l'API dessus : `Content__RootPath=demo` (chemin relatif au dossier de l'API : `../../demo`).

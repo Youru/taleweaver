@@ -21,7 +21,13 @@ const confirm = useConfirm()
 const { language } = storeToRefs(usePreferences())
 const scenarios = useScenarios()
 // A Bounty is not launched by itself: a followed story's Story Round sends the party to it
-const playable = computed(() => (scenarios.data.value ?? []).filter((s) => s.kind !== 'bounty'))
+const playable = computed(() => (scenarios.data.value ?? []).filter((s) => s.kind !== 'bounty' && s.kind !== 'crawl'))
+/** The Crawl Mode's contracts (rulebook p. 9), by Rank: one group per Rank, lowest first. */
+const crawlRanks = computed(() => {
+  const crawls = (scenarios.data.value ?? []).filter((s) => s.kind === 'crawl')
+  const ranks = [...new Set(crawls.map((s) => s.rank ?? 0))].sort((a, b) => a - b)
+  return ranks.map((rank) => ({ rank, scenarios: crawls.filter((s) => (s.rank ?? 0) === rank) }))
+})
 const games = useGames()
 const deleteGame = useDeleteGame()
 const starting = ref<{ id: string; title: string } | null>(null)
@@ -56,7 +62,7 @@ function remove(id: string) {
       </div>
     </section>
     <section :aria-labelledby="'scenarios-title'">
-      <h2 id="scenarios-title">{{ t('home.scenarios') }}</h2>
+      <h2 id="scenarios-title">{{ t('home.adventures') }}</h2>
       <ProgressSpinner v-if="scenarios.isPending.value" :aria-label="t('common.loading')" />
       <Message v-else-if="scenarios.isError.value" severity="error">
         {{ t('common.error', { message: scenarios.error.value?.message ?? '' }) }}
@@ -66,7 +72,8 @@ function remove(id: string) {
         <Card v-for="scenario in playable" :key="scenario.id">
           <template #title>{{ pick(scenario.title, language) }}</template>
           <template #subtitle>
-            {{ t(`workshop.kinds.${scenario.kind ?? 'standalone'}`, scenario.kind ?? '') }} · {{ scenario.packs.join(', ') }}
+            {{ t(`workshop.kinds.${scenario.kind ?? 'standalone'}`, scenario.kind ?? '') }} ·
+            {{ scenario.packs.join(', ') }}
             <span v-if="scenario.status === 'wip'" class="wip">· {{ t('workshop.wip') }}</span>
           </template>
           <template #footer>
@@ -79,6 +86,33 @@ function remove(id: string) {
             />
           </template>
         </Card>
+      </div>
+    </section>
+
+    <section v-if="crawlRanks.length" :aria-labelledby="'crawl-title'">
+      <h2 id="crawl-title">{{ t('home.crawl') }}</h2>
+      <p class="hint">{{ t('home.crawlHint') }}</p>
+      <div v-for="group in crawlRanks" :key="group.rank" class="rank">
+        <h3>{{ t('home.rank', { rank: group.rank || '?' }) }}</h3>
+        <div class="cards">
+          <Card v-for="scenario in group.scenarios" :key="scenario.id">
+            <template #title>{{ pick(scenario.title, language) }}</template>
+            <template #subtitle>
+              {{ t(`workshop.kinds.${scenario.kind ?? 'standalone'}`, scenario.kind ?? '') }} ·
+              {{ scenario.packs.join(', ') }}
+              <span v-if="scenario.status === 'wip'" class="wip">· {{ t('workshop.wip') }}</span>
+            </template>
+            <template #footer>
+              <Button
+                :label="t('home.play')"
+                :aria-label="t('home.playScenario', { title: pick(scenario.title, language) })"
+                icon="pi pi-play"
+                :disabled="scenario.status === 'wip'"
+                @click="starting = { id: scenario.id, title: pick(scenario.title, language) }"
+              />
+            </template>
+          </Card>
+        </div>
       </div>
     </section>
 
@@ -97,7 +131,13 @@ function remove(id: string) {
             <small>{{ t('home.updated') }} {{ d(new Date(game.updatedAt), 'short') }} · {{ game.currentNode }}</small>
           </div>
           <Tag
-            :value="game.status === 'Finished' ? t('home.finished') : game.preparing ? t('home.preparing') : t('home.inProgress')"
+            :value="
+              game.status === 'Finished'
+                ? t('home.finished')
+                : game.preparing
+                  ? t('home.preparing')
+                  : t('home.inProgress')
+            "
             :severity="game.status === 'Finished' ? 'success' : 'info'"
           />
           <Button
@@ -124,6 +164,13 @@ function remove(id: string) {
 </template>
 
 <style scoped>
+.hint {
+  margin: 0 0 0.5rem;
+  color: var(--p-text-muted-color);
+}
+.rank h3 {
+  margin: 0.75rem 0 0.5rem;
+}
 .wip {
   color: var(--p-orange-600, var(--p-text-muted-color));
   font-weight: 600;

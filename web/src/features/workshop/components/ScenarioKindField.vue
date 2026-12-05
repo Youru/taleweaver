@@ -6,21 +6,26 @@ import InputNumber from 'primevue/inputnumber'
 import { SCENARIO_KINDS, type ScenarioKind } from '../lib/kinds'
 
 /**
- * What a scenario is (a followed story, a standalone adventure, a Bounty, a Crawl later), and a
- * Bounty's difficulty: the Story Rounds offer the Bounties up to the difficulty they print.
+ * What a scenario is (a followed story, a standalone adventure, a Bounty, a Crawl), a Bounty's
+ * difficulty (the Story Rounds offer the Bounties up to the difficulty they print) and a Crawl's Rank.
  */
-const props = defineProps<{ id: string; kind?: string; difficulty?: number }>()
-/** One change for both, so that a parent never sees the kind and the difficulty out of step. */
-const emit = defineEmits<{ change: [value: { kind: string; difficulty?: number }] }>()
+const props = defineProps<{ id: string; kind?: string; difficulty?: number; rank?: number }>()
+/** One change for all, so that a parent never sees the kind and its difficulty or Rank out of step. */
+const emit = defineEmits<{ change: [value: { kind: string; difficulty?: number; rank?: number }] }>()
 
 const { t } = useI18n()
-const options = computed(() =>
-  SCENARIO_KINDS.map((k) => ({ value: k, label: t(`workshop.kinds.${k}`), disabled: k === 'crawl' })),
-)
+const options = computed(() => SCENARIO_KINDS.map((k) => ({ value: k, label: t(`workshop.kinds.${k}`) })))
 function choose(value: ScenarioKind | null) {
   if (!value) return
-  // Only a Bounty has a difficulty
-  emit('change', value === 'bounty' ? { kind: value, difficulty: props.difficulty ?? 1 } : { kind: value })
+  // Only a Bounty has a difficulty, only a Crawl a Rank
+  emit(
+    'change',
+    value === 'bounty'
+      ? { kind: value, difficulty: props.difficulty ?? 1 }
+      : value === 'crawl'
+        ? { kind: value, rank: props.rank ?? 1 }
+        : { kind: value },
+  )
 }
 </script>
 
@@ -48,6 +53,18 @@ function choose(value: ScenarioKind | null) {
         show-buttons
         :allow-empty="false"
         @update:model-value="(n: number) => emit('change', { kind: 'bounty', difficulty: n })"
+      />
+    </template>
+    <template v-if="props.kind === 'crawl'">
+      <label :for="`${props.id}-rank`" class="label">{{ t('workshop.rank') }}</label>
+      <InputNumber
+        :model-value="props.rank ?? 1"
+        :input-id="`${props.id}-rank`"
+        :min="1"
+        :max="7"
+        show-buttons
+        :allow-empty="false"
+        @update:model-value="(n: number) => emit('change', { kind: 'crawl', rank: n })"
       />
     </template>
   </div>
