@@ -18,6 +18,8 @@ import { pick } from '@/shared/lib/localized'
 import { usePreferences } from '@/shared/lib/preferences'
 import type { BoardLayout, Selection } from '../lib/layout'
 import FigureMarks from './FigureMarks.vue'
+import MovePreview from './MovePreview.vue'
+import { useMovePreview } from '../lib/movePreview'
 
 /** What can be done with the selected figure, token or hidden area. */
 const props = defineProps<{
@@ -55,6 +57,14 @@ const ally = computed(() =>
 const summoner = computed(() =>
   ally.value?.esper ? props.party?.find((a) => a.name === ally.value?.owner) : undefined,
 )
+/** The movement range drawn on the board: its controls live here, with the figure's other details. */
+const moves = useMovePreview({
+  layout: computed(() => props.layout),
+  encounter: computed(() => props.encounter),
+  selected: computed(() => props.selection),
+  cards: computed(() => props.cards),
+  party: computed(() => props.party),
+})
 const fromOpponent = ref(true)
 const useToken = ref(false)
 const card = computed(() => {
@@ -254,6 +264,19 @@ function pickEffect(event: SelectChangeEvent) {
           @click="stamina(1)"
         />
       </div>
+      <MovePreview
+        v-if="moves.figure.value && !defeated"
+        v-model:shown="moves.shown.value"
+        v-model:extra-sp="moves.extraSp.value"
+        v-model:bonus="moves.bonus.value"
+        :flight="moves.flight.value"
+        :base="moves.base.value"
+        :sp-left="moves.spLeft.value"
+        :adventurer="!!moves.member.value"
+        :total="moves.total.value"
+        :with-sp="moves.withSp.value"
+        @update:flight="moves.setFlight"
+      />
 
       <div v-if="ally && summoner && !ally.defeated" class="esper">
         <label>

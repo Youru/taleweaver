@@ -45,21 +45,26 @@ const breakdown = computed(() =>
 
 <template>
   <div class="move-preview">
-    <Button
-      :label="shown ? t('table.move.hide') : t('table.move.show')"
-      icon="pi pi-arrows-alt"
-      size="small"
-      :severity="shown ? 'info' : 'secondary'"
-      @click="shown = !shown"
-    />
-    <template v-if="shown">
-      <p v-if="!base" class="note">{{ t('table.move.unknown') }}</p>
-      <template v-else>
-        <p class="value">
-          <strong>{{ t('table.move.value', { value: extraSp ? `${total} → ${withSp}` : total }) }}</strong>
-          <span class="parts">{{ breakdown }}</span>
-        </p>
-        <label v-if="adventurer" class="row">
+    <div class="head">
+      <span class="pi pi-arrows-alt" aria-hidden="true" />
+      <strong v-if="base">{{ t('table.move.value', { value: extraSp ? `${total} → ${withSp}` : total }) }}</strong>
+      <span v-else class="note">{{ t('table.move.unknown') }}</span>
+      <Button
+        v-if="base"
+        :icon="shown ? 'pi pi-eye' : 'pi pi-eye-slash'"
+        text
+        rounded
+        size="small"
+        :aria-label="shown ? t('table.move.hide') : t('table.move.show')"
+        :title="shown ? t('table.move.hide') : t('table.move.show')"
+        :aria-pressed="shown"
+        @click="shown = !shown"
+      />
+    </div>
+    <template v-if="base && shown">
+      <p class="parts">{{ breakdown }}</p>
+      <div class="controls">
+        <label v-if="adventurer && spLeft">
           <span>{{ t('table.move.sp') }}</span>
           <InputNumber
             v-model="extraSp"
@@ -67,11 +72,12 @@ const breakdown = computed(() =>
             button-layout="horizontal"
             increment-button-icon="pi pi-plus"
             decrement-button-icon="pi pi-minus"
-            :min="0" :max="spLeft"
+            :min="0"
+            :max="spLeft"
             size="small"
           />
         </label>
-        <label class="row">
+        <label>
           <span>{{ t('table.move.bonus') }}</span>
           <InputNumber
             v-model="bonus"
@@ -79,16 +85,20 @@ const breakdown = computed(() =>
             button-layout="horizontal"
             increment-button-icon="pi pi-plus"
             decrement-button-icon="pi pi-minus"
-            :min="-20" :max="20"
+            :min="-20"
+            :max="20"
             size="small"
           />
         </label>
-        <label class="row check">
+      </div>
+      <div class="foot">
+        <label class="check">
           <Checkbox v-model="flight" binary />
           <span>{{ t('table.move.flight') }}</span>
         </label>
-        <p class="note">{{ t('table.move.legend') }}</p>
-      </template>
+        <span class="legend"><i class="sw" /> {{ t('table.move.within') }}</span>
+        <span class="legend"><i class="sw extra" /> {{ t('table.move.withSp') }}</span>
+      </div>
     </template>
   </div>
 </template>
@@ -97,18 +107,18 @@ const breakdown = computed(() =>
 .move-preview {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
-  padding: 0.5rem;
-  width: 14rem;
-  border-radius: 8px;
-  background: var(--p-content-background);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
+  gap: 0.3rem;
+  padding-top: 0.4rem;
+  border-top: 1px solid var(--p-content-border-color);
   font-size: 0.85rem;
 }
-.value {
-  margin: 0;
+.head {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+}
+.head .p-button {
+  margin-left: auto;
 }
 .parts,
 .note {
@@ -116,22 +126,47 @@ const breakdown = computed(() =>
   color: var(--p-text-muted-color);
   font-size: 0.78rem;
 }
-.row {
+.controls {
   display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-}
-.row.check {
-  flex-direction: row;
-  align-items: center;
+  flex-wrap: wrap;
   gap: 0.5rem;
 }
-.row :deep(.p-inputnumber) {
-  width: 100%;
+.controls label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-size: 0.78rem;
 }
-.row :deep(.p-inputnumber-input) {
+.controls :deep(.p-inputnumber) {
+  width: 7rem;
+}
+.controls :deep(.p-inputnumber-input) {
   width: 100%;
   min-width: 0;
   text-align: center;
+}
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.78rem;
+}
+.check,
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.sw {
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 3px;
+  background: rgb(56 189 248 / 0.35);
+  border: 2px solid rgb(56 189 248 / 0.9);
+}
+.sw.extra {
+  background: rgb(250 204 21 / 0.25);
+  border: 2px dashed rgb(250 204 21 / 0.9);
 }
 </style>

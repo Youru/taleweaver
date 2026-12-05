@@ -25,6 +25,15 @@ export interface ReachCell {
  * only), a free bonus or penalty for what the app does not read (an Ability, an effect), and FLIGHT.
  * A suggestion drawn over the board: the GM checks it on the table.
  */
+/**
+ * Shared by the board (which draws the squares) and the selection panel (which holds the controls),
+ * wherever the page puts it. As in tactics games, the range shows as soon as a figure is selected.
+ */
+const shown = ref(true)
+const extraSp = ref(0)
+const bonus = ref(0)
+const flight = ref<boolean>()
+
 export function useMovePreview(input: {
   layout: Ref<BoardLayout>
   encounter: Ref<EncounterState>
@@ -35,11 +44,6 @@ export function useMovePreview(input: {
   const adventurers = useAdventurers()
   const items = useItems()
   const disciplines = useDisciplines()
-
-  const shown = ref(false)
-  const extraSp = ref(0)
-  const bonus = ref(0)
-  const flight = ref<boolean>()
 
   const figure = computed(() => {
     const s = input.selected.value
