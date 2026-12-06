@@ -45,6 +45,7 @@ public sealed class CompanySettler(CompanyStore companies, IContentStore content
         var outcome = game.State.Ending switch
         {
             Defeat => ChronicleOutcomes.GameOver,
+            Session.Abandoned => ChronicleOutcomes.Abandoned,
             Victory => ChronicleOutcomes.Success,
             // A Bounty ends on "@currentStoryRound": won or lost by its last encounter, a loss is a Game Over in Crawl Mode
             _ => game.State.Log.LastOrDefault(l => l.Code == "encounterEnd")?.Args?.GetValueOrDefault("kind") switch
@@ -59,6 +60,14 @@ public sealed class CompanySettler(CompanyStore companies, IContentStore content
         foreach (var held in before?.Items ?? [])
         {
             gainedItems.Remove(held);
+        }
+
+        // The Vanguard's deadline and the affix (C2, C6): what becomes of the conclusion's bonus of a contract won
+        var launch = game.Options?.Company;
+        var bonus = outcome == ChronicleOutcomes.Success && launch is not null ? ContractTerms.Settle(game.State, launch) : null;
+        if (bonus is not null && (bonus.GoldChange != 0 || bonus.ItemTier is not null))
+        {
+            after = Paid(after, bonus);
         }
 
         var xpBefore = before?.Party.Sum(a => a.Xp) ?? (scenario?.Party?.StartingXp ?? 0) * after.Party.Count;
@@ -80,6 +89,11 @@ public sealed class CompanySettler(CompanyStore companies, IContentStore content
                 .Select(n => n!.Name ?? n.Title ?? new Dictionary<string, string> { ["en"] = n.Id })
                 .ToList(),
             Fallen = after.Party.Where(a => a.Defeated).Select(a => a.Name).ToList(),
+            Rounds = launch?.RoundLimit is null ? null : ContractTerms.RoundsPlayed(game.State),
+            RoundLimit = launch?.RoundLimit,
+            Affix = launch?.Affix,
+            Bonus = bonus?.Outcome,
+            BonusGold = bonus?.Bonus ?? 0,
         };
 
         var next = company with
@@ -108,6 +122,25 @@ public sealed class CompanySettler(CompanyStore companies, IContentStore content
         }
 
         return next;
+    }
+
+    /// <summary>
+    /// The party once the bonus is settled: Gold withheld or added, and paid in kind, an item of the Rank's Loot Level
+    /// in the Party Stash, for the table to draw (like an item of Item Loot).
+    /// </summary>
+    private static CampaignState Paid(CampaignState party, BonusSettlement bonus)
+    {
+        // A copy: the game's own state is not touched
+        var copy = System.Text.Json.JsonSerializer.Deserialize<CampaignState>(
+            System.Text.Json.JsonSerializer.Serialize(party, Common.JsonDefaults.Options), Common.JsonDefaults.Options)!;
+        copy.Gold = Math.Max(0, copy.Gold + bonus.GoldChange);
+        if (bonus.ItemTier is { } tier)
+        {
+            copy.ItemCount++;
+            copy.Stash.Add(new OwnedItem { Id = $"item-{copy.ItemCount}", Tiers = [tier], Source = "scenario" });
+        }
+
+        return copy;
     }
 
     /// <summary>The Rank after a success: the next one, or, at the last Rank, the end of an Epic run.</summary>

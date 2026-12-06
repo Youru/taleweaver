@@ -9,10 +9,12 @@ namespace Taleweaver.Api.Features.Companies;
 /// <summary>The Crawl tab (crawl-spec §3 bis): companies, their board of contracts, the launch of a contract.</summary>
 public static class CompaniesEndpoints
 {
-    public sealed record CreateRequest(string Name, string? Rule = null, int? StartRank = null);
+    public sealed record CreateRequest(string Name, string? Rule = null, int? StartRank = null, CompanyOptions? Options = null);
 
     /// <param name="UnlockedAdventurers">The company's unlocked adventurers, the whole list (catalogue ids).</param>
-    public sealed record UpdateRequest(string? Name = null, int? Rank = null, bool? Archived = null, IReadOnlyList<string>? UnlockedAdventurers = null);
+    /// <param name="Options">The palier C options (crawl-spec C2, C3, C6), all of them; null leaves them as they are.</param>
+    public sealed record UpdateRequest(string? Name = null, int? Rank = null, bool? Archived = null, IReadOnlyList<string>? UnlockedAdventurers = null,
+        CompanyOptions? Options = null);
 
     public sealed record LaunchRequest(string Scenario);
 
@@ -39,6 +41,7 @@ public static class CompaniesEndpoints
             .AddSingleton<IContractSource, CrawlScenarioSource>()
             .AddSingleton<IContractSource, BountyScenarioSource>()
             .AddSingleton<ContractCatalog>()
+            .AddSingleton<GeneratedContracts>()
             .AddSingleton<CompanySettler>()
             .AddSingleton<IGameObserver>(sp => sp.GetRequiredService<CompanySettler>())
             .AddScoped<CompanyService>();
@@ -58,7 +61,7 @@ public static class CompaniesEndpoints
 
         group.MapPost("/", async Task<Results<Created<CompanyView>, ProblemHttpResult>> (CreateRequest request, CompanyService service, CancellationToken cancellationToken) =>
             {
-                var result = await service.CreateAsync(request.Name, request.Rule, request.StartRank, cancellationToken);
+                var result = await service.CreateAsync(request.Name, request.Rule, request.StartRank, cancellationToken, request.Options);
                 return result.IsSuccess ? TypedResults.Created($"/api/companies/{result.Value.Company.Id}", result.Value) : result.Error!.ToProblem();
             })
             .WithValidation<CreateRequest>()
@@ -69,7 +72,7 @@ public static class CompaniesEndpoints
             .WithName("GetCompany");
 
         group.MapPatch("/{id}", async Task<Results<Ok<CompanyView>, ProblemHttpResult>> (string id, UpdateRequest request, CompanyService service, CancellationToken cancellationToken) =>
-                ToResponse(await service.UpdateAsync(id, request.Name, request.Rank, request.Archived, cancellationToken, request.UnlockedAdventurers)))
+                ToResponse(await service.UpdateAsync(id, request.Name, request.Rank, request.Archived, cancellationToken, request.UnlockedAdventurers, request.Options)))
             .WithValidation<UpdateRequest>()
             .WithName("UpdateCompany");
 

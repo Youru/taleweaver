@@ -1,0 +1,103 @@
+{
+  "id": "demo:module/chief-camp",
+  "name": {
+    "en": "The chief’s camp",
+    "fr": "Le camp du chef"
+  },
+  "roles": [
+    "climax"
+  ],
+  "setting": "forest",
+  "lootLevels": [
+    "common"
+  ],
+  "families": [
+    "bandit-chief"
+  ],
+  "needs": [
+    "trail"
+  ],
+  "packs": [
+    "demo"
+  ],
+  "intro": {
+    "en": "The wolves’ trail ends above the camp. The chief sits on {target}.",
+    "fr": "Le sentier des loups finit au-dessus du camp. Le chef trône sur {target}."
+  },
+  "encounter": {
+    "map": {
+      "tiles": [
+        {
+          "ref": "demo:tile/clearing",
+          "x": 0,
+          "y": 0,
+          "rotation": 0
+        },
+        {
+          "ref": "demo:tile/clearing-east",
+          "x": 6,
+          "y": 0,
+          "rotation": 90
+        }
+      ],
+      "tokens": [
+        {
+          "id": "chest",
+          "type": "demo:token/chest",
+          "x": 10,
+          "y": 4
+        }
+      ],
+      "zones": [
+        {
+          "id": "start",
+          "kind": "startingZone",
+          "rect": {
+            "x": 0,
+            "y": 1,
+            "w": 2,
+            "h": 4
+          }
+        }
+      ]
+    },
+    "setup": {
+      "combatants": [
+        {
+          "family": "bandit-chief",
+          "at": {
+            "x": 9,
+            "y": 3
+          }
+        }
+      ]
+    },
+    "endConditions": [
+      {
+        "id": "chief",
+        "kind": "win",
+        "text": {
+          "en": "The Bandit chief is Defeated.",
+          "fr": "Le Chef bandit est vaincu."
+        },
+        "reward": {
+          "en": "The contract is fulfilled.",
+          "fr": "Le contrat est rempli."
+        }
+      },
+      {
+        "id": "lose",
+        "kind": "lose",
+        "builtIn": "allDefeated",
+        "text": {
+          "en": "All Adventurers are Defeated.",
+          "fr": "Tous les Aventuriers sont vaincus."
+        },
+        "reward": {
+          "en": "Game Over.",
+          "fr": "Fin de la partie."
+        }
+      }
+    ]
+  }
+}

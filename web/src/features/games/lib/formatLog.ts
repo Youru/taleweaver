@@ -128,6 +128,7 @@ const tones: Record<string, LogTone> = {
   answer: 'muted',
   participantMissing: 'alert',
   noExitOpen: 'alert',
+  contractAbandoned: 'alert',
   rewardTaken: 'alert',
   carriedDropped: 'alert',
   carriedLost: 'alert',

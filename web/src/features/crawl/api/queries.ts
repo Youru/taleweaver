@@ -2,9 +2,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 import { gameKeys } from '@/features/games'
 import { ApiError } from '@/shared/api/http'
-import { companiesApi } from './companiesApi'
+import { companiesApi, type CompanyChange } from './companiesApi'
 import { officeGmApi } from './officeApi'
-import type { CompanyRule, CompanyView } from './types'
+import type { CompanyOptions, CompanyRule, CompanyView } from './types'
 
 export const companyKeys = {
   all: ['companies'] as const,
@@ -42,8 +42,8 @@ function useCompanyChange<T>(change: (input: T) => Promise<CompanyView>) {
 }
 
 export function useCreateCompany() {
-  return useCompanyChange((input: { name: string; rule: CompanyRule; startRank: number }) =>
-    companiesApi.create(input.name, input.rule, input.startRank),
+  return useCompanyChange((input: { name: string; rule: CompanyRule; startRank: number; options?: CompanyOptions }) =>
+    companiesApi.create(input.name, input.rule, input.startRank, input.options),
   )
 }
 
@@ -52,7 +52,7 @@ export function useImportCompany() {
 }
 
 export function useUpdateCompany(id: MaybeRefOrGetter<string>) {
-  return useCompanyChange((change: { name?: string; rank?: number; archived?: boolean; unlockedAdventurers?: string[] }) =>
+  return useCompanyChange((change: CompanyChange) =>
     companiesApi.update(toValue(id), change),
   )
 }

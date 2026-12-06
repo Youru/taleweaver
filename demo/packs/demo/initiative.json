@@ -23,6 +23,17 @@
       ],
       "family": "bandit-chief",
       "image": "assets/demo/chief.png"
+    },
+    {
+      "id": "demo:initiative/wolf",
+      "label": "Wolf",
+      "adventurer": false,
+      "group": [
+        1,
+        2
+      ],
+      "family": "wolf",
+      "image": "assets/demo/bandit.png"
     }
   ]
 }

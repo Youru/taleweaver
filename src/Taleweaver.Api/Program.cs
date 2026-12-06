@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Options;
 using FluentValidation;
 using Taleweaver.Api.Common;
 using Taleweaver.Api.Content;
@@ -63,7 +64,12 @@ builder.Services.AddValidatorsFromAssemblyContaining<Program>(includeInternalTyp
 builder.Services.AddSingleton(TimeProvider.System);
 
 // Storage: JSON files today; replace these lines to move to a database.
-builder.Services.AddSingleton<IContentStore, JsonContentStore>();
+builder.Services.AddSingleton<JsonContentStore>();
+// The generated crawl's contracts are read by their id like any scenario (crawl-spec C5)
+builder.Services.AddSingleton(sp => new ContractGenerator(
+    new ContentRoots(sp.GetRequiredService<IOptions<ContentOptions>>(), sp.GetRequiredService<IHostEnvironment>()),
+    sp.GetService<ILogger<ContractGenerator>>()));
+builder.Services.AddSingleton<IContentStore, GeneratingContentStore>();
 builder.Services.AddSingleton<IGameStore, JsonGameStore>();
 builder.Services.AddSingleton<CatalogProvider>();
 

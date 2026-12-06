@@ -8,7 +8,8 @@ import Message from 'primevue/message'
 import Select from 'primevue/select'
 import SelectButton from 'primevue/selectbutton'
 import { useCreateCompany, useContractRanks } from '../api/queries'
-import type { CompanyRule, CompanyView } from '../api/types'
+import type { CompanyOptions, CompanyRule, CompanyView } from '../api/types'
+import CompanyOptionsFields from './CompanyOptionsFields.vue'
 import { randomCompanyName, rules, startRanks } from '../lib/company'
 
 /** Screen 2 of crawl-spec §3 bis: name, progression rule, starting Rank. The adventurers come with the first contract. */
@@ -19,6 +20,8 @@ const { t } = useI18n()
 const name = ref(randomCompanyName())
 const rule = ref<CompanyRule>('ordered')
 const rank = ref(1)
+const noOptions: CompanyOptions = { deadline: false, returnEarly: false, affixes: false, generated: false }
+const options = ref<CompanyOptions>({ ...noOptions })
 const ranks = useContractRanks()
 const rankOptions = computed(() =>
   startRanks(rule.value, ranks.data.value ?? []).map((value) => ({ value, label: t('crawl.rank', { rank: value }) })),
@@ -33,6 +36,7 @@ watch(
       name.value = randomCompanyName()
       rule.value = 'ordered'
       rank.value = 1
+      options.value = { ...noOptions }
       create.reset()
     }
   },
@@ -43,7 +47,7 @@ watch(rule, (value) => {
 
 function submit() {
   create.mutate(
-    { name: name.value.trim(), rule: rule.value, startRank: rank.value },
+    { name: name.value.trim(), rule: rule.value, startRank: rank.value, options: options.value },
     { onSuccess: (company) => emit('created', company) },
   )
 }
@@ -92,6 +96,8 @@ function submit() {
         :disabled="rule === 'epic'"
       />
       <p class="hint">{{ t('crawl.new.adventurers') }}</p>
+
+      <CompanyOptionsFields v-model="options" />
 
       <Message v-if="create.error.value" severity="error">{{ create.error.value.message }}</Message>
       <div class="buttons">

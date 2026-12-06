@@ -247,7 +247,7 @@ public sealed class CompaniesEndpointsTests : IDisposable
 
         json.EnumerateObject().Select(p => p.Name).Should().BeSubsetOf(["code", "seat", "company", "rank", "inContract", "board", "myVote", "tally"]);
         json.GetProperty("board").EnumerateArray().Should().NotBeEmpty().And.AllSatisfy(card =>
-            card.EnumerateObject().Select(p => p.Name).Should().BeSubsetOf(["scenario", "title", "rank", "kind", "lootLevel", "encounters", "minutes", "packs", "done"]));
+            card.EnumerateObject().Select(p => p.Name).Should().BeSubsetOf(["scenario", "title", "rank", "kind", "lootLevel", "encounters", "minutes", "packs", "done", "affix", "roundLimit", "code"]));
         var text = json.GetRawText();
         text.Should().NotContainAny("party", "chronicle", "seed", "nodes", "narrative", "endConditions", "events");
     }
@@ -333,6 +333,83 @@ public sealed class CompaniesEndpointsTests : IDisposable
             .Company.UnlockedAdventurers.Should().Equal("demo:adventurer/wren");
         var next = await ReadAsync<CompaniesEndpoints.LaunchResponse>(await client.PostAsJsonAsync($"/api/companies/{other}/contracts", new { scenario = Forest }, Token));
         next.Game.State.Preparation!.Adventurers.Should().Contain(a => a.Name == "Wren" && !a.Hidden);
+    }
+
+    [Fact]
+    public async Task ACompanyWithItsOptions_ShowsTheDeadline_AndGivesAContractUp_KeepingWhatWasFound()
+    {
+        using var factory = new DemoFactory(_saves);
+        var client = factory.CreateClient();
+        var created = await ReadAsync<CompanyView>(await client.PostAsJsonAsync("/api/companies",
+            new { name = "The Hasty", options = new { deadline = true, returnEarly = true } }, Token));
+        var id = created.Company.Id;
+        created.Company.Options.Should().Be(new CompanyOptions { Deadline = true, ReturnEarly = true });
+        created.Board.Should().ContainSingle().Which.RoundLimit.Should().Be(2 * ContractTerms.RoundsPerEncounter, "two encounters");
+
+        var launched = await ReadAsync<CompaniesEndpoints.LaunchResponse>(await client.PostAsJsonAsync($"/api/companies/{id}/contracts", new { scenario = Forest }, Token));
+        var game = launched.Game.Id;
+        launched.Game.State.Options!.Company!.Should().Match<CompanyLaunch>(c => c.RoundLimit == 12 && c.ReturnEarly);
+        await OkAsync(client.PutAsJsonAsync($"/api/games/{game}/preparation/adventurers", new { adventurer = "Mira" }, Token));
+        await SettleAsync(client, await OkAsync(client.PostAsync($"/api/games/{game}/preparation/departure", null, Token)));
+        var view = await SettleAsync(client, await OkAsync(client.PostAsync($"/api/games/{game}/encounter/end-conditions/chest", null, Token)));
+        view.State.Campaign.CurrentNode.Should().Be("outpost");
+        var gold = view.State.Campaign.Gold;
+        view = await AnswerAsync(client, game, "explore");
+        view.State.Prompt!.Options.Should().Contain(o => o.Id == "abandon");
+        view = await AnswerAsync(client, game, "abandon");
+        view.State.Ending.Should().Be("@abandoned");
+
+        var after = await client.GetFromJsonAsync<CompanyView>($"/api/companies/{id}", JsonDefaults.Options, Token);
+        after!.Company.Chronicle.Should().ContainSingle().Which.Outcome.Should().Be(ChronicleOutcomes.Abandoned);
+        after.Company.Rank.Should().Be(1, "a contract given up counts as failed");
+        after.Company.Party!.Gold.Should().Be(gold, "what was found is kept");
+        after.Company.Party.Party.Should().OnlyContain(a => a.Xp == 5, "the chest's XP too");
+
+        // The options change in the settings, for the next contracts
+        var changed = await ReadAsync<CompanyView>(await client.PatchAsJsonAsync($"/api/companies/{id}", new { options = new { affixes = true } }, Token));
+        changed.Company.Options.Should().Be(new CompanyOptions { Affixes = true });
+        changed.Board.Should().OnlyContain(c => c.RoundLimit == null);
+        (await client.GetFromJsonAsync<List<CompanySummary>>("/api/companies", JsonDefaults.Options, Token))!
+            .Single(c => c.Id == id).Failures.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task AGeneratedContract_IsOnTheBoard_AndIsPlayedToItsConclusion()
+    {
+        using var factory = new DemoFactory(_saves);
+        var client = factory.CreateClient();
+        var created = await ReadAsync<CompanyView>(await client.PostAsJsonAsync("/api/companies",
+            new { name = "The Wanderers", rule = "free", startRank = 2, options = new { generated = true } }, Token));
+        var id = created.Company.Id;
+        var card = created.Board.Should().ContainSingle(c => c.Kind == "generated").Subject;
+        card.Code.Should().NotBeNull("the seed is shown at the table");
+        card.Scenario.Should().Be(ContractGenerator.IdOf(2, card.Code!.Value));
+        (await ReadAsync<CompanyView>(await client.GetAsync($"/api/companies/{id}", Token))).Board.Should().BeEquivalentTo(created.Board, "the same seed, the same board");
+
+        var scenario = await client.GetFromJsonAsync<Scenario>($"/api/scenarios/generated/{card.Scenario.Split('/')[1]}", JsonDefaults.Options, Token);
+        scenario!.Kind.Should().Be("crawl");
+        var game = (await ReadAsync<CompaniesEndpoints.LaunchResponse>(await client.PostAsJsonAsync($"/api/companies/{id}/contracts", new { scenario = card.Scenario }, Token))).Game.Id;
+        await OkAsync(client.PutAsJsonAsync($"/api/games/{game}/preparation/adventurers", new { adventurer = "Mira" }, Token));
+        var view = await OkAsync(client.PostAsync($"/api/games/{game}/preparation/departure", null, Token));
+        for (var i = 0; i < 60 && view.State.Status != GameStatus.Finished; i++)
+        {
+            if (view.State.Encounter is { Ended: false } encounter && view.State.Prompt?.Kind != PromptKinds.Continue)
+            {
+                var win = scenario.Nodes.Single(n => n.Id == encounter.Node).EndConditions.First(e => e.Kind == "win").Id;
+                view = await OkAsync(client.PostAsync($"/api/games/{game}/encounter/end-conditions/{win}", null, Token));
+                continue;
+            }
+
+            var prompt = view.State.Prompt!;
+            view = await AnswerAsync(client, game, prompt.Kind == PromptKinds.Continue ? "continue"
+                : prompt.Options.FirstOrDefault(o => o.Id == "explore")?.Id ?? prompt.Options.First(o => o.Id.StartsWith("venture:", StringComparison.Ordinal)).Id);
+        }
+
+        view.State.Ending.Should().Be("@victory");
+        var after = await client.GetFromJsonAsync<CompanyView>($"/api/companies/{id}", JsonDefaults.Options, Token);
+        after!.Company.Chronicle.Should().ContainSingle().Which.Should().Match<ChronicleEntry>(e =>
+            e.Outcome == ChronicleOutcomes.Success && e.Scenario == card.Scenario && e.Encounters.Count == card.Encounters);
+        after.Company.Party!.Gold.Should().BeGreaterThanOrEqualTo(50, "the conclusion's bonus");
     }
 
     [Fact]

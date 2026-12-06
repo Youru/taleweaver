@@ -16,6 +16,11 @@ internal sealed partial class Session
     private const string ExploreOption = "explore";
     private const string QuestPrefix = "quest:";
     private const string VenturePrefix = "venture:";
+
+    /// <summary>A company gives its contract up (crawl-spec C3): the game ends on <see cref="Abandoned"/>.</summary>
+    public const string AbandonOption = "abandon";
+
+    public const string Abandoned = "@abandoned";
     private const string BountyPrefix = "bounty:";
     private const int ActiveGroupSize = 4;
 
@@ -172,8 +177,16 @@ internal sealed partial class Session
         }
 
         var exits = open.Select(w => new PromptOption(VenturePrefix + Number(w.Index), w.Exit.Label ?? Text(w.Exit.Node, w.Exit.Node)));
-        Ask(PromptKinds.StoryRound, Text("Explore: choose a Side Quest, or Venture Forth.", "Explorer : choisir une quête annexe, ou continuer l'histoire."), quests.Concat(bounties).Concat(exits));
+        IEnumerable<PromptOption> giveUp = CanAbandon()
+            ? [new PromptOption(AbandonOption, Text("Give the contract up and go back to the office", "Abandonner le contrat et rentrer au bureau"))]
+            : [];
+        Ask(PromptKinds.StoryRound, Text("Explore: choose a Side Quest, or Venture Forth.", "Explorer : choisir une quête annexe, ou continuer l'histoire."), quests.Concat(bounties).Concat(exits).Concat(giveUp));
     }
+
+    /// <summary>A company's contract with "return early", between two encounters: at least one was played.</summary>
+    private bool CanAbandon() =>
+        Options.Company is { ReturnEarly: true } && State.Bounty is null
+        && State.Campaign.VisitedNodes.Any(id => Campaign.Nodes.FirstOrDefault(n => n.Id == id) is { IsEncounter: true });
 
     private void AnswerStoryRound(string option)
     {
@@ -185,6 +198,15 @@ internal sealed partial class Session
             round.Phase = StoryRoundPhases.Explore;
             Log("storyRoundExplore", args: Args(("node", node.Id)));
             AskStoryRound();
+            return;
+        }
+
+        if (option == AbandonOption && CanAbandon())
+        {
+            // What was found is kept, not the bonus; the company counts the contract as failed
+            State.Campaign.StoryRound = null;
+            Log("contractAbandoned", args: Args(("node", node.Id)));
+            GoToNode(Abandoned);
             return;
         }
 

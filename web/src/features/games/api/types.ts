@@ -79,7 +79,18 @@ export interface GameOptions {
   favorableConditions?: boolean
   reconnaissance?: boolean
   /** A Crawl contract played by a company (Crawl tab); set by the API, never by the launch dialog. */
-  company?: { id: string; name?: string | null; rule?: string | null; rank: number } | null
+  company?: {
+    id: string
+    name?: string | null
+    rule?: string | null
+    rank: number
+    /** The Vanguard's deadline in rounds played (crawl-spec C2). */
+    roundLimit?: number | null
+    /** night, pursuit, inKind, cleanJob (C6). */
+    affix?: string | null
+    /** The contract may be given up at a Story Round (C3). */
+    returnEarly?: boolean
+  } | null
 }
 
 export interface AbraxisGame {

@@ -34,12 +34,13 @@ public sealed record CompanySummary(
         c.Id, c.Name, c.Rule, c.Rank, c.Status, c.Party?.Gold ?? 0,
         c.Party?.Party.Select(a => a.Name).ToList() ?? [],
         c.Chronicle.Count(e => e.Outcome == ChronicleOutcomes.Success),
-        c.Chronicle.Count(e => e.Outcome == ChronicleOutcomes.GameOver),
+        c.Chronicle.Count(e => e.Outcome is ChronicleOutcomes.GameOver or ChronicleOutcomes.Abandoned),
         c.UpdatedAt,
         c.CurrentGame);
 }
 
-public sealed class CompanyService(CompanyStore companies, ContractCatalog contracts, CompanySettler settler, GameRunner runner, IGameStore games, RoomService rooms, TimeProvider time)
+public sealed class CompanyService(CompanyStore companies, ContractCatalog contracts, CompanySettler settler, GameRunner runner, IGameStore games, RoomService rooms, TimeProvider time,
+    GeneratedContracts generated)
 {
     public static class Errors
     {
@@ -67,7 +68,8 @@ public sealed class CompanyService(CompanyStore companies, ContractCatalog contr
     public async Task<IReadOnlyList<CompanySummary>> ListAsync(CancellationToken cancellationToken) =>
         (await companies.ListAsync(cancellationToken)).Select(CompanySummary.Of).ToList();
 
-    public async Task<Result<CompanyView>> CreateAsync(string name, string? rule, int? startRank, CancellationToken cancellationToken)
+    public async Task<Result<CompanyView>> CreateAsync(string name, string? rule, int? startRank, CancellationToken cancellationToken,
+        CompanyOptions? options = null)
     {
         rule ??= CompanyRules.Ordered;
         if (!CompanyRules.IsKnown(rule))
@@ -99,21 +101,22 @@ public sealed class CompanyService(CompanyStore companies, ContractCatalog contr
             CreatedAt = now,
             UpdatedAt = now,
             Board = new ContractBoard { Seed = Random.Shared.Next() },
+            Options = options ?? new CompanyOptions(),
         };
         await companies.SaveAsync(company, cancellationToken);
-        return View(company, all, false);
+        return View(company, all, false, await GeneratedAsync(company, cancellationToken));
     }
 
     public Task<Result<CompanyView>> GetAsync(string id, CancellationToken cancellationToken) =>
         ChangeAsync(id, (company, _) => Task.FromResult<Result<Company>>(company), cancellationToken);
 
     public async Task<Result<CompanyView>> UpdateAsync(string id, string? name, int? rank, bool? archived, CancellationToken cancellationToken,
-        IReadOnlyList<string>? unlocked = null)
+        IReadOnlyList<string>? unlocked = null, CompanyOptions? options = null)
     {
-        var view = await ChangeRulesAsync(id, name, rank, archived, unlocked, cancellationToken);
-        if (view.IsSuccess && rank is not null)
+        var view = await ChangeRulesAsync(id, name, rank, archived, unlocked, options, cancellationToken);
+        if (view.IsSuccess && (rank is not null || options is not null))
         {
-            // Another Rank, another board
+            // Another Rank (or other options: other cards), another board
             await rooms.ClearVotesAsync(id, cancellationToken);
         }
 
@@ -121,9 +124,15 @@ public sealed class CompanyService(CompanyStore companies, ContractCatalog contr
     }
 
     private Task<Result<CompanyView>> ChangeRulesAsync(string id, string? name, int? rank, bool? archived, IReadOnlyList<string>? unlocked,
-        CancellationToken cancellationToken) =>
+        CompanyOptions? options, CancellationToken cancellationToken) =>
         ChangeAsync(id, (company, all) =>
         {
+            // A contract in progress keeps the terms it was launched with: the next ones change
+            if (options is not null)
+            {
+                company = company with { Options = options };
+            }
+
             // The GM ticks an unlock by hand (a Hidden Card read elsewhere, the book's "all, spoiler accepted")
             if (unlocked is not null)
             {
@@ -193,8 +202,15 @@ public sealed class CompanyService(CompanyStore companies, ContractCatalog contr
             }
 
             var rank = company.Board.Rank ?? company.Rank;
-            var board = ContractCatalog.Draw(all, rank, company.Board, Won(company));
-            if (board.All(c => c.Scenario != scenario))
+            var board = ContractCatalog.Draw(all, rank, company.Board, Won(company), company.Options, await GeneratedAsync(company, cancellationToken));
+            // A generated contract may also be asked by its seed (shared at the table), at the board's Rank
+            var card = board.FirstOrDefault(c => c.Scenario == scenario)
+                ?? (company.Options.Generated && ContractGenerator.TryParse(scenario, out var asked, out var seed) && asked == rank
+                    ? await generated.CardAsync(rank, seed, cancellationToken) is { } asked1
+                        ? asked1 with { RoundLimit = company.Options.Deadline ? ContractTerms.RoundLimit(asked1.Encounters, null) : null }
+                        : null
+                    : null);
+            if (card is null)
             {
                 return Errors.NotOnBoard(scenario);
             }
@@ -203,6 +219,8 @@ public sealed class CompanyService(CompanyStore companies, ContractCatalog contr
             {
                 Id = company.Id, Name = company.Name, Rule = company.Rule, Rank = rank, Party = company.Party,
                 UnlockedAdventurers = company.UnlockedAdventurers,
+                // The card's terms (C2, C6) and the company's choice (C3), kept with the game
+                RoundLimit = card.RoundLimit, Affix = card.Affix, ReturnEarly = company.Options.ReturnEarly,
             };
             var game = await runner.StartAsync(scenario, [], new GameOptions { Company = launch }, cancellationToken);
             if (!game.IsSuccess)
@@ -235,7 +253,7 @@ public sealed class CompanyService(CompanyStore companies, ContractCatalog contr
         // Its game is not imported with it: the company comes back to its office
         var company = file with { Id = Guid.NewGuid().ToString("N"), CurrentGame = null, CurrentScenario = null, UpdatedAt = time.GetUtcNow() };
         await companies.SaveAsync(company, cancellationToken);
-        return View(company, await contracts.AllAsync(cancellationToken), false);
+        return View(company, await contracts.AllAsync(cancellationToken), false, await GeneratedAsync(company, cancellationToken));
     }
 
     public Task<bool> DeleteAsync(string id, CancellationToken cancellationToken) => companies.DeleteAsync(id, cancellationToken);
@@ -273,18 +291,22 @@ public sealed class CompanyService(CompanyStore companies, ContractCatalog contr
             }
 
             await companies.SaveAsync(changed.Value, cancellationToken);
-            return View(changed.Value, all, finished);
+            return View(changed.Value, all, finished, await GeneratedAsync(changed.Value, cancellationToken));
         }, cancellationToken);
 
     private static HashSet<string> Won(Company company) =>
         company.Chronicle.Where(e => e.Outcome == ChronicleOutcomes.Success).Select(e => e.Scenario).ToHashSet();
 
-    private static CompanyView View(Company company, IReadOnlyList<ContractCard> all, bool finished)
+    /// <summary>The generated contracts of the company's board (C5), when it plays them.</summary>
+    private async Task<IReadOnlyList<ContractCard>?> GeneratedAsync(Company company, CancellationToken cancellationToken) =>
+        company.Options.Generated ? await generated.ForBoardAsync(company.Board.Rank ?? company.Rank, company.Board, cancellationToken) : null;
+
+    private static CompanyView View(Company company, IReadOnlyList<ContractCard> all, bool finished, IReadOnlyList<ContractCard>? generated)
     {
         var max = ContractCatalog.MaxRank(all);
         var rank = company.Board.Rank ?? company.Rank;
         var ranks = all.Select(c => c.Rank).Distinct().Order().ToList();
-        return new CompanyView(company, rank, ContractCatalog.Draw(all, rank, company.Board, Won(company)),
+        return new CompanyView(company, rank, ContractCatalog.Draw(all, rank, company.Board, Won(company), company.Options, generated),
             company.Board.Redraws == 0 && company.CurrentGame is null && company.Status == CompanyStatuses.Active, max, ranks, finished);
     }
 }

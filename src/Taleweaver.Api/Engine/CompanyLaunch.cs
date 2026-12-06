@@ -28,6 +28,15 @@ public sealed record CompanyLaunch
 
     /// <summary>The company's unlocked adventurers: offered with the base ones when its party is made (crawl-spec §7 q. 3).</summary>
     public IReadOnlyList<string> UnlockedAdventurers { get; init; } = [];
+
+    /// <summary>The Vanguard's deadline in rounds played (crawl-spec C2); null without one.</summary>
+    public int? RoundLimit { get; init; }
+
+    /// <summary>The contract's affix (C6, <see cref="ContractAffixes"/>); null without one.</summary>
+    public string? Affix { get; init; }
+
+    /// <summary>The party may give the contract up at a Story Round between two encounters (C3).</summary>
+    public bool ReturnEarly { get; init; }
 }
 
 public static class CompanyRules
@@ -55,8 +64,13 @@ public static class CompanyContract
     /// rules); afterwards a Story Round with the contract's Store comes first (rulebook p. 9: "ignore the setup, go to
     /// Shop and Train").
     /// </summary>
-    public static Scenario Adapt(Scenario contract, CompanyLaunch? launch)
+    public static Scenario Adapt(Scenario contract, CompanyLaunch? launch, Catalog? catalog = null)
     {
+        if (launch?.Affix == ContractAffixes.Night)
+        {
+            contract = ContractAffixes.AtNight(contract, catalog);
+        }
+
         if (launch?.Party is null || contract.Nodes.Any(n => n.Id == ShopNode))
         {
             return contract;

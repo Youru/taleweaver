@@ -1,0 +1,65 @@
+{
+  "packs": [
+    "demo"
+  ],
+  "patrons": [
+    {
+      "en": "The miller",
+      "fr": "Le meunier"
+    },
+    {
+      "en": "The village elder",
+      "fr": "L’ancienne du village"
+    },
+    {
+      "en": "A travelling merchant",
+      "fr": "Une marchande ambulante"
+    }
+  ],
+  "targets": [
+    {
+      "en": "the stolen cart",
+      "fr": "la charrette volée"
+    },
+    {
+      "en": "the missing shepherd",
+      "fr": "le berger disparu"
+    },
+    {
+      "en": "the bandits’ hoard",
+      "fr": "le magot des bandits"
+    }
+  ],
+  "titles": [
+    {
+      "en": "{target}, for {patron}",
+      "fr": "{target}, pour {patron}"
+    }
+  ],
+  "hooks": [
+    {
+      "en": "{patron} posts a contract at the Vanguard’s office: {target}. The pay is fair, the road is not.",
+      "fr": "{patron} dépose un contrat au bureau du Vanguard : {target}. La paie est honnête, la route beaucoup moins."
+    }
+  ],
+  "breathers": [
+    {
+      "en": "A woodcutters’ hut offers a fire and a few wares.",
+      "fr": "Une cabane de bûcherons offre un feu et quelques marchandises."
+    }
+  ],
+  "conclusions": [
+    {
+      "en": "{patron} pays the Vanguard’s due: {target}, done.",
+      "fr": "{patron} paie son dû au Vanguard : {target}, c’est fait."
+    }
+  ],
+  "ranks": {
+    "2": {
+      "startingGold": 60,
+      "startingXp": 3,
+      "bonus": 50,
+      "partySize": 2
+    }
+  }
+}

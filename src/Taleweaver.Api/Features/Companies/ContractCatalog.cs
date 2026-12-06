@@ -1,3 +1,4 @@
+using Taleweaver.Api.Engine;
 using Taleweaver.Api.Content;
 using Taleweaver.Api.Storage;
 
@@ -16,7 +17,10 @@ public sealed record ContractCard(
     int Encounters,
     int Minutes,
     IReadOnlyList<string> Packs,
-    bool Done = false);
+    bool Done = false,
+    string? Affix = null,
+    int? RoundLimit = null,
+    int? Code = null);
 
 /// <summary>
 /// Where the contracts of a Rank come from (crawl-spec B3: substitution by Rank). Today the Crawl scenarios of the
@@ -101,6 +105,65 @@ public sealed class BountyScenarioSource(IContentStore content, CatalogProvider 
     }
 }
 
+/// <summary>
+/// The contracts of the generated crawl (crawl-spec C5) for a board: three seeds drawn from the board's own, each
+/// contract made, then kept only if the checker finds no error and its packs are enabled.
+/// </summary>
+public sealed class GeneratedContracts(ContractGenerator generator, CatalogProvider catalogs, ILogger<GeneratedContracts>? logger = null)
+{
+    /// <summary>The seeds are shown at the table: short numbers.</summary>
+    public const int Seeds = 1_000_000;
+
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, ContractCard?> _cards = new();
+
+    public static int SeedOf(ContractBoard board, int rank, int index) =>
+        (int)(unchecked((uint)((((board.Seed * 31) + rank) * 31 + board.Redraws) * 31 + index) * 2654435761u) % Seeds);
+
+    public async Task<IReadOnlyList<ContractCard>> ForBoardAsync(int rank, ContractBoard board, CancellationToken cancellationToken)
+    {
+        var cards = new List<ContractCard>();
+        for (var i = 0; i < ContractCatalog.BoardSize; i++)
+        {
+            if (await CardAsync(rank, SeedOf(board, rank, i), cancellationToken) is { } card && cards.All(c => c.Scenario != card.Scenario))
+            {
+                cards.Add(card);
+            }
+        }
+
+        return cards;
+    }
+
+    public async Task<ContractCard?> CardAsync(int rank, int seed, CancellationToken cancellationToken)
+    {
+        var id = ContractGenerator.IdOf(rank, seed);
+        if (_cards.TryGetValue(id, out var known))
+        {
+            return known;
+        }
+
+        ContractCard? card = null;
+        if (await generator.GenerateAsync(rank, seed, cancellationToken) is { } scenario)
+        {
+            var catalog = await catalogs.GetAsync(cancellationToken);
+            var enabled = catalog.Packs.Select(p => p.Id).ToHashSet();
+            var report = ScenarioChecker.Check(scenario, catalog);
+            if (!report.IsValid)
+            {
+                logger?.LogWarning("Generated contract {Id} left out: {Errors}", id, string.Join("; ", report.Errors.Select(e => e.Message)));
+            }
+            else if (scenario.Packs.All(enabled.Contains))
+            {
+                var encounters = scenario.Nodes.Count(n => n.IsEncounter);
+                card = new ContractCard(id, scenario.Title, rank, "generated", CompanyContract.LootLevelOfRank(rank), encounters,
+                    encounters * 40, scenario.Packs, Code: seed);
+            }
+        }
+
+        _cards[id] = card;
+        return card;
+    }
+}
+
 /// <summary>The contracts of every source, and the board drawn from them.</summary>
 public sealed class ContractCatalog(IEnumerable<IContractSource> sources)
 {
@@ -122,18 +185,43 @@ public sealed class ContractCatalog(IEnumerable<IContractSource> sources)
 
     /// <summary>
     /// Three contracts of the Rank, always the same for a seed and a draw. Those the company already won are not
-    /// left out, but come after the others.
+    /// left out, but come after the others. With the company's options, each card carries its deadline (C2) and,
+    /// one time in two, an affix (C6), drawn by the same seed: whatever source the contract comes from.
     /// </summary>
-    public static IReadOnlyList<ContractCard> Draw(IReadOnlyList<ContractCard> all, int rank, ContractBoard board, IReadOnlyCollection<string> won)
+    public static IReadOnlyList<ContractCard> Draw(IReadOnlyList<ContractCard> all, int rank, ContractBoard board, IReadOnlyCollection<string> won,
+        CompanyOptions? options = null, IReadOnlyList<ContractCard>? generated = null)
     {
-        var random = new Random(unchecked(((board.Seed * 31) + rank) * 31 + board.Redraws) & int.MaxValue);
-        return all.Where(c => c.Rank == rank)
+        var seed = unchecked(((board.Seed * 31) + rank) * 31 + board.Redraws) & int.MaxValue;
+        var random = new Random(seed);
+        var cards = all.Where(c => c.Rank == rank)
             .Select(c => c with { Done = won.Contains(c.Scenario) })
             .Select(c => (Card: c, Key: random.Next()))
             .OrderBy(x => x.Card.Done)
             .ThenBy(x => x.Key)
             .Take(BoardSize)
             .Select(x => x.Card)
+            .ToList();
+        // The generated crawl (C5): one place on the board, or every place the other sources leave empty
+        if (generated is { Count: > 0 })
+        {
+            var places = Math.Min(generated.Count, Math.Max(1, BoardSize - cards.Count));
+            cards = [.. cards.Take(BoardSize - places), .. generated.Take(places)];
+        }
+
+        if (options is null)
+        {
+            return cards;
+        }
+
+        // Another sequence than the order's: turning the affixes on does not change the contracts drawn
+        var affixes = new Random(unchecked(seed * 17 + 5) & int.MaxValue);
+        var offered = ContractAffixes.Offered(options.Deadline);
+        return cards.Select(card =>
+            {
+                var roll = affixes.Next(2 * offered.Count);
+                var affix = options.Affixes && roll < offered.Count ? offered[roll] : null;
+                return card with { Affix = affix, RoundLimit = options.Deadline ? ContractTerms.RoundLimit(card.Encounters, affix) : null };
+            })
             .ToList();
     }
 }

@@ -55,7 +55,10 @@ const votes = (scenario: string) => view.data.value?.tally.find((v) => v.scenari
               {{ t('crawl.office.encounters', { n: card.encounters }) }} ·
               {{ t('crawl.office.minutes', { n: card.minutes }) }}
               <template v-if="card.lootLevel"> · {{ t(`crawl.loot.${card.lootLevel}`, card.lootLevel) }}</template>
+              <template v-if="card.code != null"> · {{ t('crawl.generatedCard', { code: card.code }) }}</template>
+              <template v-if="card.roundLimit"> · {{ t('crawl.roundLimit', { n: card.roundLimit }) }}</template>
             </span>
+            <Tag v-if="card.affix" :value="t(`crawl.affix.${card.affix}`)" severity="warn" />
             <Tag v-if="card.done" :value="t('crawl.office.done')" severity="success" />
           </div>
           <span class="count" :aria-label="t('crawl.phone.votes', { n: votes(card.scenario) })">{{

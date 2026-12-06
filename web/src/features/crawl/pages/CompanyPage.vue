@@ -6,6 +6,7 @@ import { storeToRefs } from 'pinia'
 import Button from 'primevue/button'
 import Card from 'primevue/card'
 import Checkbox from 'primevue/checkbox'
+import InputNumber from 'primevue/inputnumber'
 import InputText from 'primevue/inputtext'
 import Message from 'primevue/message'
 import ProgressSpinner from 'primevue/progressspinner'
@@ -24,7 +25,8 @@ import {
   useRedrawContracts,
   useUpdateCompany,
 } from '../api/queries'
-import type { ChronicleEntry } from '../api/types'
+import type { ChronicleEntry, CompanyOptions } from '../api/types'
+import CompanyOptionsFields from '../components/CompanyOptionsFields.vue'
 import OfficeRoomPanel from '../components/OfficeRoomPanel.vue'
 import { epicRecap, insignia, totalXp } from '../lib/company'
 
@@ -91,6 +93,14 @@ function play(scenario: string) {
   launch.mutate(scenario, { onSuccess: ({ game }) => void router.push({ name: 'play', params: { id: game.id } }) })
 }
 
+/** A generated contract asked by its seed (C5), at the board's Rank: the same seed, the same contract. */
+const seed = ref<number | null>(null)
+function playSeed() {
+  const rank = view.data.value?.boardRank
+  if (seed.value == null || !rank) return
+  play(`generated:scenario/crawl-${rank}-${Math.trunc(seed.value)}`)
+}
+
 function rename() {
   const name = renaming.value?.trim()
   if (name) update.mutate({ name }, { onSuccess: () => (renaming.value = null) })
@@ -107,6 +117,18 @@ function destroy() {
     rejectProps: { label: t('common.cancel'), severity: 'secondary', text: true },
     accept: () => remove.mutate(props.id, { onSuccess: () => void router.push({ name: 'crawl' }) }),
   })
+}
+
+/** The palier C options (crawl-spec C2, C3, C6): changed for the next contracts. */
+const options = computed<CompanyOptions>({
+  get: () => ({ deadline: false, returnEarly: false, affixes: false, generated: false, ...view.data.value?.company.options }),
+  set: (value) => update.mutate({ options: value }),
+})
+
+/** What became of the conclusion's bonus, in words. */
+function bonusLine(entry: ChronicleEntry): string {
+  if (!entry.bonus) return ''
+  return t(`crawl.bonus.${entry.bonus}`, { gold: entry.bonusGold ?? 0, rounds: entry.rounds ?? 0, limit: entry.roundLimit ?? 0 })
 }
 
 function outcomeSeverity(entry: ChronicleEntry): 'success' | 'danger' | 'secondary' {
@@ -291,6 +313,12 @@ function outcomeSeverity(entry: ChronicleEntry): 'success' | 'danger' | 'seconda
               <span v-if="contract.lootLevel">· {{ t(`crawl.loot.${contract.lootLevel}`, contract.lootLevel) }}</span>
               <Tag v-if="contract.done" :value="t('crawl.office.done')" severity="success" />
               <Tag
+                v-if="contract.affix"
+                :value="t(`crawl.affix.${contract.affix}`)"
+                :title="t(`crawl.affixHint.${contract.affix}`)"
+                severity="warn"
+              />
+              <Tag
                 v-if="office.data.value?.status === 'open'"
                 :value="t('crawl.room.votes', { n: votesFor(contract.scenario) })"
                 severity="info"
@@ -301,6 +329,9 @@ function outcomeSeverity(entry: ChronicleEntry): 'success' | 'danger' | 'seconda
                 {{ t('crawl.office.encounters', { n: contract.encounters }) }} ·
                 {{ t('crawl.office.minutes', { n: contract.minutes }) }} · {{ contract.packs.join(', ') }}
               </p>
+              <p v-if="contract.code != null" class="hint">{{ t('crawl.generatedCard', { code: contract.code }) }}</p>
+              <p v-if="contract.roundLimit" class="hint">{{ t('crawl.roundLimit', { n: contract.roundLimit }) }}</p>
+              <p v-if="contract.affix" class="hint">{{ t(`crawl.affixHint.${contract.affix}`) }}</p>
             </template>
             <template #footer>
               <Button
@@ -314,7 +345,16 @@ function outcomeSeverity(entry: ChronicleEntry): 'success' | 'danger' | 'seconda
             </template>
           </Card>
         </div>
+        <form v-if="active && company.options?.generated && !company.currentGame" class="seed" @submit.prevent="playSeed">
+          <label for="contract-seed">{{ t('crawl.seed.label') }}</label>
+          <InputNumber v-model="seed" input-id="contract-seed" :use-grouping="false" :min="0" :max="999999" size="small" />
+          <Button type="submit" icon="pi pi-play" size="small" :label="t('crawl.seed.play')" :disabled="seed == null" />
+        </form>
         <OfficeRoomPanel v-if="active" :id="id" :room="office.data.value" :titles="boardTitles" class="room" />
+      </section>
+
+      <section v-if="active">
+        <CompanyOptionsFields v-model="options" :disabled="update.isPending.value" />
       </section>
 
       <section :aria-labelledby="'chronicle-title'">
@@ -339,6 +379,9 @@ function outcomeSeverity(entry: ChronicleEntry): 'success' | 'danger' | 'seconda
               </template>
             </p>
             <p v-else class="hint">{{ t('crawl.office.lost') }}</p>
+            <p v-if="entry.affix" class="hint">{{ t(`crawl.affix.${entry.affix}`) }}</p>
+            <p v-if="entry.bonus && entry.bonus !== 'kept'" class="hint">{{ bonusLine(entry) }}</p>
+            <p v-if="entry.outcome === 'abandoned'" class="hint">{{ t('crawl.abandonedHint') }}</p>
             <p v-if="entry.fallen.length" class="hint">
               {{ t('crawl.office.fallen', { list: entry.fallen.join(', ') }) }}
             </p>
@@ -414,6 +457,12 @@ h2 {
   flex-wrap: wrap;
   gap: 0.75rem;
   align-items: baseline;
+}
+.seed {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0.5rem 0;
 }
 .board-head {
   display: flex;

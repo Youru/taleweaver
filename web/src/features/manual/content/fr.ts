@@ -156,6 +156,10 @@ export const fr: Manual = {
               text: 'À la fin du contrat, [[ending.office]] ramène au bureau. Une conclusion rend à la compagnie or, objets et XP, et s’inscrit dans [[crawl.office.chronicle]]. Un Game Over la remet comme elle était au lancement du contrat : tout ce qu’il avait rapporté est perdu. Les aventuriers récupèrent entre deux contrats.',
             },
             {
+              title: 'Options de la compagnie',
+              text: 'Désactivées par défaut, elles se cochent à la création ou plus tard sur la page de la compagnie, pour les contrats suivants. [[crawl.options.deadline]] donne à chaque contrat une limite en rounds, affichée pendant la partie ; la dépasser fait perdre la prime de conclusion. [[crawl.options.returnEarly]] ajoute, aux étapes de boutique entre deux rencontres, un choix pour abandonner le contrat : on garde ce qui a été ramassé, le contrat compte comme raté. [[crawl.options.affixes]] fait porter à certains contrats du tableau une particularité de mise en place, décrite sur leur carte (de nuit, il faut révéler les tuiles à la main). [[crawl.options.generated]] met au tableau un contrat assemblé à partir de rencontres maison, avec sa graine : la noter permet de rejouer le même.',
+            },
+            {
               title: 'Sauvegarder, partager',
               text: '[[crawl.office.export]] donne un fichier de la compagnie ; [[crawl.import]] le recharge, ici ou sur un autre ordinateur. Une compagnie qu’on ne joue plus peut être archivée.',
             },

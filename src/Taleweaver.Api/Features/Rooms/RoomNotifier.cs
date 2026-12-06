@@ -99,6 +99,12 @@ public sealed class RoomNotifier : IGameObserver
         // During a Bounty, the encounter's map is in the Bounty's own scenario
         var played = game.State.Bounty is { } bounty ? await _content.GetScenarioAsync(bounty.Scenario, cancellationToken) : scenario;
         var catalog = await _catalog.GetAsync(cancellationToken);
+        // A contract at night (C6): the phones see the same fog as the GM
+        if (played is not null && game.State.Bounty is null && game.State.Options?.Company?.Affix == ContractAffixes.Night)
+        {
+            played = ContractAffixes.AtNight(played, catalog);
+        }
+
         var view = PlayerViewProjector.Project(game.Id, game.UpdatedAt.ToUnixTimeMilliseconds(), game.State, scenario?.Title, adventurers, room, seat, catalog, scenario, played);
         return view with { Cards = await _cards.FingerprintAsync(game, cancellationToken), Paused = game.Table.Paused };
     }

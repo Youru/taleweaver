@@ -114,6 +114,8 @@ def content_files(scenarios):
     files = [
         *text_files(ROOT / "packs", ".json"),
         *(f for folder in official for f in text_files(folder, ".json")),
+        # The modules of the generated crawl (crawl-spec C5)
+        *(text_files(ROOT / "crawl-modules", ".json") if (ROOT / "crawl-modules").exists() else []),
         *(text_files(book / "chapters", ".md") + [book / "glossary.md"] if (book / "glossary.md").exists() else []),
         # Its translations, line for line (reference/<lang>/rules/rulebook/chapters)
         *(f for lang in ("fr",) for f in text_files(ROOT / "reference" / lang / "rules" / "rulebook" / "chapters", ".md")),

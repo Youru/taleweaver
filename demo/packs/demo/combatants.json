@@ -136,6 +136,74 @@
           "continueDown": false
         }
       ]
+    },
+    {
+      "id": "demo:combatant/wolf-common",
+      "family": "wolf",
+      "name": {
+        "en": "Grey wolf",
+        "fr": "Loup gris"
+      },
+      "miniature": "assets/demo/bandit.png",
+      "baseSize": "1x1",
+      "kind": "intelligent",
+      "lootLevel": "common",
+      "activation": "1-3",
+      "initiativeCards": [
+        "demo:initiative/wolf"
+      ],
+      "stats": {
+        "health": 5,
+        "defense": 1,
+        "movement": 6,
+        "armor": 0,
+        "combatDice": [
+          "plain",
+          "plain"
+        ],
+        "convictionDice": [
+          "plain"
+        ],
+        "castingDie": null
+      },
+      "aiSteps": [
+        {
+          "condition": {
+            "kind": "ask",
+            "text": {
+              "en": "Is an opponent adjacent?",
+              "fr": "Un adversaire est-il adjacent ?"
+            }
+          },
+          "instructions": [
+            {
+              "text": {
+                "en": "Make a [Melee] ATK (bite).",
+                "fr": "Faire une ATQ [Melee] (morsure)."
+              }
+            }
+          ],
+          "continueDown": false
+        },
+        {
+          "condition": {
+            "kind": "always",
+            "text": {
+              "en": "Otherwise",
+              "fr": "Sinon"
+            }
+          },
+          "instructions": [
+            {
+              "text": {
+                "en": "MOVE toward the nearest opponent.",
+                "fr": "Se DÉPLACER vers l'adversaire le plus proche."
+              }
+            }
+          ],
+          "continueDown": false
+        }
+      ]
     }
   ]
 }

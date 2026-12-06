@@ -438,7 +438,9 @@ public sealed class GameRunner(IGameStore games, IContentStore content, CatalogP
         }
 
         // A contract played by a company: its party goes to the Store first (crawl-spec §3 bis)
-        scenario = CompanyContract.Adapt(scenario, options?.Company);
-        return new GameContext(scenario, await catalogs.GetAsync(cancellationToken), new SeededRandomSource(seed)) { Bounties = bounties, Options = options };
+        // (at night: the fog over every tile, C6)
+        var catalog = await catalogs.GetAsync(cancellationToken);
+        scenario = CompanyContract.Adapt(scenario, options?.Company, catalog);
+        return new GameContext(scenario, catalog, new SeededRandomSource(seed)) { Bounties = bounties, Options = options };
     }
 }

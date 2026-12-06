@@ -1,0 +1,137 @@
+{
+  "id": "demo:module/road-ambush",
+  "name": {
+    "en": "The ambush on the road",
+    "fr": "L’embuscade sur la route"
+  },
+  "roles": [
+    "entry",
+    "setback"
+  ],
+  "setting": "forest",
+  "lootLevels": [
+    "common"
+  ],
+  "families": [
+    "bandit"
+  ],
+  "packs": [
+    "demo"
+  ],
+  "intro": {
+    "en": "Bandits wait behind the fallen trunks. {target} cannot be far.",
+    "fr": "Des bandits attendent derrière les troncs abattus. {target} ne doit plus être loin."
+  },
+  "fallback": {
+    "en": "You slip past them through the brush, scratched but free.",
+    "fr": "Vous les contournez par les fourrés, griffés mais libres."
+  },
+  "encounter": {
+    "map": {
+      "tiles": [
+        {
+          "ref": "demo:tile/clearing",
+          "x": 0,
+          "y": 0,
+          "rotation": 0
+        },
+        {
+          "ref": "demo:tile/clearing-east",
+          "x": 6,
+          "y": 0,
+          "rotation": 90
+        }
+      ],
+      "tokens": [
+        {
+          "id": "objective",
+          "type": "demo:token/objective",
+          "x": 10,
+          "y": 3
+        }
+      ],
+      "zones": [
+        {
+          "id": "start",
+          "kind": "startingZone",
+          "rect": {
+            "x": 0,
+            "y": 1,
+            "w": 2,
+            "h": 4
+          }
+        }
+      ]
+    },
+    "setup": {
+      "combatants": [
+        {
+          "family": "bandit",
+          "at": {
+            "x": 6,
+            "y": 2
+          }
+        },
+        {
+          "family": "bandit",
+          "at": {
+            "x": 7,
+            "y": 4
+          }
+        }
+      ]
+    },
+    "endConditions": [
+      {
+        "id": "cleared",
+        "kind": "win",
+        "text": {
+          "en": "Every Bandit is Defeated.",
+          "fr": "Tous les Bandits sont vaincus."
+        },
+        "reward": {
+          "en": "Gain 1 XP.",
+          "fr": "Gagnez 1 XP."
+        },
+        "mechanics": [
+          {
+            "do": "gainXp",
+            "amount": 1,
+            "each": true
+          }
+        ]
+      },
+      {
+        "id": "slipped",
+        "kind": "win",
+        "fallback": true,
+        "text": {
+          "en": "An Adventurer ends their turn on the Objective.",
+          "fr": "Un Aventurier termine son tour sur l’Objectif."
+        },
+        "reward": {
+          "en": "Restore Adventurers.",
+          "fr": "Les Aventuriers récupèrent."
+        },
+        "mechanics": [
+          {
+            "do": "restore"
+          }
+        ]
+      },
+      {
+        "id": "lose",
+        "kind": "lose",
+        "builtIn": "allDefeated",
+        "text": {
+          "en": "All Adventurers are Defeated.",
+          "fr": "Tous les Aventuriers sont vaincus."
+        },
+        "reward": {
+          "en": "Game Over.",
+          "fr": "Fin de la partie."
+        }
+      }
+    ]
+  }
+}

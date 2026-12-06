@@ -31,8 +31,9 @@ public static class GameEngine
     /// 23: a Crawl's Unique Item drawn for the Store of the departure; contracts played by a company.
     /// 24: tokens activated by ending a turn on them or entering them (positions followed), several activation modes,
     /// turnEnd on a token or a tile, enterTerrain, carriedLost, once per Adventurer, moveFigure, adventurers unlocked.
+    /// 25: a company's contract given up at a Story Round ("@abandoned"), its affix (at night: fog over every tile).
     /// </summary>
-    public const int Version = 24;
+    public const int Version = 25;
 
     public static class Errors
     {

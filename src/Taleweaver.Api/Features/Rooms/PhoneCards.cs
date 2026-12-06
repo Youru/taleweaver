@@ -263,6 +263,11 @@ public sealed class PhoneCards(RoomService rooms, IGameStore games, IContentStor
         var scenario = await content.GetScenarioAsync(game.Scenario, cancellationToken);
         var played = game.State.Bounty is { } bounty ? await content.GetScenarioAsync(bounty.Scenario, cancellationToken) : scenario;
         var catalog = await catalogs.GetAsync(cancellationToken);
+        if (played is not null && game.State.Bounty is null && game.State.Options?.Company?.Affix == ContractAffixes.Night)
+        {
+            played = ContractAffixes.AtNight(played, catalog);
+        }
+
         var party = game.State.Campaign.Party.Select(a => a.Name).ToList();
         sight.Add(game.State, PlayerViewProjector.Project(game.Id, 0, game.State, null, party, catalog: catalog, scenario: scenario, played: played));
     }

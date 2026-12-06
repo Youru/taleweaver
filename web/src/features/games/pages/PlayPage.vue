@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { companyShop, companyShopNode } from '../lib/companyShop'
+import { atNight, roundsPlayed } from '../lib/contractTerms'
 import { computed, nextTick, provide, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
@@ -104,7 +105,19 @@ const encounterOver = computed(() => !!encounter.value && isEncounterOver(state.
 // During a Bounty played from a Story Round, its own scenario holds the nodes read
 const scenario = useScenario(() => state.value?.bounty?.scenario ?? game.data.value?.scenario)
 const campaignScenario = useScenario(() => game.data.value?.scenario)
-const node = computed(() => scenario.data.value?.nodes.find((n) => n.id === encounter.value?.node))
+const node = computed(() => {
+  const found = scenario.data.value?.nodes.find((n) => n.id === encounter.value?.node)
+  // A contract at night (crawl-spec C6): the fog over every tile, as the API plays it
+  return state.value?.options?.company?.affix === 'night' && !state.value.bounty
+    ? atNight(found, (ref) => pieces.data.value?.tiles[ref])
+    : found
+})
+/** A company's contract: its affix and the Vanguard's deadline (crawl-spec C2, C6). */
+const contractTerms = computed(() => {
+  const company = state.value?.options?.company
+  if (!company || (!company.roundLimit && !company.affix)) return null
+  return { affix: company.affix, limit: company.roundLimit, rounds: roundsPlayed(state.value?.log ?? []) }
+})
 const cards = useCombatants(() =>
   encounter.value ? cardsInPlay(encounter.value, state.value?.campaign.party ?? []) : [],
 )
@@ -206,6 +219,7 @@ function openDuel(figure: string, target?: string, spell = false, strike?: strin
 function endingLabel(ending: string | undefined) {
   if (ending === '@victory') return t('play.endVictory')
   if (ending === '@defeat') return t('play.endDefeat')
+  if (ending === '@abandoned') return t('play.endAbandoned')
   return ending ?? ''
 }
 
@@ -358,6 +372,21 @@ function moveFigure(figure: string, to: Cell) {
         />
       </Teleport>
       <Message v-if="game.isError.value" severity="warn" :closable="false">{{ t('screens.offline') }}</Message>
+      <Message
+        v-if="contractTerms"
+        :severity="contractTerms.limit && contractTerms.rounds > contractTerms.limit ? 'warn' : 'secondary'"
+        :closable="false"
+        size="small"
+      >
+        <template v-if="contractTerms.affix">
+          <strong :title="t(`crawl.affixHint.${contractTerms.affix}`)">{{ t(`crawl.affix.${contractTerms.affix}`) }}</strong>
+          <template v-if="contractTerms.limit"> · </template>
+        </template>
+        <template v-if="contractTerms.limit">
+          {{ t('crawl.clock', { rounds: contractTerms.rounds, limit: contractTerms.limit }) }}
+          <template v-if="contractTerms.rounds > contractTerms.limit"> · {{ t('crawl.clockLate') }}</template>
+        </template>
+      </Message>
       <PartyHud v-if="!inFight || state.preparation" v-bind="hud" show-xp />
       <Message v-if="commandError" severity="error" closable @close="command.reset()">{{ commandError }}</Message>
       <ReequipNotice

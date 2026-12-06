@@ -24,6 +24,7 @@ import { ApiError } from '@/shared/api/http'
 import { pick } from '@/shared/lib/localized'
 import { usePreferences } from '@/shared/lib/preferences'
 import { useBoardPieces } from '../api/queries'
+import { atNight } from '@/features/games/lib/contractTerms'
 import TableView from '../components/TableView.vue'
 import { boardLayout } from '../lib/layout'
 
@@ -37,7 +38,11 @@ const state = computed(() => game.data.value?.state)
 const encounter = computed(() => state.value?.encounter)
 const arrived = computed(() => arrivedCombatants(state.value?.log))
 const scenario = useScenario(() => game.data.value?.state.bounty?.scenario ?? game.data.value?.scenario)
-const node = computed(() => scenario.data.value?.nodes.find((n) => n.id === encounter.value?.node))
+const node = computed(() => {
+  const found = scenario.data.value?.nodes.find((n) => n.id === encounter.value?.node)
+  // A contract at night (crawl-spec C6): the fog over every tile, as the API plays it
+  return state.value?.options?.company?.affix === 'night' && !state.value.bounty ? atNight(found, (ref) => pieces.data.value?.tiles[ref]) : found
+})
 const cards = useCombatants(() =>
   encounter.value ? cardsInPlay(encounter.value, state.value?.campaign.party ?? []) : [],
 )

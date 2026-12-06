@@ -26,7 +26,7 @@ public static partial class ContentPackFiles
 
     private const string InstalledName = ".installed.json";
 
-    private static readonly string[] Folders = ["packs/", "scenarios/", "assets/", "reference/"];
+    private static readonly string[] Folders = ["packs/", "scenarios/", "assets/", "reference/", "crawl-modules/"];
 
     private static readonly string[] Extensions = [".json", ".md", ".png", ".jpg", ".jpeg", ".webp", ".svg"];
 

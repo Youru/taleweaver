@@ -156,6 +156,10 @@ export const en: Manual = {
               text: 'At the end of the contract, [[ending.office]] brings you back to the office. A conclusion gives the company its Gold, items and XP, and is written in [[crawl.office.chronicle]]. A Game Over puts it back as it was when the contract was launched: everything it brought is lost. The adventurers rest between contracts.',
             },
             {
+              title: 'Company options',
+              text: 'Off by default, they are ticked at creation or later on the company’s page, for the next contracts. [[crawl.options.deadline]] gives each contract a limit in rounds, shown during the game; passing it loses the conclusion’s bonus. [[crawl.options.returnEarly]] adds, at the Store steps between two encounters, a choice to give the contract up: what was picked up is kept, the contract counts as failed. [[crawl.options.affixes]] makes some contracts of the board carry a setup twist, told on their card (at night, the tiles are revealed by hand). [[crawl.options.generated]] puts on the board a contract put together from homemade encounters, with its seed: note it down to play the same one again.',
+            },
+            {
               title: 'Saving, sharing',
               text: '[[crawl.office.export]] gives a file of the company; [[crawl.import]] loads it again, here or on another computer. A company no longer played may be archived.',
             },

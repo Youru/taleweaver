@@ -1,0 +1,118 @@
+{
+  "id": "demo:module/wolf-den",
+  "name": {
+    "en": "The wolves’ den",
+    "fr": "La tanière des loups"
+  },
+  "roles": [
+    "entry",
+    "setback"
+  ],
+  "setting": "forest",
+  "lootLevels": [
+    "common"
+  ],
+  "families": [
+    "wolf"
+  ],
+  "gives": [
+    "trail"
+  ],
+  "packs": [
+    "demo"
+  ],
+  "intro": {
+    "en": "Howls. The pack has caught your scent; past their den runs the trail you need.",
+    "fr": "Des hurlements. La meute a flairé votre piste ; derrière sa tanière court le sentier qu’il vous faut."
+  },
+  "encounter": {
+    "map": {
+      "tiles": [
+        {
+          "ref": "demo:tile/clearing",
+          "x": 0,
+          "y": 0,
+          "rotation": 0
+        },
+        {
+          "ref": "demo:tile/clearing-east",
+          "x": 6,
+          "y": 0,
+          "rotation": 90
+        }
+      ],
+      "tokens": [
+        {
+          "id": "chest",
+          "type": "demo:token/chest",
+          "x": 10,
+          "y": 4
+        }
+      ],
+      "zones": [
+        {
+          "id": "start",
+          "kind": "startingZone",
+          "rect": {
+            "x": 0,
+            "y": 1,
+            "w": 2,
+            "h": 4
+          }
+        }
+      ]
+    },
+    "setup": {
+      "combatants": [
+        {
+          "family": "wolf",
+          "at": {
+            "x": 8,
+            "y": 1
+          }
+        },
+        {
+          "family": "wolf",
+          "at": {
+            "x": 9,
+            "y": 4
+          }
+        }
+      ]
+    },
+    "endConditions": [
+      {
+        "id": "trail",
+        "kind": "win",
+        "text": {
+          "en": "Every Wolf is Defeated: the trail is open.",
+          "fr": "Tous les Loups sont vaincus : le sentier est libre."
+        },
+        "reward": {
+          "en": "Gain 1 XP.",
+          "fr": "Gagnez 1 XP."
+        },
+        "mechanics": [
+          {
+            "do": "gainXp",
+            "amount": 1,
+            "each": true
+          }
+        ]
+      },
+      {
+        "id": "lose",
+        "kind": "lose",
+        "builtIn": "allDefeated",
+        "text": {
+          "en": "All Adventurers are Defeated.",
+          "fr": "Tous les Aventuriers sont vaincus."
+        },
+        "reward": {
+          "en": "Game Over.",
+          "fr": "Fin de la partie."
+        }
+      }
+    ]
+  }
+}
