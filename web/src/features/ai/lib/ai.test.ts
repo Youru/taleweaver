@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { abilityUsed } from './advice'
 import { parseCondition, suggest } from './conditions'
 import {
   inReach,
@@ -127,6 +128,23 @@ describe('conditions', () => {
     expect(parseCondition('Is there an opponent adjacent to an ally within SOI?')).toEqual({ kind: 'opponentNearAlly' })
     expect(parseCondition('Otherwise:')).toEqual({ kind: 'always' })
     expect(parseCondition('Is Alana Burrowed and underneath an opponent?')).toBeUndefined()
+  })
+
+  it('knows whether the step was played this Encounter', () => {
+    const sickle = fig('sickle-1', 'combatant', 0, 0, { damage: 3 })
+    const b = board(sickle, fig('adventurer:Rook', 'adventurer', 2, 0))
+    const text =
+      'Is there an opponent within SOI, this figure has at least 2 Damage, and this Ability has not been used this Encounter?'
+    expect(parseCondition(text)?.kind).toBe('all')
+    expect(suggest(parseCondition(text)!, b, sickle, 4)).toBeUndefined()
+    expect(suggest(parseCondition(text)!, b, sickle, 4, { abilityUsed: false })?.answer).toBe(true)
+    expect(suggest(parseCondition(text)!, b, sickle, 4, { abilityUsed: true })?.answer).toBe(false)
+    const step = { instructions: [{ text: { en: 'Roar.' } }] }
+    const roar = { code: 'aiInstruction', text: { en: 'Roar.' }, args: { instance: 'sickle-1' } }
+    expect(abilityUsed([roar, { code: 'encounter' }], 'sickle-1', step)).toBe(false)
+    expect(abilityUsed([{ code: 'encounter' }, roar], 'sickle-1', step)).toBe(true)
+    expect(abilityUsed([{ code: 'encounter' }, roar], 'sickle-2', step)).toBe(false)
+    expect(abilityUsed([], 'sickle-1', undefined)).toBeUndefined()
   })
 
   it('reads what lies on the figure, its card and the board', () => {

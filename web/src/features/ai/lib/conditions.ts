@@ -31,6 +31,8 @@ export type Condition =
    * any figure (the acting one too), another ally, or an opponent.
    */
   | { kind: 'effectWithin'; who: 'figure' | 'ally' | 'opponent'; effect?: string; has: boolean }
+  /** This step's instructions have not been given to the figure yet this Encounter. */
+  | { kind: 'abilityUnused' }
   /** The acting figure is (or is not) Burrowed, Latched… (an Effect the GM puts on the figure). */
   | { kind: 'selfEffect'; effect: string; has: boolean }
   /** Tokens on its card ("itlum-shard"), between `min` and `max`. */
@@ -69,6 +71,18 @@ export function parseCondition(text: string): Condition | undefined {
     .replace(/op ?onent/g, 'opponent')
     .trim()
   if (/^otherwise/.test(t)) return { kind: 'always' }
+  // "…and this Ability hasn't been used (this Encounter)?": the rest, and the step not played yet
+  const unused = /^(.*?),? and this ability (?:hasn't|has not) been used(?: this encounter)?\??$/.exec(t)
+  if (unused) {
+    const [first, ...more] = unused[1]!.split(/, /)
+    const parts = [parseCondition(`${first}?`)]
+    for (const m of more) {
+      const damage = /^this figure has at least (\d+) damage$/.exec(m)
+      parts.push(damage ? { kind: 'hasDamage', min: Number(damage[1]) } : undefined)
+    }
+    if (parts.some((c) => !c)) return undefined
+    return { kind: 'all', conditions: [...(parts as Condition[]), { kind: 'abilityUnused' }] }
+  }
   if (/^can [^?]*move and attack an opponent( within (range|reach) \d+)?\??$/.test(t)) {
     const m = word.exec(t)
     return m?.[0].startsWith('range')
@@ -241,14 +255,23 @@ export function suggest(
   board: Board,
   acting: BoardFigure,
   movement: number | undefined,
+  /** What the board does not show: whether this step was already played this Encounter. */
+  context: { abilityUsed?: boolean } = {},
 ): Suggestion | undefined {
   switch (condition.kind) {
+    case 'abilityUnused':
+      return context.abilityUsed === undefined
+        ? undefined
+        : {
+            answer: !context.abilityUsed,
+            reason: { key: context.abilityUsed ? 'abilityUsed' : 'abilityUnused', args: {} },
+          }
     case 'always':
       return undefined
     case 'hasDamage':
       return { answer: acting.damage >= (condition.min ?? 1), reason: { key: 'damage', args: { n: acting.damage } } }
     case 'all': {
-      const each = condition.conditions.map((c) => suggest(c, board, acting, movement))
+      const each = condition.conditions.map((c) => suggest(c, board, acting, movement, context))
       if (each.some((s) => !s)) return undefined
       return each.find((s) => !s!.answer) ?? each[0]
     }

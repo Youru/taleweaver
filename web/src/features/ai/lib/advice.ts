@@ -66,6 +66,24 @@ export function readBoard(layout: BoardLayout, encounter: EncounterState): Board
 }
 
 /**
+ * Whether the figure was already given this step's instructions this Encounter (the log since the encounter
+ * began); undefined when the step is not known.
+ */
+export function abilityUsed(
+  log: LogEntry[],
+  instance: string,
+  step: { instructions: { text: { en?: string } }[] } | undefined,
+): boolean | undefined {
+  const first = step?.instructions[0]?.text.en
+  if (!first) return undefined
+  let start = log.length - 1
+  while (start >= 0 && log[start]?.code !== 'encounter') start--
+  return log
+    .slice(start + 1)
+    .some((e) => e.code === 'aiInstruction' && e.args?.instance === instance && e.text?.en === first)
+}
+
+/**
  * Where each figure stood when its AI instructions came: the plan is measured from there, so that
  * it does not change once the GM has moved the figure (kept for the session only).
  */
@@ -106,8 +124,17 @@ export function useAiAdvice(
     const text = p.question?.en ?? Object.values(p.question ?? {})[0]
     const parsed = text ? parseCondition(text) : undefined
     const acting = b.figures.find((f) => f.id === p.instance)
-    return parsed && acting ? suggest(parsed, b, acting, movementOf(acting.id)) : undefined
+    if (!parsed || !acting) return undefined
+    return suggest(parsed, b, acting, movementOf(acting.id), {
+      abilityUsed: abilityUsed(toValue(log), acting.id, stepOf(p.instance, text!)),
+    })
   })
+
+  /** The step of the card whose condition is this question. */
+  function stepOf(instance: string, question: string) {
+    const card = toValue(encounter)?.combatants.find((c) => c.instance === instance)?.card
+    return (card ? toValue(cards).get(card)?.aiSteps : undefined)?.find((s) => s.condition?.text?.en === question)
+  }
 
   const strikes = computed(() => strikesOfTurn(toValue(log)))
 
