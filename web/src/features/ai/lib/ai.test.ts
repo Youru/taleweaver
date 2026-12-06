@@ -723,3 +723,17 @@ describe('WARP of another figure', () => {
     ])
   })
 })
+
+describe('Flank', () => {
+  it('moves opposite an ally adjacent to the opponent', () => {
+    const sickle = fig('sickle', 'combatant', 0, 2)
+    const mate = fig('mate', 'combatant', 4, 2)
+    const rook = fig('rook', 'adventurer', 3, 2)
+    const plan = planTurn(['MOVE to Flank the nearest flankable opponent.'], {
+      board: board(sickle, mate, rook),
+      acting: sickle,
+      movement: 4,
+    })[0]!
+    expect(plan[0]).toMatchObject({ kind: 'move', to: { x: 2, y: 2 }, toward: 'rook' })
+  })
+})

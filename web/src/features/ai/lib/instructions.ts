@@ -63,6 +63,8 @@ export type MoveRule =
   /** "WARP to be adjacent to the nearest Itlum Deposit token within movement range": no path needed. */
   | { kind: 'warpToToken'; token: string }
   | { kind: 'away'; n: number }
+  /** "MOVE to Flank the nearest flankable opponent": opposite an ally adjacent to it (rulebook p. 50). */
+  | { kind: 'flank'; previous?: boolean }
   /**
    * Another figure WARPs to a free space within Range `n` of the acting one: as close to the opponents as it can
    * ("as close to as many opponents as possible"), or the space nearest to where it stands.
@@ -145,6 +147,8 @@ function parseMove(text: string): MoveRule | undefined {
   if (/^warp to an unoccupied space within soi to put as many opponents as possible within soi/.test(s))
     return { kind: 'warpMost' }
   // The figure itself moves ("MOVE …", "If the Attack hit, move …"); not "FU: Move the target …".
+  if (/^move to flank the nearest flankable opponent/.test(s)) return { kind: 'flank' }
+  if (/^move to flank the target of the previous/.test(s)) return { kind: 'flank', previous: true }
   const leap = /^leap (\d+) to be on the most opponents/.exec(s)
   if (leap) return { kind: 'leap', n: Number(leap[1]) }
   if (!/^(if [^,]*, )?move\b/.test(s) || /move action/.test(s) || /^if no /.test(s)) return undefined
@@ -636,6 +640,26 @@ function moveAdvice(
   let toward: BoardFigure | undefined
   let criterion = false
 
+  if (rule.kind === 'flank') {
+    // Opposite side or corner of a single-space opponent from an ally adjacent to it
+    const allies = alliesOf(board, acting).filter((f) => f.id !== acting.id && f.size === 1)
+    const pool = byDistance(acting, opponents).filter(
+      (o) => o.figure.size === 1 && (!rule.previous || o.figure.id === previous?.id),
+    )
+    for (const { figure: target } of pool) {
+      const spots = new Set(
+        allies
+          .filter((a) => between(a, target) === 1)
+          .map((a) => key({ x: 2 * target.position.x - a.position.x, y: 2 * target.position.y - a.position.y })),
+      )
+      const options = squares.filter((sq) => spots.has(key(sq.at)))
+      const chosen = best(options, () => 0)
+      if (!chosen) continue
+      if (key(chosen.at) === key(acting.position)) return { kind: 'stay', at: chosen.at }
+      return { kind: 'move', from: acting.position, to: chosen.at, cost: chosen.cost, toward: target.name }
+    }
+    return undefined
+  }
   switch (rule.kind) {
     case 'towards': {
       const pool =
