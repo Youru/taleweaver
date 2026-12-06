@@ -76,7 +76,8 @@ export function useDeleteGame() {
 }
 
 export type GameCommand =
-  | { kind: 'answer'; answer: Answer }
+  /** `at`: the log's length when the question was shown; the answer is refused if the game went on since. */
+  | { kind: 'answer'; answer: Answer; at?: number }
   | { kind: 'undo' }
   | { kind: 'table'; command: TableCommand }
   | { kind: 'encounter'; command: EncounterCommand }
@@ -94,7 +95,7 @@ export function useGameCommand(id: MaybeRefOrGetter<string>) {
       const gameId = toValue(id)
       switch (command.kind) {
         case 'answer':
-          return gamesApi.answer(gameId, command.answer)
+          return gamesApi.answer(gameId, command.answer, command.at)
         case 'undo':
           return gamesApi.undo(gameId)
         case 'table':
@@ -113,5 +114,7 @@ export function useGameCommand(id: MaybeRefOrGetter<string>) {
       client.setQueryData(gameKeys.detail(game.id), game)
       void client.invalidateQueries({ queryKey: gameKeys.list() })
     },
+    // Refused (another screen went first, say): show the game as it is now
+    onError: () => client.invalidateQueries({ queryKey: gameKeys.detail(toValue(id)) }),
   })
 }

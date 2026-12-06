@@ -231,6 +231,8 @@ export const messages = {
     },
     errors: {
       Games_HistoryChanged: 'La partie a avancé entre-temps : choisir à nouveau la ligne.',
+      Games_QuestionChanged:
+        'La partie a avancé entre-temps (un autre écran a répondu) : la question affichée est maintenant la bonne.',
       Corrections_Invalid: 'Cette valeur ne peut pas être corrigée ainsi.',
       Corrections_CardPlaying: 'La carte qui joue reste sur la piste : finir son tour d’abord.',
       Corrections_UnknownFamily: 'Combattant inconnu.',
@@ -2627,6 +2629,8 @@ export const messages = {
     },
     errors: {
       Games_HistoryChanged: 'The game went on meanwhile: choose the line again.',
+      Games_QuestionChanged:
+        'The game went on meanwhile (another screen answered): the question shown is now the current one.',
       Corrections_Invalid: 'This value cannot be corrected that way.',
       Corrections_CardPlaying: 'The card playing stays on the track: end its turn first.',
       Corrections_UnknownFamily: 'Unknown combatant.',

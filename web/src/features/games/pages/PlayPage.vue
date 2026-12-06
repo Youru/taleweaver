@@ -154,7 +154,7 @@ function preparationCommand(value: PreparationCommand) {
 }
 
 function sendAnswer(value: Answer) {
-  command.mutate({ kind: 'answer', answer: value })
+  command.mutate({ kind: 'answer', answer: value, at: state.value?.log.length })
 }
 
 /** Explore discards the Consumables left: their list first (play-spec M18). */

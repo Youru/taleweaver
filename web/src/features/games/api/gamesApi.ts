@@ -27,7 +27,8 @@ export const gamesApi = {
   hiddenCards: (id: string, signal?: AbortSignal) => http<HiddenCard[]>(`${games}/${e(id)}/hidden-cards`, { signal }),
   actExportUrl: (id: string) => `${games}/${e(id)}/act-export`,
   remove: (id: string) => http<void>(`${games}/${e(id)}`, { method: 'DELETE' }),
-  answer: (id: string, answer: Answer) => http<GameView>(`${games}/${e(id)}/answer`, { method: 'POST', body: answer }),
+  answer: (id: string, answer: Answer, at?: number) =>
+    http<GameView>(`${games}/${e(id)}/answer`, { method: 'POST', body: at === undefined ? answer : { ...answer, at } }),
   undo: (id: string) => http<GameView>(`${games}/${e(id)}/undo`, { method: 'POST' }),
   encounter: (id: string, command: EncounterCommand) => {
     const base = `${games}/${e(id)}/encounter`

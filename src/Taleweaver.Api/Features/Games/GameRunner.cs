@@ -73,6 +73,8 @@ public sealed class GameRunner(IGameStore games, IContentStore content, CatalogP
 
         public static readonly Error HistoryChanged = Error.Conflict("Games.HistoryChanged", "The game went on meanwhile: choose the line again.");
 
+        public static readonly Error QuestionChanged = Error.Conflict("Games.QuestionChanged", "The game went on meanwhile (another screen answered): the question shown is the current one.");
+
         public static Error NotFound(string id) => Error.NotFound("Games.NotFound", $"No game '{id}'.");
 
         public static Error ScenarioNotFound(string id) => Error.NotFound("Games.ScenarioNotFound", $"No scenario '{id}'.");
@@ -137,10 +139,11 @@ public sealed class GameRunner(IGameStore games, IContentStore content, CatalogP
             Checkpoints = [],
         };
 
-    public Task<Result<Game>> ExecuteAsync(string id, GameCommand command, CancellationToken cancellationToken) =>
-        OneAtATimeAsync(id, () => ApplyAsync(id, command, cancellationToken), cancellationToken);
+    /// <param name="at">The log's length the command was given against: refused when the game went on since (another screen answered first).</param>
+    public Task<Result<Game>> ExecuteAsync(string id, GameCommand command, CancellationToken cancellationToken, int? at = null) =>
+        OneAtATimeAsync(id, () => ApplyAsync(id, command, at, cancellationToken), cancellationToken);
 
-    private async Task<Result<Game>> ApplyAsync(string id, GameCommand command, CancellationToken cancellationToken)
+    private async Task<Result<Game>> ApplyAsync(string id, GameCommand command, int? at, CancellationToken cancellationToken)
     {
         var loaded = await LoadAsync(id, cancellationToken);
         if (!loaded.IsSuccess)
@@ -149,6 +152,10 @@ public sealed class GameRunner(IGameStore games, IContentStore content, CatalogP
         }
 
         var game = loaded.Value;
+        if (at is { } length && length != game.State.Log.Count)
+        {
+            return Errors.QuestionChanged;
+        }
         var context = await ContextAsync(game.Scenario, game.Seed, game.Options, cancellationToken);
         if (!context.IsSuccess)
         {

@@ -70,6 +70,21 @@ public class GamesEndpointsTests(HomebrewFactory factory) : IClassFixture<Homebr
     }
 
     [Fact]
+    public async Task AnswerQuestion_GameWentOnSince_IsRefused()
+    {
+        var game = await StartAsync();
+        var at = game.State.Log.Count;
+        game = await PostAsync($"/api/games/{game.Id}/answer", new AnswerQuestion.Request("continue", null, At: at));
+
+        // A second screen answering the question it still shows: the game moved on, nothing is applied
+        var response = await _client.PostAsJsonAsync($"/api/games/{game.Id}/answer", new AnswerQuestion.Request("continue", null, At: at), JsonDefaults.Options, Token);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>(Token);
+        problem!.Title.Should().Be("Games.QuestionChanged");
+    }
+
+    [Fact]
     public async Task UndoLastAction_AfterDamage_RestoresTheState()
     {
         var game = await StartAsync();

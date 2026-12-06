@@ -5,10 +5,10 @@ using Taleweaver.Api.Engine;
 
 namespace Taleweaver.Api.Features.Games;
 
-/// <summary>Answers the pending question: an option id ("yes", "0"…), a number, a round of Abraxis, a total rolled, or a group.</summary>
+/// <summary>Answers the pending question (the one asked when the log had <c>At</c> entries, when given): an option id ("yes", "0"…), a number, a round of Abraxis, a total rolled, or a group.</summary>
 public static class AnswerQuestion
 {
-    public sealed record Request(string? Option, int? Value, IReadOnlyList<int>? Misses = null, string? Instance = null, IReadOnlyList<string>? Adventurers = null);
+    public sealed record Request(string? Option, int? Value, IReadOnlyList<int>? Misses = null, string? Instance = null, IReadOnlyList<string>? Adventurers = null, int? At = null);
 
     public sealed class Validator : AbstractValidator<Request>
     {
@@ -35,7 +35,7 @@ public static class AnswerQuestion
                     : request.Adventurers is { } group ? GameCommand.AnswerGroup([.. group])
                     : request.Option is { } option ? GameCommand.Answer(option) with { Value = request.Value, Instance = request.Instance }
                     : GameCommand.AnswerNumber(request.Value!.Value);
-                return (await runner.ExecuteAsync(id, command, cancellationToken)).ToResponse();
+                return (await runner.ExecuteAsync(id, command, cancellationToken, request.At)).ToResponse();
             })
             .WithValidation<Request>()
             .WithName("AnswerQuestion");
