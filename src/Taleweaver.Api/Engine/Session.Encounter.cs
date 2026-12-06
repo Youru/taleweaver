@@ -443,6 +443,7 @@ internal sealed partial class Session
         }
 
         var step = steps[activation.Step];
+        // "Otherwise" is always true, also when reached by CONTINUE DOWN (the designer's ruling: it is the next applicable step)
         if (step.Condition.Kind == "always")
         {
             AnswerAiCondition(true);
