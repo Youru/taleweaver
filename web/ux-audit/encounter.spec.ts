@@ -210,10 +210,9 @@ for (const size of sizes) {
           await click(enemy)
           const sheet = page.locator('section.selection')
           await sheet.waitFor({ timeout: 3000 }).catch(() => problems.push('fiche de la figurine absente après clic'))
-          if (!(await onScreen(sheet.locator('.damage input')))) hidden.push('saisie des dégâts')
-          await sheet.locator('.damage input').fill('3')
-          clicks++
-          await click(sheet.getByRole('button', { name: 'Infliger' }))
+          const quick = sheet.getByRole('button', { name: 'Infliger 3', exact: true })
+          if (!(await onScreen(quick))) hidden.push('dégâts rapides')
+          await click(quick)
           await page.waitForTimeout(400)
           await snap('06-fiche-ennemi')
           await page.keyboard.press('Escape')

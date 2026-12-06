@@ -577,6 +577,7 @@ function moveFigure(figure: string, to: Cell) {
               :encounter="encounter"
               :party="state.campaign.party"
               :locked="reportsLocked"
+              :asking="state.prompt?.kind === 'aiCondition' && !encounter.reactions?.length"
               @command="encounterCommand"
               @duel="openDuel"
             />

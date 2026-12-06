@@ -147,6 +147,12 @@ watch(
   },
 )
 
+/** One tap for the usual amounts: no typing. */
+const quickAmounts = [1, 2, 3, 4, 5]
+function hit(n: number) {
+  amount.value = n
+  damage(1)
+}
 function damage(sign: 1 | -1) {
   if (vitalsTarget.value && amount.value) {
     const shared =
@@ -277,6 +283,19 @@ function pickEffect(event: SelectChangeEvent) {
           @click="damage(-1)"
         />
       </InputGroup>
+      <div class="quick" role="group" :aria-label="t('play.addDamage')">
+        <Button
+          v-for="n in quickAmounts"
+          :key="n"
+          :label="`−${n}`"
+          :aria-label="`${t('play.addDamage')} ${n}`"
+          size="small"
+          outlined
+          severity="warn"
+          :disabled="locked || defeated"
+          @click="hit(n)"
+        />
+      </div>
       <div v-if="spHolder" class="stamina">
         <span class="sp-text">{{ t('play.stamina', { sp: spHolder.stamina, max: spHolder.max }) }}</span>
         <span class="sp-dots" aria-hidden="true">
@@ -585,6 +604,14 @@ header {
   display: flex;
   align-items: center;
   gap: 0.4rem;
+}
+.quick {
+  display: flex;
+  gap: 0.25rem;
+}
+.quick :deep(.p-button-sm) {
+  flex: 1;
+  padding: 0.1rem 0.3rem;
 }
 .costs {
   display: flex;

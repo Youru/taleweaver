@@ -11,7 +11,13 @@ import { figureName, figuresInPlay, reactionKinds } from '../../lib/play'
  * Beside the turn: the reaction that interrupts the turn (it
  * resumes when it ends), and the AI step none of whose instructions is possible.
  */
-const props = defineProps<{ encounter: EncounterState; party: AdventurerState[]; locked: boolean }>()
+const props = defineProps<{
+  encounter: EncounterState
+  party: AdventurerState[]
+  locked: boolean
+  /** An AI question waits: no reaction then, the "More" menu steps aside. */
+  asking?: boolean
+}>()
 const emit = defineEmits<{
   command: [command: EncounterCommand]
   duel: [figure: string, target?: string]
@@ -81,7 +87,7 @@ function resolve() {
     </div>
 
     <!-- Seldom needed: kept behind one button -->
-    <div class="row">
+    <div v-if="!asking || opened" class="row">
       <Button
         icon="pi pi-ellipsis-h"
         :label="t('turnTools.more')"
