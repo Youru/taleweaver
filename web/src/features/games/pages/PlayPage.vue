@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { companyShop, companyShopNode } from '../lib/companyShop'
 import { atNight, roundsPlayed } from '../lib/contractTerms'
-import { computed, nextTick, provide, ref, useTemplateRef, watch } from 'vue'
+import { computed, provide, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
 import Button from 'primevue/button'
@@ -191,14 +191,6 @@ const reportsLocked = computed(
 
 const selected = ref<Selection | null>(null)
 const tab = ref('combatants')
-// What is picked on the table opens its actions under the combatants, scrolled into view
-const selectionPanel = useTemplateRef<{ $el: HTMLElement }>('selectionPanel')
-watch(selected, async (now) => {
-  if (!now) return
-  tab.value = 'combatants'
-  await nextTick()
-  selectionPanel.value?.$el.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })
-})
 /** The duel window, the figure it opened with, and the target the AI picked if any. */
 const duel = ref<string | null>(null)
 const duelTarget = ref<string | null>(null)
@@ -372,7 +364,7 @@ function moveFigure(figure: string, to: Cell) {
       </Teleport>
       <Message v-if="game.isError.value" severity="warn" :closable="false">{{ t('screens.offline') }}</Message>
       <Message
-        v-if="contractTerms"
+        v-if="contractTerms && (!inFight || state.preparation)"
         :severity="contractTerms.limit && contractTerms.rounds > contractTerms.limit ? 'warn' : 'secondary'"
         :closable="false"
         size="small"
@@ -505,6 +497,26 @@ function moveFigure(figure: string, to: Cell) {
           @move-card="(card, by) => encounterCommand({ type: 'moveInitiative', card, by })"
         >
           <PartyHud v-bind="hud" :gold="undefined" />
+          <!-- The contract's terms, on the bar rather than a line of their own -->
+          <span
+            v-if="contractTerms"
+            class="contract"
+            :class="{ late: contractTerms.limit && contractTerms.rounds > contractTerms.limit }"
+            :title="
+              [
+                contractTerms.affix && t(`crawl.affixHint.${contractTerms.affix}`),
+                contractTerms.limit && contractTerms.rounds > contractTerms.limit && t('crawl.clockLate'),
+              ]
+                .filter(Boolean)
+                .join(' ') || undefined
+            "
+          >
+            <template v-if="contractTerms.affix">{{ t(`crawl.affix.${contractTerms.affix}`) }}</template>
+            <template v-if="contractTerms.affix && contractTerms.limit"> · </template>
+            <template v-if="contractTerms.limit">{{
+              t('crawl.clock', { rounds: contractTerms.rounds, limit: contractTerms.limit })
+            }}</template>
+          </span>
         </EncounterBar>
         <div class="encounter">
           <TableView
@@ -582,7 +594,22 @@ function moveFigure(figure: string, to: Cell) {
             <Message v-if="unplaced.length" severity="info" size="small" class="unplaced">
               {{ t('table.placeAdventurers', { names: unplaced.join(', ') }) }}
             </Message>
-            <Tabs v-model:value="tab" class="tabs">
+            <!-- A figure picked: its sheet takes the tabs' place until closed (Esc) -->
+            <TableSelection
+              v-if="selected && layout"
+              class="selection"
+              :selection="selected"
+              :layout="layout"
+              :encounter="encounter"
+              :node="node"
+              :cards="cards"
+              :locked="reportsLocked"
+              :party="state.campaign.party"
+              @command="encounterCommand"
+              @duel="openDuel"
+              @close="selected = null"
+            />
+            <Tabs v-else v-model:value="tab" class="tabs">
               <TabList>
                 <Tab value="combatants">{{ t('play.tabCombatants') }}</Tab>
                 <Tab value="journal">{{ t('play.journal') }}</Tab>
@@ -607,21 +634,6 @@ function moveFigure(figure: string, to: Cell) {
                     :locked="reportsLocked"
                     @command="encounterCommand"
                     @select="selected = { kind: 'figure', id: $event }"
-                  />
-                  <TableSelection
-                    v-if="selected && layout"
-                    ref="selectionPanel"
-                    class="selection"
-                    :selection="selected"
-                    :layout="layout"
-                    :encounter="encounter"
-                    :node="node"
-                    :cards="cards"
-                    :locked="reportsLocked"
-                    :party="state.campaign.party"
-                    @command="encounterCommand"
-                    @duel="openDuel"
-                    @close="selected = null"
                   />
                 </TabPanel>
                 <TabPanel value="journal">
@@ -749,6 +761,16 @@ function moveFigure(figure: string, to: Cell) {
 .table {
   min-height: 0;
 }
+.contract {
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background: var(--p-content-hover-background);
+  font-size: 0.8rem;
+}
+.contract.late {
+  background: var(--p-orange-100);
+  color: var(--p-orange-800);
+}
 .side {
   display: flex;
   flex-direction: column;
@@ -799,7 +821,7 @@ function moveFigure(figure: string, to: Cell) {
   height: 100%;
 }
 .selection {
-  margin-top: 0.75rem;
+  flex: 1 0 auto;
 }
 .story {
   display: flex;

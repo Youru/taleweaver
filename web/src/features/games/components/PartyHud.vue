@@ -25,11 +25,12 @@ function art(name: string) {
   const { image, portrait } = figureArt(props.pieces, name.toLowerCase())
   return image ? { url: assetUrl(image), portrait } : undefined
 }
+/** What is left of its Health, as the players' phones show it: a full bar is unhurt. */
 function share(adventurer: AdventurerState) {
-  return adventurer.health ? Math.min(1, (adventurer.damage ?? 0) / adventurer.health) : 0
+  return adventurer.health ? Math.max(0, 1 - (adventurer.damage ?? 0) / adventurer.health) : 0
 }
 function health(adventurer: AdventurerState) {
-  return adventurer.health ? `${adventurer.damage ?? 0}/${adventurer.health}` : ''
+  return adventurer.health ? `${Math.max(0, adventurer.health - (adventurer.damage ?? 0))}/${adventurer.health}` : ''
 }
 function conditions(adventurer: AdventurerState) {
   return [
@@ -70,7 +71,10 @@ function describe(adventurer: AdventurerState) {
               <span v-if="showXp" class="xp">{{ t('play.xp', { xp: adventurer.xp }) }}</span>
             </span>
             <span v-if="adventurer.health" class="damage">
-              <span :class="{ high: share(adventurer) >= 0.75 }" :style="{ width: `${share(adventurer) * 100}%` }" />
+              <span
+                :class="{ low: share(adventurer) <= 0.5, critical: share(adventurer) <= 0.25 }"
+                :style="{ width: `${share(adventurer) * 100}%` }"
+              />
             </span>
           </span>
         </button>
@@ -84,7 +88,9 @@ function describe(adventurer: AdventurerState) {
         </Popover>
       </li>
     </ul>
-    <span v-if="gold !== undefined" class="gold"><i class="pi pi-circle-fill" aria-hidden="true" />{{ t('play.gold', { gold }) }}</span>
+    <span v-if="gold !== undefined" class="gold"
+      ><i class="pi pi-circle-fill" aria-hidden="true" />{{ t('play.gold', { gold }) }}</span
+    >
     <span
       v-if="waiting"
       class="waiting"
@@ -190,9 +196,12 @@ ul {
 .damage > span {
   display: block;
   height: 100%;
+  background: var(--p-green-600);
+}
+.damage > .low {
   background: var(--p-orange-500);
 }
-.damage > .high {
+.damage > .critical {
   background: var(--p-red-600);
 }
 .gold,

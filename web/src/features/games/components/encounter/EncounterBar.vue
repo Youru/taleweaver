@@ -61,7 +61,7 @@ const { language } = storeToRefs(usePreferences())
       </div>
     </div>
     <!-- The GM's screen puts the party here -->
-    <slot />
+    <div v-if="$slots.default" class="extra"><slot /></div>
     <Button
       v-if="!readonly"
       class="next"
@@ -126,10 +126,21 @@ h2 {
 .pip.last.on {
   background: var(--p-red-600);
 }
+/* One line: the encounter, the track, the party, the next turn */
 .track {
-  flex-basis: 100%;
+  order: 1;
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+.extra {
+  order: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 1rem;
 }
 .next {
+  order: 3;
   margin-left: auto;
 }
 </style>

@@ -144,8 +144,7 @@ for (const language of languages) {
         await shot(page, language, 'adventurer-turn', [
           [page.getByText(fr ? 'DEVANT' : 'FRONT').locator('..'), 1],
           [page.getByText(fr ? /Tour de (Mira|Tobin)/ : /(Mira|Tobin)’s turn/).first(), 2],
-          [page.getByText(fr ? /Déplacement 1/ : /Move 1/).first().locator('..'), 3],
-          [next, 4],
+          [next, 3],
         ])
         adventurer = true
       }

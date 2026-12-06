@@ -296,13 +296,12 @@ export const fr: Manual = {
                 legend: [
                   'La piste d’initiative : qui joue, et qui suit.',
                   'Ce que l’appli attend de vous maintenant.',
-                  'Les actions de l’aventurier et leur coût en SP, à cocher au fil du tour.',
                   '[[play.nextTurn]], une fois le tour joué à la table.',
                 ],
               },
               steps: [
                 'Le joueur joue à table.',
-                'Touchez une figurine pour noter dégâts, soins, effets et SP, ou pour ouvrir [[duel.open]].',
+                'Touchez une figurine pour noter dégâts, soins, effets et SP (avec le coût de chaque action), ou pour ouvrir [[duel.open]] ; sa fiche prend la place des onglets, Échap la referme.',
                 'S’il active un jeton ou entre dans une zone cachée, touchez-les sur le plateau pour les activer ou les révéler.',
                 'Choisissez [[play.nextTurn]].',
               ],

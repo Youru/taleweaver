@@ -11,7 +11,7 @@ import InputNumber from 'primevue/inputnumber'
 import Select, { type SelectChangeEvent } from 'primevue/select'
 import Tag from 'primevue/tag'
 import { useEffects, type Combatant } from '@/features/catalog'
-import type { AdventurerState, EncounterCommand, EncounterState } from '@/features/games'
+import { actionCosts, type AdventurerState, type EncounterCommand, type EncounterState } from '@/features/games'
 import { ruleOfToken, useReference } from '@/features/reference'
 import type { ScenarioNode } from '@/features/scenarios'
 import { pick } from '@/shared/lib/localized'
@@ -262,6 +262,20 @@ function pickEffect(event: SelectChangeEvent) {
           :aria-label="t('play.gainStamina')"
           :disabled="locked || spHolder.defeated || spHolder.stamina >= spHolder.max"
           @click="stamina(1)"
+        />
+      </div>
+      <!-- What its actions cost (p. 32): one click spends it -->
+      <div v-if="spHolder && !spHolder.defeated" class="costs">
+        <Button
+          v-for="[action, cost] in actionCosts"
+          :key="action"
+          :label="`${t(`turnTools.action.${action}`)} ${cost}`"
+          size="small"
+          outlined
+          :severity="spHolder.stamina < cost ? 'danger' : 'secondary'"
+          :title="spHolder.stamina < cost ? t('turnTools.short') : undefined"
+          :disabled="locked"
+          @click="emit('command', { type: 'spend', figure: selection.id, action })"
         />
       </div>
       <MovePreview
@@ -560,6 +574,15 @@ header {
   display: flex;
   align-items: center;
   gap: 0.4rem;
+}
+.costs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+.costs :deep(.p-button-sm) {
+  padding: 0.1rem 0.35rem;
+  font-size: 0.8rem;
 }
 .sp-text {
   font-variant-numeric: tabular-nums;

@@ -296,13 +296,12 @@ export const en: Manual = {
                 legend: [
                   'The initiative track: who plays, and who comes next.',
                   'What the app expects from you now.',
-                  'The adventurer’s actions and their SP cost, ticked as the turn goes.',
                   '[[play.nextTurn]], once the turn is played at the table.',
                 ],
               },
               steps: [
                 'The player plays at the table.',
-                'Touch a figure to note damage, healing, effects and SP, or to open [[duel.open]].',
+                'Touch a figure to note damage, healing, effects and SP (with what each action costs), or to open [[duel.open]]; its sheet takes the tabs’ place, Esc closes it.',
                 'If they activate a token or enter a hidden area, touch it on the board to activate or reveal it.',
                 'Choose [[play.nextTurn]].',
               ],

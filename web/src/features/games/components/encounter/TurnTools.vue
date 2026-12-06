@@ -5,10 +5,10 @@ import Button from 'primevue/button'
 import Menu from 'primevue/menu'
 import Select from 'primevue/select'
 import type { AdventurerState, EncounterCommand, EncounterState } from '../../api/types'
-import { actionCosts, figureName, figuresInPlay, playingNow, reactionKinds } from '../../lib/play'
+import { figureName, figuresInPlay, reactionKinds } from '../../lib/play'
 
 /**
- * Beside the turn: the SP of whoever plays, who did what is reported, the reaction that interrupts the turn (it
+ * Beside the turn: the reaction that interrupts the turn (it
  * resumes when it ends), and the AI step none of whose instructions is possible.
  */
 const props = defineProps<{ encounter: EncounterState; party: AdventurerState[]; locked: boolean }>()
@@ -18,15 +18,6 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
-const playing = computed(() => playingNow(props.encounter))
-
-function staminaOf(figure: string) {
-  const name = figureName(figure)
-  const held = figure.startsWith('ally:')
-    ? props.encounter.allies?.find((a) => a.id === name)
-    : props.party.find((a) => a.name === name)
-  return held?.stamina ?? 0
-}
 
 const reaction = computed(() => props.encounter.reactions?.at(-1))
 
@@ -84,20 +75,6 @@ function resolve() {
       />
     </div>
 
-    <div v-for="figure in playing" :key="figure" class="row">
-      <strong>{{ figureName(figure) }} · {{ staminaOf(figure) }} SP</strong>
-      <Button
-        v-for="[action, cost] in actionCosts"
-        :key="action"
-        :label="`${t(`turnTools.action.${action}`)} ${cost}`"
-        size="small"
-        outlined
-        :severity="staminaOf(figure) < cost ? 'danger' : 'secondary'"
-        :title="staminaOf(figure) < cost ? t('turnTools.short') : undefined"
-        :disabled="locked"
-        @click="emit('command', { type: 'spend', figure, action })"
-      />
-    </div>
 
     <!-- Seldom needed: kept behind one button -->
     <div class="row">
