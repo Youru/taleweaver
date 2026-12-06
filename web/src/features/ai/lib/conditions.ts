@@ -72,7 +72,8 @@ export function parseCondition(text: string): Condition | undefined {
   const min = /non-adjacent/.test(t) ? 2 : 0
   if (/adjacent\??$/.test(t)) return { kind: 'opponentsWithin', max: 1, min, count }
   const m = word.exec(t)
-  if (m) return { kind: 'opponentsWithin', max: Number(m[1]), min, count }
+  // Within Range is also within Line of Sight (rulebook p. 274)
+  if (m) return { kind: 'opponentsWithin', max: Number(m[1]), min, count, sight: 'attack' }
   if (/within soi/.test(t)) return { kind: 'opponentsWithin', max: SOI, min, count, sight: 'soi' }
   if (/line of sight/.test(t)) return { kind: 'opponentsWithin', max: ANYWHERE, min, count, sight: 'attack' }
   return undefined
@@ -128,6 +129,8 @@ export function suggest(
       )
       if (within.length >= condition.count)
         return { answer: true, reason: { key: 'within', args: { list: listed(within) } } }
+      const hidden = all.filter((o) => o.range <= condition.max && o.range >= condition.min && !seen(o.figure))
+      if (hidden.length) return { answer: false, reason: { key: 'unseen', args: { list: listed(hidden) } } }
       const nearest = all[0]!
       return { answer: false, reason: { key: 'nearest', args: { name: nearest.figure.name, n: nearest.range } } }
     }

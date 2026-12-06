@@ -267,6 +267,12 @@ describe('line of sight', () => {
     expect(suggest(condition, withTerrain(board(sickle, hidden), { '1,2': 'obstructing' }), sickle, 4)?.answer).toBe(
       false,
     )
+    // Within Range also needs Line of Sight (rulebook p. 274)
+    const range = parseCondition('Is there an opponent within Range 6?')!
+    expect(suggest(range, withTerrain(board(sickle, hidden), { '1,2': 'obstructing' }), sickle, 4)).toEqual({
+      answer: false,
+      reason: { key: 'unseen', args: { list: 'adventurer:Rook (2)' } },
+    })
   })
 })
 
