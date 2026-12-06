@@ -209,6 +209,15 @@ describe('instructions', () => {
     })[0]?.[0]
     if (upTo?.kind !== 'move') throw new Error('a move was expected')
     expect(range(upTo.to, 1, rook.position, 1)).toBe(4)
+    expect(parseInstruction('MOVE towards the ally nearest to an opponent.')).toEqual([
+      { kind: 'move', rule: { kind: 'towards', who: 'ally', pick: 'nearOpponent' } },
+    ])
+    expect(parseInstruction('MOVE 4 spaces towards the most opponents.')).toEqual([
+      { kind: 'move', rule: { kind: 'mostOpponents', n: 4 } },
+    ])
+    expect(
+      parseInstruction('WARP to an unoccupied space within SOI to put as many opponents as possible within SOI.'),
+    ).toEqual([{ kind: 'move', rule: { kind: 'warpMost' } }])
     expect(parseInstruction('Move to the furthest space possible from opponents.')).toEqual([
       { kind: 'move', rule: { kind: 'flee' } },
     ])

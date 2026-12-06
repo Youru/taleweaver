@@ -1,6 +1,6 @@
 import type { Cell } from '@/features/games'
 import { byDistance, EFFECTS, opponentsOf, SOI } from './conditions'
-import { between, inReach, reachable, sight, type Board, type BoardFigure, type Reach } from './grid'
+import { between, inReach, key, reachable, sight, type Board, type BoardFigure, type Reach } from './grid'
 
 /** Who an Attack or a Spell goes to, as the AI step words it. */
 export type TargetRule =
@@ -17,7 +17,12 @@ export type TargetRule =
 
 /** How a MOVE is worded on the card (rulebook p. 62). */
 export type MoveRule =
-  | { kind: 'towards'; who: 'opponent' | 'ally'; pick: 'nearest' | 'farthest' }
+  /** `nearOpponent`: the ally nearest to an opponent. */
+  | { kind: 'towards'; who: 'opponent' | 'ally'; pick: 'nearest' | 'farthest' | 'nearOpponent' }
+  /** "MOVE 4 spaces towards the most opponents": as close as it can to all of them, `n` spaces at most. */
+  | { kind: 'mostOpponents'; n?: number }
+  /** "WARP to an unoccupied space within SOI to put as many opponents as possible within SOI": no path needed. */
+  | { kind: 'warpMost' }
   /** "at up to Range N" (go as far as N), or "within Range N" (move only if farther). */
   | { kind: 'range'; n: number; upTo: boolean; pick: 'nearest' | 'farthest' | 'criterion'; withinMovement: boolean }
   | { kind: 'adjacentMany' }
@@ -57,11 +62,16 @@ function targetRule(rest: string): TargetRule {
 }
 
 function parseMove(s: string): MoveRule | undefined {
+  if (/^warp to an unoccupied space within soi to put as many opponents as possible within soi/.test(s))
+    return { kind: 'warpMost' }
   // The figure itself moves ("MOVE …", "If the Attack hit, move …"); not "FU: Move the target …".
   if (!/^(if [^,]*, )?move\b/.test(s) || /move action/.test(s)) return undefined
   const away = /(\d+) spaces (?:farther|away) from the target/.exec(s)
   if (away) return { kind: 'away', n: Number(away[1]) }
   if (/adjacent to as many opponents/.test(s)) return { kind: 'adjacentMany' }
+  if (/towards the ally nearest to an opponent/.test(s)) return { kind: 'towards', who: 'ally', pick: 'nearOpponent' }
+  const most = /^move (?:(\d+) spaces? )?towards the most opponents/.exec(s)
+  if (most) return most[1] ? { kind: 'mostOpponents', n: Number(most[1]) } : { kind: 'mostOpponents' }
   if (/(farthest|furthest) space (possible )?from (any )?opponents?/.test(s)) return { kind: 'flee' }
   // "MOVE to put the nearest opponent within SOI": within Range 4 of it
   if (/to put the nearest opponent within soi/.test(s))
@@ -238,11 +248,33 @@ function moveAdvice(
   acting: BoardFigure,
   previous: Candidate | undefined,
 ): Advice | undefined {
-  if (context.movement === undefined) return undefined
   const { board } = context
-  const squares = reachable(board, acting, context.movement)
   const at = (cell: Cell) => ({ ...acting, position: cell })
   const opponents = opponentsOf(board, acting)
+  if (rule.kind === 'warpMost') {
+    // Any free square within SOI (rulebook: a WARP ignores the way there), most opponents within SOI from there
+    const taken = new Set(board.figures.filter((f) => f.id !== acting.id).map((f) => key(f.position)))
+    const options: Reach[] = [...board.squares]
+      .map((k) => {
+        const [x, y] = k.split(',').map(Number) as [number, number]
+        return { at: { x, y }, cost: between(acting, at({ x, y })) }
+      })
+      .filter(
+        (s) =>
+          s.cost <= SOI &&
+          !taken.has(key(s.at)) &&
+          !['obstructing', 'dangerous'].includes(board.terrain?.get(key(s.at)) ?? '') &&
+          sight(board, acting, at(s.at), true).clear,
+      )
+    const chosen = best(
+      options,
+      (c) => 100 * opponents.filter((o) => between(at(c), o) <= SOI && sight(board, at(c), o, true).clear).length,
+    )
+    if (!chosen || key(chosen.at) === key(acting.position)) return chosen ? { kind: 'stay', at: chosen.at } : undefined
+    return { kind: 'move', from: acting.position, to: chosen.at, cost: chosen.cost }
+  }
+  if (context.movement === undefined) return undefined
+  const squares = reachable(board, acting, context.movement)
   let chosen: Reach | undefined
   let toward: BoardFigure | undefined
   let criterion = false
@@ -251,9 +283,15 @@ function moveAdvice(
     case 'towards': {
       const pool =
         rule.who === 'opponent' ? opponents : board.figures.filter((f) => f.side === acting.side && f.id !== acting.id)
-      const sorted = byDistance(acting, pool)
+      const nearOpponent = (f: BoardFigure) => Math.min(99, ...opponents.map((o) => between(f, o)))
+      const sorted =
+        rule.pick === 'nearOpponent'
+          ? byDistance(acting, pool).sort(
+              (a, b) => nearOpponent(a.figure) - nearOpponent(b.figure) || a.range - b.range,
+            )
+          : byDistance(acting, pool)
       toward = (
-        rule.pick === 'nearest'
+        rule.pick !== 'farthest'
           ? sorted[0]
           : [...sorted].sort((a, b) => b.range - a.range || a.figure.initiative - b.figure.initiative)[0]
       )?.figure
@@ -286,6 +324,12 @@ function moveAdvice(
         })
       break
     }
+    case 'mostOpponents':
+      chosen = best(
+        squares.filter((s) => rule.n === undefined || s.cost <= rule.n),
+        (c) => -opponents.reduce((sum, o) => sum + between(at(c), o), 0),
+      )
+      break
     case 'adjacentMany':
       chosen = best(squares, (c) => {
         const ranges = opponents.map((o) => between(at(c), o))
