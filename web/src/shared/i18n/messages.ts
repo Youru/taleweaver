@@ -706,7 +706,14 @@ export const messages = {
         },
       },
     },
-    app: { title: 'Taleweaver', language: 'Langue', back: 'Accueil', workshop: 'Atelier', crawl: 'Crawl', manual: 'Manuel' },
+    app: {
+      title: 'Taleweaver',
+      language: 'Langue',
+      back: 'Accueil',
+      workshop: 'Atelier',
+      crawl: 'Crawl',
+      manual: 'Manuel',
+    },
     manual: { title: 'Manuel du MJ', contents: 'Sommaire du manuel' },
     duel: {
       effect: {
@@ -910,7 +917,8 @@ export const messages = {
       correctable: 'officiel, corrigeable ici',
       correct: 'Corriger',
       correctScenario: 'Corriger {title}',
-      correcting: 'Scénario officiel : l’enregistrement réécrit son fichier dans le dépôt (vérifier le diff avant de commiter).',
+      correcting:
+        'Scénario officiel : l’enregistrement réécrit son fichier dans le dépôt (vérifier le diff avant de commiter).',
       open: 'Ouvrir',
       duplicate: 'Dupliquer',
       duplicateScenario: 'Dupliquer {title}',
@@ -921,7 +929,12 @@ export const messages = {
       scenarioTitle: 'Titre du scénario',
       kindLabel: 'Type de scénario',
       wip: 'En cours de création',
-      kindGroups: { story: 'Histoires suivies', standalone: 'Aventures indépendantes', bounty: 'Primes', crawl: 'Explorations' },
+      kindGroups: {
+        story: 'Histoires suivies',
+        standalone: 'Aventures indépendantes',
+        bounty: 'Primes',
+        crawl: 'Explorations',
+      },
       kinds: {
         story: 'Histoire suivie',
         standalone: 'Aventure indépendante',
@@ -931,8 +944,10 @@ export const messages = {
       kindHints: {
         story: 'Un acte d’une histoire suivie (Acte 1, 2, 3) : ses Étapes Narratives proposent les Primes.',
         standalone: 'Se joue seule, sans lien avec le reste.',
-        bounty: 'Jouable seulement depuis une histoire suivie : une Étape Narrative propose les Primes jusqu’à sa difficulté.',
-        crawl: 'Un contrat du mode Crawl : un Rang (1 à 7), un groupe créé avec son or et son XP, une boutique commune à ses étapes « Boutique et entraînement ».',
+        bounty:
+          'Jouable seulement depuis une histoire suivie : une Étape Narrative propose les Primes jusqu’à sa difficulté.',
+        crawl:
+          'Un contrat du mode Crawl : un Rang (1 à 7), un groupe créé avec son or et son XP, une boutique commune à ses étapes « Boutique et entraînement ».',
       },
       difficulty: 'Difficulté (1 à 5)',
       rank: 'Rang (1 à 7)',
@@ -1401,10 +1416,12 @@ export const messages = {
         family: 'Famille',
         familyHelp: 'La carte est choisie selon le niveau de butin de la rencontre.',
         number: 'Numéro',
-        numberHelp: 'Le numéro imprimé sur la figurine dans le livre : la partie le donne à cette figurine (et la carte qui le porte), et le schéma l’affiche. Vide : le plus petit libre.',
+        numberHelp:
+          'Le numéro imprimé sur la figurine dans le livre : la partie le donne à cette figurine (et la carte qui le porte), et le schéma l’affiche. Vide : le plus petit libre.',
         ally: 'Allié (carte Command)',
         notAlly: 'Non : un adversaire',
-        allyHelp: 'Un allié joue du côté des aventuriers, avec sa carte : ni butin, ni Urgence. Les cartes cachées sont listées aussi.',
+        allyHelp:
+          'Un allié joue du côté des aventuriers, avec sa carte : ni butin, ni Urgence. Les cartes cachées sont listées aussi.',
         keys: 'Clavier : flèches pour déplacer, R pour tourner, Suppr pour retirer.',
         summary: 'Carte',
         countTiles: 'aucune tuile | 1 tuile | {n} tuiles',
@@ -1612,7 +1629,8 @@ export const messages = {
     },
     crawl: {
       title: 'Crawl',
-      tagline: 'Des contrats courts du Crimson Vanguard, enchaînés par une compagnie qui garde ses aventuriers, son or et ses objets.',
+      tagline:
+        'Des contrats courts du Crimson Vanguard, enchaînés par une compagnie qui garde ses aventuriers, son or et ses objets.',
       newCompany: 'Nouvelle compagnie',
       import: 'Importer une compagnie',
       explain: {
@@ -1632,7 +1650,8 @@ export const messages = {
       rules: { free: 'Libre', ordered: 'Dans l’ordre', epic: 'Epic' },
       rulesHint: {
         free: 'On choisit le Rang à chaque contrat ; les gains sont gardés.',
-        ordered: 'Le Rang suivant après chaque réussite ; les gains sont gardés, les aventuriers récupèrent entre deux contrats.',
+        ordered:
+          'Le Rang suivant après chaque réussite ; les gains sont gardés, les aventuriers récupèrent entre deux contrats.',
         epic: 'Du Rang 1 au dernier, sans retour en arrière ; plus d’or ni d’XP de départ après le premier ; une défaite finit la course.',
       },
       status: { active: 'En cours', finished: 'Terminée', archived: 'Archivée' },
@@ -1641,13 +1660,17 @@ export const messages = {
         title: 'Options de la compagnie',
         hint: 'Désactivées par défaut ; un changement vaut pour les prochains contrats.',
         deadline: 'Délai du Vanguard',
-        deadlineHint: 'Chaque contrat a une limite en rounds joués ; la dépasser fait perdre la prime de conclusion (on garde ce qui a été trouvé).',
+        deadlineHint:
+          'Chaque contrat a une limite en rounds joués ; la dépasser fait perdre la prime de conclusion (on garde ce qui a été trouvé).',
         returnEarly: 'Rentrer plus tôt',
-        returnEarlyHint: 'Entre deux rencontres, la compagnie peut abandonner le contrat : elle garde ce qu’elle a ramassé, pas la prime, et le contrat compte comme raté.',
+        returnEarlyHint:
+          'Entre deux rencontres, la compagnie peut abandonner le contrat : elle garde ce qu’elle a ramassé, pas la prime, et le contrat compte comme raté.',
         affixes: 'Affixes de contrat',
-        affixesHint: 'Une partie des contrats du tableau porte une particularité narrative ou de mise en place (de nuit, à la poursuite…).',
+        affixesHint:
+          'Une partie des contrats du tableau porte une particularité narrative ou de mise en place (de nuit, à la poursuite…).',
         generated: 'Contrats générés',
-        generatedHint: 'Une place du tableau (ou toutes celles qui restent vides) reçoit un contrat assemblé à partir de modules de rencontre, avec sa graine : la même graine redonne le même contrat.',
+        generatedHint:
+          'Une place du tableau (ou toutes celles qui restent vides) reçoit un contrat assemblé à partir de modules de rencontre, avec sa graine : la même graine redonne le même contrat.',
       },
       affix: {
         night: 'De nuit',
@@ -1656,7 +1679,8 @@ export const messages = {
         cleanJob: 'Sans bavure',
       },
       affixHint: {
-        night: 'Le brouillard couvre toute la carte au départ, sauf les zones de départ : révélez les tuiles à mesure que les aventuriers les voient.',
+        night:
+          'Le brouillard couvre toute la carte au départ, sauf les zones de départ : révélez les tuiles à mesure que les aventuriers les voient.',
         pursuit: 'Délai plus court, prime augmentée de moitié.',
         inKind: 'La prime de conclusion est un objet du niveau de butin du Rang, à tirer, au lieu de l’or.',
         cleanJob: 'Prime augmentée de moitié si aucun aventurier n’est vaincu ; aucune sinon.',
@@ -1674,14 +1698,21 @@ export const messages = {
         withheld: 'Un aventurier est tombé : prime de {gold} or retenue.',
       },
       abandonedHint: 'Contrat abandonné : ce qui avait été ramassé est gardé, sans la prime.',
-      loot: { mundane: 'Butin Mundane', common: 'Butin Common', uncommon: 'Butin Uncommon', rare: 'Butin Rare', legendary: 'Butin Legendary' },
+      loot: {
+        mundane: 'Butin Mundane',
+        common: 'Butin Common',
+        uncommon: 'Butin Uncommon',
+        rare: 'Butin Rare',
+        legendary: 'Butin Legendary',
+      },
       new: {
         title: 'Nouvelle compagnie',
         name: 'Nom',
         another: 'Proposer un autre nom',
         rule: 'Règle de progression',
         startRank: 'Rang de départ',
-        adventurers: 'Les aventuriers se choisissent au premier contrat, avec l’or et l’XP que le livre donne pour ce Rang (au téléphone ou ici, comme pour toute partie).',
+        adventurers:
+          'Les aventuriers se choisissent au premier contrat, avec l’or et l’XP que le livre donne pour ce Rang (au téléphone ou ici, comme pour toute partie).',
         create: 'Créer la compagnie',
       },
       room: {
@@ -1716,7 +1747,8 @@ export const messages = {
         unlocked: 'Aventuriers débloqués (proposés avec ceux de base) : {names}',
         noUnlocked: 'Aucun aventurier débloqué : seuls ceux de base sont proposés.',
         unlockByHand: 'Débloquer à la main (spoiler)',
-        unlockHint: 'Un déblocage obtenu pendant un contrat revient à la compagnie à sa conclusion, et se perd sur un Game Over.',
+        unlockHint:
+          'Un déblocage obtenu pendant un contrat revient à la compagnie à sa conclusion, et se perd sur un Game Over.',
         memberXp: '{xp} XP',
         noItem: 'aucun objet',
         xp: '{xp} XP au total',
@@ -1727,7 +1759,11 @@ export const messages = {
         redrawUsed: 'Déjà retiré pour cette visite',
         inProgress: 'Un contrat est en cours.',
         resumeContract: 'Reprendre le contrat',
-        closed: { finished: 'La course est finie : plus de contrat pour cette compagnie.', archived: 'Compagnie archivée : la désarchiver pour reprendre les contrats.', active: '' },
+        closed: {
+          finished: 'La course est finie : plus de contrat pour cette compagnie.',
+          archived: 'Compagnie archivée : la désarchiver pour reprendre les contrats.',
+          active: '',
+        },
         noContract: 'Aucun contrat de Rang {rank} dans les packs activés.',
         done: 'Déjà réussi',
         encounters: '{n} rencontre(s)',
@@ -1905,6 +1941,12 @@ export const messages = {
       higher: '+1 au jet d’attaque (plus haut que la cible)',
       advice: 'Suggestions du plateau',
       suggestion: 'Suggestion : {answer}',
+      auto: 'IA auto',
+      autoHint:
+        'Les étapes que le plateau juge fausses sont passées seules ; l’appli s’arrête sur l’étape à jouer et dès qu’elle a un doute.',
+      skippedLabel: 'Étapes passées par l’IA auto',
+      skipped: 'Non : {reason}',
+      correct: 'Corriger',
       caveat:
         'Ligne de vue, terrain et élévation d’après les tuiles (relevé à l’œil) et les jetons posés : vérifiez sur la table.',
       reason: {
@@ -3055,7 +3097,14 @@ export const messages = {
         },
       },
     },
-    app: { title: 'Taleweaver', language: 'Language', back: 'Home', workshop: 'Workshop', crawl: 'Crawl', manual: 'Manual' },
+    app: {
+      title: 'Taleweaver',
+      language: 'Language',
+      back: 'Home',
+      workshop: 'Workshop',
+      crawl: 'Crawl',
+      manual: 'Manual',
+    },
     manual: { title: 'The GM’s manual', contents: 'Contents of the manual' },
     duel: {
       effect: {
@@ -3270,7 +3319,12 @@ export const messages = {
       scenarioTitle: 'Scenario title',
       kindLabel: 'Scenario type',
       wip: 'Work in progress',
-      kindGroups: { story: 'Followed stories', standalone: 'Standalone adventures', bounty: 'Bounties', crawl: 'Crawls' },
+      kindGroups: {
+        story: 'Followed stories',
+        standalone: 'Standalone adventures',
+        bounty: 'Bounties',
+        crawl: 'Crawls',
+      },
       kinds: {
         story: 'Followed story',
         standalone: 'Standalone',
@@ -3281,7 +3335,8 @@ export const messages = {
         story: 'An act of a followed story (Act 1, 2, 3): its Story Rounds offer the Bounties.',
         standalone: 'Played on its own, with no link to anything else.',
         bounty: 'Played only from a followed story: a Story Round offers the Bounties up to its difficulty.',
-        crawl: 'A Crawl Mode contract: a Rank (1 to 7), a party built with its Gold and XP, one Store for all its Shop and Train steps.',
+        crawl:
+          'A Crawl Mode contract: a Rank (1 to 7), a party built with its Gold and XP, one Store for all its Shop and Train steps.',
       },
       difficulty: 'Difficulty (1 to 5)',
       rank: 'Rank (1 to 7)',
@@ -3748,10 +3803,12 @@ export const messages = {
         family: 'Family',
         familyHelp: 'The card is chosen from the encounter’s loot level.',
         number: 'Number',
-        numberHelp: 'The number printed on the figure in the book: the game gives it to this figure (and the card that carries it), and the diagram shows it. Empty: the lowest free one.',
+        numberHelp:
+          'The number printed on the figure in the book: the game gives it to this figure (and the card that carries it), and the diagram shows it. Empty: the lowest free one.',
         ally: 'Ally (Command card)',
         notAlly: 'No: an opponent',
-        allyHelp: 'An ally plays on the adventurers’ side, with its card: no loot, no Urgency. Hidden cards are listed too.',
+        allyHelp:
+          'An ally plays on the adventurers’ side, with its card: no loot, no Urgency. Hidden cards are listed too.',
         keys: 'Keyboard: arrows to move, R to turn, Delete to remove.',
         summary: 'Map',
         countTiles: 'no tile | 1 tile | {n} tiles',
@@ -3986,13 +4043,16 @@ export const messages = {
         title: 'Company options',
         hint: 'Off by default; a change applies to the next contracts.',
         deadline: 'The Vanguard’s deadline',
-        deadlineHint: 'Each contract has a limit in rounds played; passing it loses the conclusion’s bonus (what was found is kept).',
+        deadlineHint:
+          'Each contract has a limit in rounds played; passing it loses the conclusion’s bonus (what was found is kept).',
         returnEarly: 'Return early',
-        returnEarlyHint: 'Between two encounters, the company may give the contract up: it keeps what it picked up, not the bonus, and the contract counts as failed.',
+        returnEarlyHint:
+          'Between two encounters, the company may give the contract up: it keeps what it picked up, not the bonus, and the contract counts as failed.',
         affixes: 'Contract affixes',
         affixesHint: 'Some contracts of the board carry a narrative or setup twist (at night, in pursuit…).',
         generated: 'Generated contracts',
-        generatedHint: 'One place of the board (or every place left empty) gets a contract put together from encounter modules, with its seed: the same seed gives the same contract again.',
+        generatedHint:
+          'One place of the board (or every place left empty) gets a contract put together from encounter modules, with its seed: the same seed gives the same contract again.',
       },
       affix: {
         night: 'At night',
@@ -4001,7 +4061,8 @@ export const messages = {
         cleanJob: 'A clean job',
       },
       affixHint: {
-        night: 'The fog covers the whole map at the start, but for the starting zones: reveal the tiles as the adventurers see them.',
+        night:
+          'The fog covers the whole map at the start, but for the starting zones: reveal the tiles as the adventurers see them.',
         pursuit: 'A shorter deadline, a bonus half as large again.',
         inKind: 'The conclusion’s bonus is an item of the Rank’s Loot Level, to draw, instead of Gold.',
         cleanJob: 'A bonus half as large again if no adventurer is Defeated; none otherwise.',
@@ -4019,14 +4080,21 @@ export const messages = {
         withheld: 'An adventurer fell: bonus of {gold} Gold withheld.',
       },
       abandonedHint: 'Contract given up: what was picked up is kept, without the bonus.',
-      loot: { mundane: 'Mundane loot', common: 'Common loot', uncommon: 'Uncommon loot', rare: 'Rare loot', legendary: 'Legendary loot' },
+      loot: {
+        mundane: 'Mundane loot',
+        common: 'Common loot',
+        uncommon: 'Uncommon loot',
+        rare: 'Rare loot',
+        legendary: 'Legendary loot',
+      },
       new: {
         title: 'New company',
         name: 'Name',
         another: 'Suggest another name',
         rule: 'Progression rule',
         startRank: 'Starting Rank',
-        adventurers: 'The adventurers are chosen at the first contract, with the Gold and XP the book gives for that Rank (on the phones or here, as in any game).',
+        adventurers:
+          'The adventurers are chosen at the first contract, with the Gold and XP the book gives for that Rank (on the phones or here, as in any game).',
         create: 'Create the company',
       },
       room: {
@@ -4061,7 +4129,8 @@ export const messages = {
         unlocked: 'Unlocked adventurers (offered with the base ones): {names}',
         noUnlocked: 'No adventurer unlocked: only the base ones are offered.',
         unlockByHand: 'Unlock by hand (spoiler)',
-        unlockHint: 'An unlock gained during a contract comes back to the company when it is concluded, and is lost on a Game Over.',
+        unlockHint:
+          'An unlock gained during a contract comes back to the company when it is concluded, and is lost on a Game Over.',
         memberXp: '{xp} XP',
         noItem: 'no item',
         xp: '{xp} XP in all',
@@ -4072,7 +4141,11 @@ export const messages = {
         redrawUsed: 'Already drawn again this visit',
         inProgress: 'A contract is in progress.',
         resumeContract: 'Resume the contract',
-        closed: { finished: 'The run is over: no more contracts for this company.', archived: 'Archived company: unarchive it to take contracts again.', active: '' },
+        closed: {
+          finished: 'The run is over: no more contracts for this company.',
+          archived: 'Archived company: unarchive it to take contracts again.',
+          active: '',
+        },
         noContract: 'No Rank {rank} contract in the enabled packs.',
         done: 'Already won',
         encounters: '{n} encounter(s)',
@@ -4250,6 +4323,12 @@ export const messages = {
       higher: '+1 to the Attack roll (higher than the target)',
       advice: 'Board suggestions',
       suggestion: 'Suggestion: {answer}',
+      auto: 'Auto AI',
+      autoHint:
+        'Steps the board finds false are passed by themselves; the app stops on the step to play and whenever it is unsure.',
+      skippedLabel: 'Steps passed by the auto AI',
+      skipped: 'No: {reason}',
+      correct: 'Correct',
       caveat:
         'Line of Sight, Terrain and Elevation from the tiles (surveyed by eye) and the tokens laid: check on the table.',
       reason: {

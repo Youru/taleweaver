@@ -4,6 +4,7 @@ import type { Language } from './localized'
 
 const storageKey = 'taleweaver.language'
 const oddsKey = 'taleweaver.showOdds'
+const autoAiKey = 'taleweaver.autoAi'
 
 function initialLanguage(): Language {
   try {
@@ -20,6 +21,14 @@ function initialShowOdds(): boolean {
     return localStorage.getItem(oddsKey) !== 'false'
   } catch {
     return true
+  }
+}
+
+function readFlag(key: string): boolean {
+  try {
+    return localStorage.getItem(key) === 'true'
+  } catch {
+    return false
   }
 }
 
@@ -42,5 +51,14 @@ export const usePreferences = defineStore('preferences', () => {
       // not persisted: fine
     }
   })
-  return { language, showOdds }
+  /** The AI's auto mode: the steps the board is sure are false are answered without the GM. Off by default. */
+  const autoAi = ref(readFlag(autoAiKey))
+  watch(autoAi, (value) => {
+    try {
+      localStorage.setItem(autoAiKey, String(value))
+    } catch {
+      // not persisted: fine
+    }
+  })
+  return { language, showOdds, autoAi }
 })

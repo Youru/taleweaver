@@ -3,7 +3,15 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
 import Button from 'primevue/button'
-import { AdviceList, isOpen, strikesOfTurn, type Advice, type Strike, type Suggestion } from '@/features/ai'
+import {
+  AdviceList,
+  isOpen,
+  type Skipped,
+  strikesOfTurn,
+  type Advice,
+  type Strike,
+  type Suggestion,
+} from '@/features/ai'
 import type { Combatant } from '@/features/catalog'
 import { pick } from '@/shared/lib/localized'
 import { usePreferences } from '@/shared/lib/preferences'
@@ -28,15 +36,31 @@ const props = defineProps<{
   suggestion?: Suggestion
   /** What the board suggests for each AI instruction (targets, moves). */
   advice?: Map<LogEntry, Advice[]>
+  /** The steps the auto mode answered "no" this turn. */
+  skipped?: Skipped[]
+  /** The last of them can still be taken back. */
+  correctable?: boolean
 }>()
 const emit = defineEmits<{
   answer: [answer: Answer]
   duel: [figure: string, target?: string, spell?: boolean, strike?: string]
   move: [figure: string, to: Cell]
+  correct: []
 }>()
 
 const { t, te } = useI18n()
-const { language } = storeToRefs(usePreferences())
+const { language, autoAi } = storeToRefs(usePreferences())
+/** An AI turn: the auto mode's switch shows. */
+const aiTurn = computed(
+  () => turn.value.kind === 'combatants' || turn.value.kind === 'idle' || props.prompt?.kind === 'aiCondition',
+)
+const skippedLines = computed(() =>
+  (props.skipped ?? []).map((s) => ({
+    key: s.key,
+    question: pick(s.question, language.value),
+    reason: t(`ai.reason.${s.suggestion.reason.key}`, s.suggestion.reason.args),
+  })),
+)
 
 const turn = computed(() => currentTurn(props.encounter, props.log))
 const actingCard = computed(() => {
@@ -130,7 +154,25 @@ const lines = computed(() =>
         :aria-label="t('ai.caveat')"
         :title="t('ai.caveat')"
       />
+      <label v-if="aiTurn" class="auto" :title="t('ai.autoHint')">
+        <input v-model="autoAi" type="checkbox" />
+        {{ t('ai.auto') }}
+      </label>
     </p>
+    <ol v-if="skippedLines.length" class="skipped" :aria-label="t('ai.skippedLabel')">
+      <li v-for="(line, index) in skippedLines" :key="line.key">
+        <span><i class="pi pi-forward" /> {{ line.question }}</span>
+        <small>{{ t('ai.skipped', { reason: line.reason }) }}</small>
+        <Button
+          v-if="correctable && index === skippedLines.length - 1"
+          :label="t('ai.correct')"
+          icon="pi pi-undo"
+          size="small"
+          text
+          @click="emit('correct')"
+        />
+      </li>
+    </ol>
     <ol v-if="lines.length" class="lines">
       <li v-for="(line, index) in lines" :key="index" :class="line.tone">
         <strong v-if="line.title">{{ line.title }}</strong>
@@ -236,6 +278,33 @@ const lines = computed(() =>
 .resolved {
   color: var(--p-green-700);
   font-size: 0.85rem;
+}
+.auto {
+  float: right;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--p-text-muted-color);
+  cursor: pointer;
+}
+.skipped {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.85rem;
+  color: var(--p-text-muted-color);
+}
+.skipped li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 0.2rem 0.6rem;
+  border-left: 3px dashed var(--p-content-border-color);
 }
 .caveat {
   margin-left: 0.3rem;

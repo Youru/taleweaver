@@ -13,7 +13,7 @@ import TabPanel from 'primevue/tabpanel'
 import TabPanels from 'primevue/tabpanels'
 import Tabs from 'primevue/tabs'
 import { useRouter } from 'vue-router'
-import { useAiAdvice } from '@/features/ai'
+import { useAiAdvice, useAutoAnswer } from '@/features/ai'
 import { useCombatants, useItems } from '@/features/catalog'
 import { DuelDialog } from '@/features/duel'
 import { RoomPanel, roomGmApi } from '@/features/room'
@@ -182,6 +182,19 @@ function encounterCommand(value: EncounterCommand) {
 const arriving = computed(() => {
   const prompt = state.value?.prompt
   return prompt?.kind === 'arrival' ? state.value?.campaign.party.find((a) => a.name === prompt.instance) : undefined
+})
+
+/** The AI's auto mode: the false steps answered by the board, the GM keeps the step to play and every doubt. */
+const { autoAi } = storeToRefs(usePreferences())
+const auto = useAutoAnswer({
+  enabled: autoAi,
+  prompt: () => state.value?.prompt,
+  suggestion: () => ai.condition.value,
+  blocked: () => command.isPending.value || !!encounter.value?.reactions?.length,
+  at: () => state.value?.log.length ?? 0,
+  turn: () => `${encounter.value?.round ?? 0}|${state.value?.log.filter((e) => e.code === 'turn').length ?? 0}`,
+  answer: () => sendAnswer({ option: 'no' }),
+  undo: () => command.mutate({ kind: 'undo' }),
 })
 
 /** Board reports (damage, tokens…) are refused while a question other than an AI step is pending. */
@@ -559,7 +572,10 @@ function moveFigure(figure: string, to: Cell) {
               :pending="command.isPending.value"
               :suggestion="ai.condition.value"
               :advice="ai.advice.value"
+              :skipped="auto.skipped.value"
+              :correctable="auto.correctable.value && !command.isPending.value"
               @answer="answer"
+              @correct="auto.correct()"
               @duel="openDuel"
               @move="moveFigure"
             />

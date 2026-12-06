@@ -320,6 +320,7 @@ export const fr: Manual = {
               steps: [
                 'L’appli lit leur carte et vous pose chaque condition. Répondez d’après la table.',
                 'Si les positions sont suivies, elle suggère la réponse, la cible et le déplacement. Vérifiez avant d’accepter.',
+                'Avec [[ai.auto]] coché, elle passe seule les étapes qu’elle juge fausses et s’arrête sur l’étape à jouer, ou dès qu’elle a un doute. Les étapes passées restent affichées ; [[ai.correct]] reprend la dernière.',
                 'Exécutez l’instruction et résolvez l’attaque, puis passez au tour suivant.',
               ],
             },

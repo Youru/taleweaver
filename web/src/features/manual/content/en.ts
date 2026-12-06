@@ -320,6 +320,7 @@ export const en: Manual = {
               steps: [
                 'The app reads their card and asks you each condition. Answer from the table.',
                 'If positions are followed, it suggests the answer, target and move. Check before accepting.',
+                'With [[ai.auto]] ticked, it passes the steps it finds false by itself and stops on the step to play, or whenever it is unsure. The steps passed stay listed; [[ai.correct]] takes back the last one.',
                 'Carry out the instruction and resolve the attack, then go to the next turn.',
               ],
             },
