@@ -23,6 +23,7 @@ import type { ScenarioNode } from '@/features/scenarios'
 import { pick } from '@/shared/lib/localized'
 import { usePreferences } from '@/shared/lib/preferences'
 import type { BoardLayout, Selection } from '../lib/layout'
+import CardButton from '@/shared/components/CardButton.vue'
 import FigureMarks from './FigureMarks.vue'
 import MovePreview from './MovePreview.vue'
 import { useMovePreview } from '../lib/movePreview'
@@ -233,6 +234,7 @@ function pickEffect(event: SelectChangeEvent) {
           <template v-if="ally.force"> · {{ t('allies.force', { n: ally.force }) }}</template>
         </small>
         <small v-else-if="card">{{ pick(card.name, language) }}</small>
+        <CardButton v-if="card && combatant" :image="card.image" :name="pick(card.name, language)" />
         <small v-else-if="adventurer">{{ t('table.adventurer') }}</small>
       </span>
       <Tag v-if="combatant?.aggro" :value="t('play.aggro')" severity="danger" />
@@ -701,5 +703,12 @@ p {
 .hint {
   font-size: 0.8rem;
   color: var(--p-text-muted-color);
+}
+.who :deep(.card-button) {
+  align-self: flex-start;
+}
+.who :deep(.card-button .p-button) {
+  padding: 0.1rem 0.3rem;
+  margin-left: -0.3rem;
 }
 </style>

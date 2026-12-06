@@ -1602,6 +1602,10 @@ export const messages = {
         story: 'histoire',
       },
     },
+    card: {
+      show: 'Carte',
+      of: 'Carte de {name}',
+    },
     common: {
       loading: 'Chargement…',
       error: 'Erreur : {message}',
@@ -3986,6 +3990,10 @@ export const messages = {
         monster: 'monster loot',
         story: 'story',
       },
+    },
+    card: {
+      show: 'Card',
+      of: '{name}’s card',
     },
     common: {
       loading: 'Loading…',

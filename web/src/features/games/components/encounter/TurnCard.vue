@@ -21,6 +21,7 @@ import { formatLog } from '../../lib/formatLog'
 import { shortId } from '../../lib/ids'
 import { figureName } from '../../lib/play'
 import PromptPanel from '../PromptPanel.vue'
+import CardButton from '@/shared/components/CardButton.vue'
 
 /**
  * The turn being played, always in view: whose turn it is, what the AI said so far (kept until the
@@ -63,12 +64,12 @@ const skippedLines = computed(() =>
 )
 
 const turn = computed(() => currentTurn(props.encounter, props.log))
-const actingCard = computed(() => {
-  const instance = turn.value.acting
+const actingCombatant = computed(() => {
+  const instance = turn.value.acting ?? props.prompt?.instance
   const figure = props.encounter.combatants.find((c) => c.instance === instance)
-  const card = figure ? props.cards.get(figure.card) : undefined
-  return card ? pick(card.name, language.value) : ''
+  return figure ? props.cards.get(figure.card) : undefined
 })
+const actingCard = computed(() => (actingCombatant.value ? pick(actingCombatant.value.name, language.value) : ''))
 const heading = computed(() => {
   const value = turn.value
   switch (value.kind) {
@@ -154,6 +155,7 @@ const lines = computed(() =>
         :aria-label="t('ai.caveat')"
         :title="t('ai.caveat')"
       />
+      <CardButton v-if="actingCombatant && aiTurn" :image="actingCombatant.image" :name="actingCard" />
       <label v-if="aiTurn" class="auto" :title="t('ai.autoHint')">
         <input v-model="autoAi" type="checkbox" />
         {{ t('ai.auto') }}
@@ -233,8 +235,15 @@ const lines = computed(() =>
   min-height: 0;
   overflow-y: auto;
 }
+/* Who acts, the card and the auto mode stay in view while the card scrolls down to the question */
 .heading {
-  margin: 0;
+  position: sticky;
+  top: -0.75rem;
+  z-index: 1;
+  padding: 0.75rem 0 0.3rem;
+  margin: -0.75rem 0 0;
+  /* Opaque: the lines scroll under it */
+  background: var(--p-overlay-popover-background);
   font-weight: 700;
   font-size: 1.05rem;
 }
@@ -315,5 +324,10 @@ const lines = computed(() =>
 }
 .lines li > span {
   white-space: pre-line;
+}
+.heading :deep(.card-button .p-button) {
+  padding: 0 0.3rem;
+  font-weight: 400;
+  vertical-align: baseline;
 }
 </style>
