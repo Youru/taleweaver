@@ -689,3 +689,19 @@ describe('LEAP and allies left out', () => {
     ).toEqual([{ kind: 'move', rule: { kind: 'putMost', who: 'ally', n: 2, except: 'cave sickle defender' } }])
   })
 })
+
+describe('moves of other figures', () => {
+  it('moves the other allies towards the named figure, and the nearest Drudge', () => {
+    const boss = fig('boss', 'combatant', 0, 0, { card: 'The Pit Boss' })
+    const imp = fig('imp', 'combatant', 8, 0, { card: 'Adlet Drudge' })
+    const rook = fig('rook', 'adventurer', 8, 3)
+    const b = board(boss, imp, rook)
+    const plan = (text: string) => planTurn([text], { board: b, acting: boss, movement: 4 })[0]!
+    expect(plan('All other allies move 4 spaces towards The Pit Boss.')).toMatchObject([
+      { kind: 'move', mover: { id: 'imp' }, to: { x: 4 }, cost: 4 },
+    ])
+    expect(
+      plan('The nearest Adlet Drudge moves up to 6 spaces to be adjacent to as many opponents as possible.')[0],
+    ).toMatchObject({ mover: { id: 'imp' } })
+  })
+})

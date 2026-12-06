@@ -14,7 +14,10 @@ const props = defineProps<{
   /** The instruction's Attacks and Spells, in order. */
   strikes?: Strike[]
 }>()
-const emit = defineEmits<{ duel: [target: string, spell: boolean, strike?: string]; move: [to: Cell] }>()
+const emit = defineEmits<{
+  duel: [target: string, spell: boolean, strike?: string]
+  move: [to: Cell, figure?: string]
+}>()
 
 const { t } = useI18n()
 
@@ -82,7 +85,14 @@ const shortName = (id: string) => id.replace(/^(adventurer|ally):/, '')
           <em v-if="a.criterion">· {{ t('ai.moveCriterion') }}</em>
         </span>
         <span class="buttons">
-          <span v-if="at(a.to, position)" class="done"><i class="pi pi-check" /> {{ t('ai.moved') }}</span>
+          <Button
+            v-if="a.mover"
+            :label="t('ai.applyMove', { name: a.mover.name })"
+            size="small"
+            text
+            @click="emit('move', a.to, a.mover.id)"
+          />
+          <span v-else-if="at(a.to, position)" class="done"><i class="pi pi-check" /> {{ t('ai.moved') }}</span>
           <Button v-else :label="t('ai.applyMove', { name })" size="small" text @click="emit('move', a.to)" />
         </span>
       </template>

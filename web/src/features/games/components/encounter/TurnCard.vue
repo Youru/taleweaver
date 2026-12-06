@@ -188,7 +188,7 @@ const lines = computed(() =>
           @duel="
             (target, spell, strike) => emit('duel', turn.entries[index]!.args?.instance ?? '', target, spell, strike)
           "
-          @move="(to) => emit('move', turn.entries[index]!.args?.instance ?? '', to)"
+          @move="(to, figure) => emit('move', figure ?? turn.entries[index]!.args?.instance ?? '', to)"
         />
         <template v-for="strike in unadvised(turn.entries[index]!)" :key="strike.id">
           <span v-if="strike.done.length" class="resolved">

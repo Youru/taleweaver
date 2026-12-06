@@ -203,7 +203,12 @@ export function useAiAdvice(
       let part = 0
       for (const a of list) {
         const there = a.kind === 'move' && a.to.x === figure.position.x && a.to.y === figure.position.y
-        if (a.kind === 'move' && !there) moves.push({ figure: figure.id, from: a.from, to: a.to, size: figure.size })
+        const mover = a.kind === 'move' && a.mover ? figures.find((f) => f.id === a.mover!.id) : undefined
+        if (mover && a.kind === 'move') {
+          if (a.to.x !== mover.position.x || a.to.y !== mover.position.y)
+            moves.push({ figure: mover.id, from: a.from, to: a.to, size: mover.size })
+        } else if (a.kind === 'move' && !there)
+          moves.push({ figure: figure.id, from: a.from, to: a.to, size: figure.size })
         if (a.kind === 'attack') {
           const strike = asked[part++]
           const ids = (a.each ? a.candidates : a.target ? [a.target] : []).map((c) => c.id)

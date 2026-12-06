@@ -86,7 +86,13 @@ export type Action =
       /** No roll against it: the ability simply affects whom it names (a HEAL, "All adjacent opponents are PUSHED"). */
       affect?: boolean
     }
-  | { kind: 'move'; rule: MoveRule }
+  | {
+      kind: 'move'
+      rule: MoveRule
+      /** Another figure moves ("All other allies move 4 spaces…", "The nearest Adlet Drudge moves…"), `spaces` at most. */
+      mover?: { pick: 'allOthers' } | { pick: 'nearest'; name: string }
+      spaces?: number
+    }
 
 /** The sentences of an instruction ("Make a [Melee] ATK. THEN: MOVE …"), questions left out. */
 function sentences(text: string): string[] {
@@ -120,6 +126,9 @@ const typeTag = (s: string) => {
   const m = /\b(\w+) (?:type\b|allies\b)/.exec(s)
   return m && !/^(as|many|other|damaged|the|of)$/.test(m[1]!) ? `TYPE:${m[1]!.toUpperCase()}` : undefined
 }
+
+/** A name without its article: "the Abyssal Adlet" → abyssal adlet. */
+const bare = (name: string) => name.toLowerCase().replace(/^the /, '')
 
 function parseMove(text: string): MoveRule | undefined {
   // "Burrow and MOVE towards the nearest ally": the move
@@ -326,6 +335,26 @@ export function parseInstruction(text: string): Action[] {
       actions.push({ kind: 'attack', spell: true, range: 1, melee: true, target: { kind: 'each' }, affect: true })
       continue
     }
+    const others = /^all other allies move (\d+) spaces towards (.+?)\.?$/.exec(s)
+    if (others) {
+      actions.push({
+        kind: 'move',
+        rule: { kind: 'towards', who: 'ally', pick: 'nearest', name: others[2]! },
+        mover: { pick: 'allOthers' },
+        spaces: Number(others[1]),
+      })
+      continue
+    }
+    const nearestMoves = /^the nearest ([a-z ]+?) moves up to (\d+) spaces to be adjacent to as many opponents/.exec(s)
+    if (nearestMoves) {
+      actions.push({
+        kind: 'move',
+        rule: { kind: 'adjacentMany' },
+        mover: { pick: 'nearest', name: nearestMoves[1]! },
+        spaces: Number(nearestMoves[2]),
+      })
+      continue
+    }
     const move = parseMove(s)
     if (move) actions.push({ kind: 'move', rule: move })
   }
@@ -360,7 +389,16 @@ export interface TargetAdvice {
 export type Advice =
   | (TargetAdvice & { kind: 'attack' })
   | (TargetAdvice & { kind: 'affect' })
-  | { kind: 'move'; from: Cell; to: Cell; cost: number; toward?: string; criterion?: boolean }
+  | {
+      kind: 'move'
+      from: Cell
+      to: Cell
+      cost: number
+      toward?: string
+      criterion?: boolean
+      /** The figure that moves, when not the acting one. */
+      mover?: { id: string; name: string }
+    }
   | { kind: 'stay'; at: Cell }
 
 export interface TurnContext {
@@ -590,7 +628,7 @@ function moveAdvice(
                 f.side === acting.side &&
                 f.id !== acting.id &&
                 (!rule.tag || !!f.tags?.includes(rule.tag)) &&
-                (!rule.name || [f.card, f.name].some((n) => n?.toLowerCase().startsWith(rule.name!))),
+                (!rule.name || [f.card, f.name].some((n) => !!n && bare(n).startsWith(bare(rule.name!)))),
             )
       const nearOpponent = (f: BoardFigure) => Math.min(99, ...opponents.map((o) => between(f, o)))
       const sorted =
@@ -724,6 +762,23 @@ export function planTurn(texts: string[], context: TurnContext): Advice[][] {
         const struck = context.struck?.[line]?.[part++]
         previous = struck ? { id: struck, name: struck, range: 0 } : (advice.target ?? previous)
         return [advice]
+      }
+      if (action.mover) {
+        const mover = action.mover
+        const allies = alliesOf(context.board, acting).filter((f) => f.id !== acting.id)
+        const movers =
+          mover.pick === 'allOthers'
+            ? allies
+            : byDistance(
+                acting,
+                allies.filter((f) => [f.card, f.name].some((n) => !!n && bare(n).startsWith(bare(mover.name)))),
+              )
+                .slice(0, 1)
+                .map((o) => o.figure)
+        return movers.flatMap((figure): Advice[] => {
+          const advice = moveAdvice(action.rule, { ...context, movement: action.spaces }, figure, previous)
+          return advice?.kind === 'move' ? [{ ...advice, mover: { id: figure.id, name: figure.name } }] : []
+        })
       }
       const advice = moveAdvice(action.rule, context, acting, previous)
       if (!advice) return []
