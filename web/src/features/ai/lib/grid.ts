@@ -219,7 +219,11 @@ export function reachable(
       const [x, y] = k.split(',').map(Number) as [number, number]
       return { at: { x, y }, cost }
     })
-    .filter((r) => r.cost === 0 || (!occupied(r.at) && !(flight && footprint(r.at, mover.size).some((c) => terrain(c) === 'dangerous'))))
+    .filter(
+      (r) =>
+        r.cost === 0 ||
+        (!occupied(r.at) && !(flight && footprint(r.at, mover.size).some((c) => terrain(c) === 'dangerous'))),
+    )
 }
 
 /** Line of Sight between two figures, and the penalty to the Attack roll it carries. */

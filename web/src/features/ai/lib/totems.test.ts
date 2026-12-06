@@ -56,7 +56,10 @@ describe('seenTokens', () => {
   })
 
   it('reads a token of several modes', () => {
-    const seen = seenTokens(board(), layout(token('objective:red', 1, 1)), () => ['adjacentEncounterAction', 'lineOfSight'])
+    const seen = seenTokens(board(), layout(token('objective:red', 1, 1)), () => [
+      'adjacentEncounterAction',
+      'lineOfSight',
+    ])
 
     expect(seen.map((s) => s.key)).toEqual(['objective:red'])
   })

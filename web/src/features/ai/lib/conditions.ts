@@ -11,7 +11,9 @@ export type Condition =
   /** At least `count` opponents within `max` squares (and at least `min` away), seen when `sight` says so. */
   | { kind: 'opponentsWithin'; max: number; min: number; count: number; sight?: 'attack' | 'soi' }
   /** An opponent within `range` after a move of the figure's Movement (a Reach unless `ranged`). */
-  | { kind: 'moveAndAttack'; range: number; ranged?: boolean }
+  | { kind: 'moveAndAttack'; range: number; ranged?: boolean; spaces?: boolean }
+  /** Another ally within SOI (with Damage when `damaged`). */
+  | { kind: 'allyWithin'; damaged: boolean }
   | { kind: 'moveTowardsAlly' }
   | { kind: 'hasDamage' }
   /**
@@ -54,6 +56,11 @@ export function parseCondition(text: string): Condition | undefined {
       : { kind: 'moveAndAttack', range: m ? Number(m[1]) : 1 }
   }
   if (/^can [^?]*move (to be )?adjacent to an opponent\??$/.test(t)) return { kind: 'moveAndAttack', range: 1 }
+  // "Can it Move to put an opponent within 3 spaces?": a count of spaces, no Line of Sight
+  const spaces = /^can [^?]*move to put an opponent within (\d+) spaces?\??$/.exec(t)
+  if (spaces) return { kind: 'moveAndAttack', range: Number(spaces[1]), ranged: true, spaces: true }
+  const ally = /^is (?:there )?another ally within soi( with damage)?\??$/.exec(t)
+  if (ally) return { kind: 'allyWithin', damaged: !!ally[1] }
   if (/^can [^?]*move towards an ally\??$/.test(t)) return { kind: 'moveTowardsAlly' }
   if (/^does [^?]* have damage\??$/.test(t)) return { kind: 'hasDamage' }
   // "Is there a figure within SOI with an Effect?", "Is there another ally within SOI without Barrier?"
@@ -70,7 +77,8 @@ export function parseCondition(text: string): Condition | undefined {
   if (!/opponent/.test(t) || /\band\b|\bally\b|token|esper|effect|barrier|damage|health/.test(t)) return undefined
   const count = /more than one/.test(t) ? 2 : 1
   const min = /non-adjacent/.test(t) ? 2 : 0
-  if (/adjacent\??$/.test(t)) return { kind: 'opponentsWithin', max: 1, min, count }
+  if (/adjacent\??$|^is there (an|more than one) adjacent opponent\??$/.test(t))
+    return { kind: 'opponentsWithin', max: 1, min, count }
   const m = word.exec(t)
   // Within Range is also within Line of Sight (rulebook p. 274)
   if (m) return { kind: 'opponentsWithin', max: Number(m[1]), min, count, sight: 'attack' }
@@ -174,7 +182,7 @@ export function suggest(
           const near = condition.ranged
             ? between(there, o.figure) <= condition.range
             : inReach(board, there, o.figure, condition.range)
-          return near && sight(board, there, o.figure).clear
+          return near && (condition.spaces || sight(board, there, o.figure).clear)
         }),
       )
       if (reached.length)
@@ -183,6 +191,16 @@ export function suggest(
           reason: { key: 'reachable', args: { list: listed(reached), movement, range: condition.range } },
         }
       return { answer: false, reason: { key: 'outOfReach', args: { movement, range: condition.range } } }
+    }
+    case 'allyWithin': {
+      const near = byDistance(acting, alliesOf(board, acting)).filter(
+        (o) =>
+          o.range <= SOI && sight(board, acting, o.figure, true).clear && (!condition.damaged || o.figure.damage > 0),
+      )
+      const key = condition.damaged ? 'Damaged' : ''
+      return near.length
+        ? { answer: true, reason: { key: `ally${key}Near`, args: { list: listed(near) } } }
+        : { answer: false, reason: { key: `noAlly${key}Near`, args: {} } }
     }
     case 'moveTowardsAlly': {
       if (movement === undefined) return undefined

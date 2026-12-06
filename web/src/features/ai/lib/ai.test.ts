@@ -102,6 +102,18 @@ describe('conditions', () => {
       kind: 'moveAndAttack',
       range: 1,
     })
+    expect(parseCondition('Is there an adjacent opponent?')).toMatchObject({ kind: 'opponentsWithin', max: 1 })
+    expect(parseCondition('Can it Move to put an opponent within 3 spaces?')).toEqual({
+      kind: 'moveAndAttack',
+      range: 3,
+      ranged: true,
+      spaces: true,
+    })
+    expect(parseCondition('Is another ally within SOI?')).toEqual({ kind: 'allyWithin', damaged: false })
+    expect(parseCondition('Is there another ally within SOI with Damage?')).toEqual({
+      kind: 'allyWithin',
+      damaged: true,
+    })
     expect(parseCondition('Otherwise:')).toEqual({ kind: 'always' })
     expect(parseCondition('Is there an opponent adjacent and an ally within 6 spaces?')).toBeUndefined()
     expect(parseCondition('Are there any Tentacle tokens on the board?')).toBeUndefined()
@@ -119,6 +131,12 @@ describe('conditions', () => {
     // 4 orthogonal steps bring it next to Rook (2,1 or 3,1…).
     expect(suggest(parseCondition('Can it Move and Attack an opponent?')!, b, sickle, 4)?.answer).toBe(true)
     expect(suggest(parseCondition('Can it Move and Attack an opponent?')!, b, sickle, 2)?.answer).toBe(false)
+    const ally = { ...fig('sickle-2', 'combatant', 2, 0), damage: 2 }
+    const withAlly = board(sickle, rook, ally)
+    expect(suggest(parseCondition('Is another ally within SOI?')!, b, sickle, 4)?.answer).toBe(false)
+    expect(suggest(parseCondition('Is there another ally within SOI with Damage?')!, withAlly, sickle, 4)?.answer).toBe(
+      true,
+    )
   })
 })
 
@@ -174,6 +192,9 @@ describe('instructions', () => {
     })[0]?.[0]
     if (upTo?.kind !== 'move') throw new Error('a move was expected')
     expect(range(upTo.to, 1, rook.position, 1)).toBe(4)
+    expect(parseInstruction('MOVE to be up to 3 spaces away from the nearest opponent.')).toEqual([
+      { kind: 'move', rule: { kind: 'range', n: 3, upTo: true, pick: 'nearest', withinMovement: false } },
+    ])
     const within = planTurn(['MOVE to be within Range 4 of the nearest opponent.'], {
       board: b,
       acting: animate,

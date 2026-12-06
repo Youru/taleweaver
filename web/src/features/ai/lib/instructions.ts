@@ -73,6 +73,9 @@ function parseMove(s: string): MoveRule | undefined {
     /to be (at up to|up to|within) (?:range|reach) (\d+) from (the [a-z ]+opponent|an adjacent opponent)/.exec(s)
   if (ranged)
     return { kind: 'range', n: Number(ranged[2]), upTo: ranged[1] !== 'within', pick: pick(ranged[3]), withinMovement }
+  // "MOVE to be up to 3 spaces away from the nearest opponent": keeps its distance, as "at up to Range 3"
+  const spaced = /to be up to (\d+) spaces away from (the [a-z ]+opponent)/.exec(s)
+  if (spaced) return { kind: 'range', n: Number(spaced[1]), upTo: true, pick: pick(spaced[2]), withinMovement }
   const within = /to be within (?:range|reach) (\d+) of the (nearest|farthest) opponent/.exec(s)
   if (within) return { kind: 'range', n: Number(within[1]), upTo: false, pick: pick(within[2]), withinMovement }
   const adjacent = /adjacent to (the [a-z ]*opponent(?: with [a-z ]+)?|an opponent)/.exec(s)
