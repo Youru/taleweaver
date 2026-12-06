@@ -14,7 +14,7 @@ export interface Board {
   /** Elevation of the board (printed on the tiles, then the scenario's areas), by "x,y"; 1 when absent. */
   elevation?: Map<string, number>
   /** Tokens on the board other than Terrain, one per square covered: kind is the end of the catalogue id ("miasma"). */
-  tokens?: { kind: string; at: Cell }[]
+  tokens?: { kind: string; at: Cell; color?: string }[]
 }
 
 /** The Terrain types that change movement or Line of Sight (rulebook p. 21). */

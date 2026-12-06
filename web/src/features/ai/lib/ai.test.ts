@@ -235,6 +235,65 @@ describe('conditions', () => {
 })
 
 describe('instructions', () => {
+  it('works out tokens, Types and whole groups', () => {
+    const adlet = fig('adlet-1', 'combatant', 0, 0, { tags: ['TYPE:ADLET'] })
+    const other = fig('adlet-2', 'combatant', 0, 2, { tags: ['TYPE:ADLET'] })
+    const beast = fig('beast', 'combatant', 2, 2)
+    const rook = fig('adventurer:Rook', 'adventurer', 1, 0)
+    const echo = fig('adventurer:Echo', 'adventurer', 5, 5)
+    const b: Board = {
+      ...board(adlet, other, beast, rook, echo),
+      tokens: [
+        { kind: 'totem', at: { x: 8, y: 0 }, color: 'blue' },
+        { kind: 'objective', at: { x: 0, y: 5 }, color: 'red' },
+        { kind: 'itlum-deposit', at: { x: 3, y: 0 } },
+        { kind: 'miasma', at: { x: 5, y: 4 } },
+      ],
+    }
+    const plan = (text: string, acting = adlet) => planTurn([text], { board: b, acting, movement: 4 })[0]!
+    expect(plan('All other Adlet Type allies within SOI remove an Itlum Shard token if able.')[0]).toMatchObject({
+      kind: 'affect',
+      candidates: [{ id: 'adlet-2' }],
+    })
+    expect(plan('All adjacent allies HEAL 4.', other)[0]).toMatchObject({ candidates: [] })
+    expect(plan('All opponents within SOI are PULLED 4, FORCE 11.')[0]).toMatchObject({
+      each: true,
+      candidates: [{ id: 'adventurer:Rook' }],
+    })
+    expect(plan('PUSH 2, FORCE 13 all adjacent opponents.')[0]).toMatchObject({
+      candidates: [{ id: 'adventurer:Rook' }],
+    })
+    expect(plan('The opponent within Range 4 of the most Adlet Type Combatants is dealt a TEAL die.')[0]).toMatchObject(
+      {
+        target: { id: 'adventurer:Rook' },
+      },
+    )
+    expect(
+      plan(
+        'Remove all Miasma tokens within SOI. Opponents in or adjacent to a space that had a Miasma token that was removed are dealt…',
+        beast,
+      )[0],
+    ).toMatchObject({ each: true, candidates: [{ id: 'adventurer:Echo' }] })
+    expect(plan('MOVE towards the Red Objective token.')[0]).toMatchObject({ kind: 'move', to: { x: 0, y: 3 } })
+    expect(
+      plan('MOVE towards the nearest Totem. If no Totem is present, MOVE towards the Red Objective instead.'),
+    ).toHaveLength(1)
+    expect(plan('WARP to be adjacent to the nearest Itlum Deposit token within movement range.')[0]).toMatchObject({
+      kind: 'move',
+      to: { x: 2, y: 0 },
+    })
+    expect(parseInstruction('Burrow and MOVE towards the nearest ally.')).toHaveLength(1)
+    expect(parseInstruction('Move up to 4 spaces farther from opponents.')).toEqual([
+      { kind: 'move', rule: { kind: 'flee', n: 4 } },
+    ])
+    expect(parseInstruction('MOVE to be at up to REACH 2 from as many opponents as possible.')).toEqual([
+      { kind: 'move', rule: { kind: 'putMost', who: 'opponent', n: 2 } },
+    ])
+    expect(plan('Move towards the opponent with the best Casting Die within movement range.', beast)[0]).toMatchObject({
+      criterion: true,
+    })
+  })
+
   it('works out the abilities on its side, the adjacent opponents, SWAP and the moves by Type', () => {
     const adlet = fig('adlet-1', 'combatant', 0, 0, { tags: ['TYPE:ADLET'] })
     const hurt = fig('adlet-2', 'combatant', 2, 0, { tags: ['TYPE:ADLET'], damage: 3, effects: ['poison'] })
