@@ -13,6 +13,8 @@ export interface Board {
   terrain?: Map<string, Terrain>
   /** Elevation of the board (printed on the tiles, then the scenario's areas), by "x,y"; 1 when absent. */
   elevation?: Map<string, number>
+  /** Tokens on the board other than Terrain, one per square covered: kind is the end of the catalogue id ("miasma"). */
+  tokens?: { kind: string; at: Cell }[]
 }
 
 /** The Terrain types that change movement or Line of Sight (rulebook p. 21). */
@@ -123,6 +125,8 @@ export interface BoardFigure {
   initiative: number
   /** Effects on the figure, as the GM reported them (catalogue ids: "darkness", "barrier"…). */
   effects?: string[]
+  /** Tokens on its card, by id ("itlum-shard": 2). */
+  tokens?: Record<string, number>
 }
 
 export const key = (c: Cell) => `${c.x},${c.y}`

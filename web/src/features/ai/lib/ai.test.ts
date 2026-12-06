@@ -126,7 +126,44 @@ describe('conditions', () => {
     expect(parseCondition('Can it Move to put at least one ally within SOI?')).toEqual({ kind: 'moveToAlly' })
     expect(parseCondition('Is there an opponent adjacent to an ally within SOI?')).toEqual({ kind: 'opponentNearAlly' })
     expect(parseCondition('Otherwise:')).toEqual({ kind: 'always' })
-    expect(parseCondition('Are there any Tentacle tokens on the board?')).toBeUndefined()
+    expect(parseCondition('Is Alana Burrowed and underneath an opponent?')).toBeUndefined()
+  })
+
+  it('reads what lies on the figure, its card and the board', () => {
+    const sickle = fig('sickle-1', 'combatant', 0, 0, { effects: ['burrowed'], tokens: { 'itlum-shard': 2 } })
+    const rook = fig('adventurer:Rook', 'adventurer', 3, 0)
+    const b = {
+      ...board(sickle, rook),
+      tokens: [
+        { kind: 'miasma', at: { x: 3, y: 1 } },
+        { kind: 'objective', at: { x: 3, y: 0 } },
+      ],
+    }
+    const ask = (text: string) => suggest(parseCondition(text)!, b, sickle, 4)?.answer
+    expect(ask('Is the Cave Sickle Burrowed?')).toBe(true)
+    expect(ask('Is the Psionic Sickling Un-Burrowed?')).toBe(false)
+    expect(ask('Is there an opponent within SOI and Alana is not Burrowed?')).toBe(false)
+    expect(ask('Is this figure Latched onto an opponent?')).toBe(false)
+    expect(ask('Does it have zero Itlum Shard tokens?')).toBe(false)
+    expect(ask('It has 2 Itlum Shard tokens?')).toBe(true)
+    expect(ask('Does it have an Itlum Shard token and an opponent within Range 3?')).toBe(true)
+    expect(ask('Are there any Tentacle tokens on the board?')).toBe(false)
+    expect(ask('Is there an unoccupied space with an Objective Token?')).toBe(false)
+    expect(ask('Is an opponent and a Miasma token within SOI?')).toBe(true)
+    expect(
+      ask('Is there more than one opponent in or adjacent to a space containing a Miasma token, within SOI?'),
+    ).toBe(false)
+    expect(
+      suggest(
+        parseCondition('Is there an opponent in or adjacent to a space containing a Miasma token, within SOI?')!,
+        b,
+        sickle,
+        4,
+      ),
+    ).toEqual({
+      answer: true,
+      reason: { key: 'opponentsNearToken', args: { token: 'Miasma', list: 'adventurer:Rook (3)' } },
+    })
   })
 
   it('answers from the positions and says why', () => {

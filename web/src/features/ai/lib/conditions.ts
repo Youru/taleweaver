@@ -31,6 +31,16 @@ export type Condition =
    * any figure (the acting one too), another ally, or an opponent.
    */
   | { kind: 'effectWithin'; who: 'figure' | 'ally' | 'opponent'; effect?: string; has: boolean }
+  /** The acting figure is (or is not) Burrowed, Latched… (an Effect the GM puts on the figure). */
+  | { kind: 'selfEffect'; effect: string; has: boolean }
+  /** Tokens on its card ("itlum-shard"), between `min` and `max`. */
+  | { kind: 'cardTokens'; token: string; min: number; max?: number }
+  /** A token of this kind on the board (on a square no figure occupies when `free`). */
+  | { kind: 'tokenOnBoard'; token: string; free?: boolean }
+  /** A token of this kind within SOI. */
+  | { kind: 'tokenWithin'; token: string }
+  /** At least `count` opponents within SOI in or adjacent to a square with a token of this kind. */
+  | { kind: 'opponentsNearToken'; token: string; count: number }
 
 /** The Effects of the rules (packs/um1/rules.json), as the cards name them. */
 export const EFFECTS = [
@@ -111,6 +121,52 @@ export function parseCondition(text: string): Condition | undefined {
     if (what === 'an effect') return { kind: 'effectWithin', who, has: has === 'with' }
     if (effectWord.test(what)) return { kind: 'effectWithin', who, effect: what, has: has === 'with' }
   }
+  // What lies on the figure, its card and the board
+  const own = /^is (?:the |this )?[^?]*? (un-burrowed|not burrowed|burrowed|latched onto an opponent)\??$/.exec(t)
+  if (own && !/\band\b/.test(t))
+    return own[1] === 'latched onto an opponent'
+      ? { kind: 'selfEffect', effect: 'latched', has: true }
+      : { kind: 'selfEffect', effect: 'burrowed', has: own[1] === 'burrowed' }
+  const soiNotBurrowed = /^is there an opponent within soi and [^?]* is not burrowed\??$/.test(t)
+  if (soiNotBurrowed)
+    return {
+      kind: 'all',
+      conditions: [
+        { kind: 'opponentsWithin', max: SOI, min: 0, count: 1, sight: 'soi' },
+        { kind: 'selfEffect', effect: 'burrowed', has: false },
+      ],
+    }
+  if (/^does it have zero itlum shard tokens\??$/.test(t))
+    return { kind: 'cardTokens', token: 'itlum-shard', min: 0, max: 0 }
+  const shards = /^it has (\d+) itlum shard tokens\??$/.exec(t)
+  if (shards) return { kind: 'cardTokens', token: 'itlum-shard', min: Number(shards[1]), max: Number(shards[1]) }
+  const shardAndRange = /^does it have an itlum shard token and an opponent within range (\d+)\??$/.exec(t)
+  if (shardAndRange)
+    return {
+      kind: 'all',
+      conditions: [
+        { kind: 'cardTokens', token: 'itlum-shard', min: 1 },
+        { kind: 'opponentsWithin', max: Number(shardAndRange[1]), min: 0, count: 1, sight: 'attack' },
+      ],
+    }
+  const anyTokens = /^are there any (\w+) tokens on the board\??$/.exec(t)
+  if (anyTokens) return { kind: 'tokenOnBoard', token: anyTokens[1]!.replace(/s$/, '') }
+  const freeToken = /^is there an unoccupied space with an? (\w+) token\??$/.exec(t)
+  if (freeToken) return { kind: 'tokenOnBoard', token: freeToken[1]!, free: true }
+  const andToken = /^is an opponent and an? (\w+) token within soi\??$/.exec(t)
+  if (andToken)
+    return {
+      kind: 'all',
+      conditions: [
+        { kind: 'opponentsWithin', max: SOI, min: 0, count: 1, sight: 'soi' },
+        { kind: 'tokenWithin', token: andToken[1]! },
+      ],
+    }
+  const nearToken =
+    /^is there (an|more than one) opponent in or adjacent to a space containing an? (\w+) token,? within soi\??$/.exec(
+      t,
+    )
+  if (nearToken) return { kind: 'opponentsNearToken', token: nearToken[2]!, count: nearToken[1] === 'an' ? 1 : 2 }
   // Anything with a second clause or a criterion the board does not show is left to the GM.
   if (!/opponent/.test(t) || /\band\b|\bally\b|token|esper|effect|barrier|damage|health/.test(t)) return undefined
   const count = /more than one/.test(t) ? 2 : 1
@@ -154,6 +210,30 @@ const capitalize = (value: string) => value.charAt(0).toUpperCase() + value.slic
 
 const listed = (items: { figure: BoardFigure; range: number }[]) =>
   items.map((i) => `${i.figure.name} (${i.range})`).join(', ')
+
+/** "itlum-shard" → "Itlum Shard". */
+const tokenName = (id: string) => id.split('-').map(capitalize).join(' ')
+
+/** Squares a figure covers. */
+const cellsOf = (f: BoardFigure) => {
+  const out: string[] = []
+  for (let dx = 0; dx < f.size; dx++)
+    for (let dy = 0; dy < f.size; dy++) out.push(key({ x: f.position.x + dx, y: f.position.y + dy }))
+  return out
+}
+
+const tokenCells = (board: Board, kind: string) => (board.tokens ?? []).filter((k) => k.kind === kind).map((k) => k.at)
+
+/** A square as a figure, to measure Range and Line of Sight to it. */
+const spot = (at: { x: number; y: number }): BoardFigure => ({
+  id: `square:${key(at)}`,
+  name: key(at),
+  side: 'token',
+  position: at,
+  size: 1,
+  damage: 0,
+  initiative: 0,
+})
 
 /** The answer the positions give, or undefined when the helper cannot tell. */
 export function suggest(
@@ -217,6 +297,56 @@ export function suggest(
       if (hidden.length) return { answer: false, reason: { key: 'unseen', args: { list: listed(hidden) } } }
       const nearest = all[0]!
       return { answer: false, reason: { key: 'nearest', args: { name: nearest.figure.name, n: nearest.range } } }
+    }
+    case 'selfEffect': {
+      const has = (acting.effects ?? []).includes(condition.effect)
+      const effect = capitalize(condition.effect)
+      return {
+        answer: has === condition.has,
+        reason: { key: has ? 'ownEffect' : 'noOwnEffect', args: { effect } },
+      }
+    }
+    case 'cardTokens': {
+      const n = acting.tokens?.[condition.token] ?? 0
+      return {
+        answer: n >= condition.min && (condition.max === undefined || n <= condition.max),
+        reason: { key: 'cardTokens', args: { n, token: tokenName(condition.token) } },
+      }
+    }
+    case 'tokenOnBoard': {
+      const taken = new Set(board.figures.flatMap((f) => cellsOf(f)))
+      const found = (board.tokens ?? []).filter(
+        (k) => k.kind === condition.token && (!condition.free || !taken.has(key(k.at))),
+      )
+      const token = tokenName(condition.token)
+      return found.length
+        ? { answer: true, reason: { key: 'tokensOnBoard', args: { n: found.length, token } } }
+        : { answer: false, reason: { key: 'noTokenOnBoard', args: { token } } }
+    }
+    case 'tokenWithin': {
+      const token = tokenName(condition.token)
+      const near = tokenCells(board, condition.token)
+        .map((at) => ({ at, range: between(acting, spot(at)) }))
+        .filter((c) => c.range <= SOI && sight(board, acting, spot(c.at), true).clear)
+        .sort((a, b) => a.range - b.range)
+      return near.length
+        ? { answer: true, reason: { key: 'tokenWithin', args: { token, n: near[0]!.range } } }
+        : { answer: false, reason: { key: 'noTokenWithin', args: { token } } }
+    }
+    case 'opponentsNearToken': {
+      const cells = tokenCells(board, condition.token)
+      const near = byDistance(acting, opponentsOf(board, acting)).filter(
+        (o) =>
+          o.range <= SOI &&
+          sight(board, acting, o.figure, true).clear &&
+          cells.some((at) => between(o.figure, spot(at)) <= 1),
+      )
+      const token = tokenName(condition.token)
+      return near.length >= condition.count
+        ? { answer: true, reason: { key: 'opponentsNearToken', args: { token, list: listed(near) } } }
+        : near.length
+          ? { answer: false, reason: { key: 'opponentsNearToken', args: { token, list: listed(near) } } }
+          : { answer: false, reason: { key: 'noOpponentNearToken', args: { token } } }
     }
     case 'effectWithin': {
       const pool =

@@ -32,7 +32,15 @@ const ally = computed(() => props.encounter.allies?.find((a) => `ally:${a.id}` =
 const combatant = computed(() => props.encounter.combatants.find((c) => c.instance === props.id))
 
 /** Tokens and their limits (rulebook p. 95). */
-const tokenLimits: Record<string, number> = { dodge: 3, heal: 4, intervention: 1, vow: 5, energy: 99, summon: 99 }
+const tokenLimits: Record<string, number> = {
+  dodge: 3,
+  heal: 4,
+  intervention: 1,
+  vow: 5,
+  energy: 99,
+  summon: 99,
+  'itlum-shard': 99,
+}
 const tokens = computed(() =>
   (member.value ? Object.keys(tokenLimits) : Object.keys(tokenLimits).filter((k) => k !== 'summon')).map((id) => ({
     id,

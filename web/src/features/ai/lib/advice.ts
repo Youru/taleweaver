@@ -42,22 +42,27 @@ export function readBoard(layout: BoardLayout, encounter: EncounterState): Board
         effects: combatant
           ? combatant.effects
           : (ally?.effects ?? encounter.adventurers.find((a) => `adventurer:${a.name}` === f.id)?.effects ?? []),
+        tokens: combatant?.abilityTokens ?? ally?.abilityTokens ?? undefined,
       }
     })
   // The Terrain printed on the tiles in view, then the Terrain tokens laid over it: what they cover
   // changes movement and Line of Sight
   const terrain = new Map<string, Terrain>()
+  const tokens: { kind: string; at: Cell }[] = []
   for (const tile of layout.tiles)
     if (!tile.hidden) for (const [at, type] of printedTerrain(tile)) terrain.set(at, type)
   for (const token of layout.tokens) {
     const type = terrainOf(token.type)
-    if (type)
-      for (let x = token.x; x < token.x + token.w; x++)
-        for (let y = token.y; y < token.y + token.h; y++) terrain.set(key({ x, y }), type)
+    // Miasma, Tentacle, Objective…: the AI conditions that count them
+    const kind = type ? undefined : (token.type?.split('/').pop() ?? token.key.split(':')[0])
+    for (let x = token.x; x < token.x + token.w; x++)
+      for (let y = token.y; y < token.y + token.h; y++)
+        if (type) terrain.set(key({ x, y }), type)
+        else if (kind) tokens.push({ kind, at: { x, y } })
   }
   // Elevation printed on the tiles, then the scenario's Elevation areas (worked out with the layout)
   const elevation = new Map(layout.levels)
-  return { squares, figures, terrain, elevation }
+  return { squares, figures, terrain, elevation, tokens }
 }
 
 /**
