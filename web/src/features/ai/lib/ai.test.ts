@@ -349,9 +349,6 @@ describe('instructions', () => {
     expect(parseInstruction('MOVE to be within Range 2 of as many Sickle allies as possible.')).toEqual([
       { kind: 'move', rule: { kind: 'putMost', who: 'ally', n: 2, tag: 'TYPE:SICKLE' } },
     ])
-    expect(
-      parseInstruction('MOVE to be within Range 2 of as many allies other than Cave Sickle Defenders as possible.'),
-    ).toEqual([])
     expect(plan('MOVE to be within Range 2 of as many Adlet Type allies as possible.', far)).toBeDefined()
     expect(plan('MOVE towards an Adlet Type ally that is nearest to an opponent.', fine)[0]).toMatchObject({
       kind: 'move',
@@ -669,5 +666,26 @@ describe('elevation', () => {
     expect(reached(['141']).has('0,0')).toBe(false)
     expect(reached(['242']).has('0,0')).toBe(true)
     expect(reached(['141']).has('1,1')).toBe(false)
+  })
+})
+
+describe('LEAP and allies left out', () => {
+  it('leaps in a straight line onto the most opponents', () => {
+    const bear = fig('bear', 'combatant', 2, 2, { size: 2 })
+    const a = fig('a', 'adventurer', 2, 0)
+    const b = fig('b', 'adventurer', 5, 2)
+    const c = fig('c', 'adventurer', 6, 3)
+    const plan = planTurn(['LEAP 4 to be on the most opponents.'], {
+      board: board(bear, a, b, c),
+      acting: bear,
+      movement: 4,
+    })[0]!
+    expect(plan[0]).toMatchObject({ kind: 'move', to: { x: 5, y: 2 }, cost: 3 })
+  })
+
+  it('leaves out the allies the card names', () => {
+    expect(
+      parseInstruction('MOVE to be within Range 2 of as many allies other than Cave Sickle Defenders as possible.'),
+    ).toEqual([{ kind: 'move', rule: { kind: 'putMost', who: 'ally', n: 2, except: 'cave sickle defender' } }])
   })
 })

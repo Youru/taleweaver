@@ -1,6 +1,6 @@
 import type { Cell } from '@/features/games'
 import { alliesOf, byDistance, EFFECTS, opponentsOf, SOI } from './conditions'
-import { between, inReach, key, reachable, sight, type Board, type BoardFigure, type Reach } from './grid'
+import { between, footprint, inReach, key, reachable, sight, type Board, type BoardFigure, type Reach } from './grid'
 
 /** Who an Attack or a Spell goes to, as the AI step words it. */
 export type TargetRule =
@@ -44,6 +44,7 @@ export type MoveRule =
       damaged?: boolean
       tag?: string
       spaces?: number
+      except?: string
     }
   /** "MOVE 2 spaces towards the opponent within the SOI of the most Adlet Type Combatants". */
   | { kind: 'towardsMostTagged'; tag: string; spaces?: number }
@@ -62,6 +63,8 @@ export type MoveRule =
   /** "WARP to be adjacent to the nearest Itlum Deposit token within movement range": no path needed. */
   | { kind: 'warpToToken'; token: string }
   | { kind: 'away'; n: number }
+  /** LEAP n in a straight line, to land on as many opponents as possible (they are DISPLACED). */
+  | { kind: 'leap'; n: number }
 
 export type Action =
   /** `melee`: a Reach (or Adjacent), shortened by Elevation changes (rulebook p. 22). */
@@ -128,6 +131,8 @@ function parseMove(text: string): MoveRule | undefined {
   if (/^warp to an unoccupied space within soi to put as many opponents as possible within soi/.test(s))
     return { kind: 'warpMost' }
   // The figure itself moves ("MOVE …", "If the Attack hit, move …"); not "FU: Move the target …".
+  const leap = /^leap (\d+) to be on the most opponents/.exec(s)
+  if (leap) return { kind: 'leap', n: Number(leap[1]) }
   if (!/^(if [^,]*, )?move\b/.test(s) || /move action/.test(s) || /^if no /.test(s)) return undefined
   const away = /(\d+) spaces (?:farther|away) from the target/.exec(s)
   if (away) return { kind: 'away', n: Number(away[1]) }
@@ -148,7 +153,9 @@ function parseMove(text: string): MoveRule | undefined {
     /^move (?:(\d+) spaces? )?to (?:put as many ([a-z ]+?)(?: as possible)? within soi|be within range (\d+) of as many ([a-z ]+?) as possible)/.exec(
       s,
     )
-  if (put && !/other than/.test(s)) {
+  if (put) {
+    // "allies other than Cave Sickle Defenders": not those
+    const other = /other than ([a-z ]+?)s? as possible/.exec(s)?.[1]
     const what = put[2] ?? put[4]!
     const who = /opponent/.test(what) ? 'opponent' : /figure/.test(what) ? 'figure' : 'ally'
     const tag = typeTag(what)
@@ -159,6 +166,7 @@ function parseMove(text: string): MoveRule | undefined {
       ...(/damaged/.test(what) && { damaged: true }),
       ...(tag && { tag }),
       ...(put[1] && { spaces: Number(put[1]) }),
+      ...(other && { except: other }),
     }
   }
   const most = /^move (?:(\d+) spaces? )?towards the most opponents/.exec(s)
@@ -487,6 +495,30 @@ function moveAdvice(
   const { board } = context
   const at = (cell: Cell) => ({ ...acting, position: cell })
   const opponents = opponentsOf(board, acting)
+  if (rule.kind === 'leap') {
+    // Straight orthogonal line, over figures and Terrain but Obstructing; it may land on figures (DISPLACED)
+    let found: { at: Cell; cost: number; hit: number } | undefined
+    for (const [dx, dy] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ] as const)
+      for (let n = 1; n <= rule.n; n++) {
+        const cell = { x: acting.position.x + dx * n, y: acting.position.y + dy * n }
+        const cells = footprint(cell, acting.size)
+        if (cells.some((c) => !board.squares.has(key(c)) || board.terrain?.get(key(c)) === 'obstructing')) break
+        const covered = new Set(cells.map(key))
+        const hit = opponents.filter(
+          (o) => o.size <= acting.size && footprint(o.position, o.size).some((c) => covered.has(key(c))),
+        ).length
+        if (hit && (!found || hit > found.hit || (hit === found.hit && n < found.cost)))
+          found = { at: cell, cost: n, hit }
+      }
+    return found
+      ? { kind: 'move', from: acting.position, to: found.at, cost: found.cost }
+      : { kind: 'stay', at: acting.position }
+  }
   if (rule.kind === 'warpMost') {
     // Any free square within SOI (rulebook: a WARP ignores the way there), most opponents within SOI from there
     const taken = new Set(board.figures.filter((f) => f.id !== acting.id).map((f) => key(f.position)))
@@ -605,6 +637,7 @@ function moveAdvice(
       const pool = (rule.who === 'opponent' ? opponents : rule.who === 'ally' ? alliesOf(board, acting) : board.figures)
         .filter((f) => f.id !== acting.id)
         .filter((f) => (!rule.damaged || f.damage > 0) && (!rule.tag || !!f.tags?.includes(rule.tag)))
+        .filter((f) => !rule.except || !(f.card ?? f.name).toLowerCase().startsWith(rule.except))
       if (!pool.length) return undefined
       chosen = best(
         squares.filter((s) => rule.spaces === undefined || s.cost <= rule.spaces),
