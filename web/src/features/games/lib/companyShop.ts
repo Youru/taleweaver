@@ -12,11 +12,13 @@ export function lootLevelOfRank(rank: number): string {
 
 /**
  * The company's Shop and Train before a contract, as the API builds it: the contract's Store, or for a Bounty without
- * one the Store of its Rank.
+ * one the Store of its Rank. In an Epic run, always the Store of the Rank (rulebook p. 9: the Buy Round buys at the
+ * next Loot Level).
  */
-export function companyShop(scenario: Scenario, rank: number): ScenarioNode {
+export function companyShop(scenario: Scenario, rank: number, rule?: string | null): ScenarioNode {
   const level = lootLevelOfRank(rank)
-  const store = scenario.store ?? {
+  const own = rule === 'epic' ? undefined : scenario.store
+  const store = own ?? {
     items: [{ tiers: levels.slice(0, levels.indexOf(level) + 1), types: [] }],
     upgrades: true,
     unique: { tier: level, count: 1 },

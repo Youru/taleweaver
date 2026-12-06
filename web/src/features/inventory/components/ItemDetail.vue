@@ -59,7 +59,12 @@ watch(upgradeChoice, (id) => {
 })
 function attach() {
   if (!upgradeChoice.value) return
-  emit('command', { type: 'attachUpgrade', id: props.owned.id, upgrade: upgradeChoice.value, price: upgradeCost.value ?? 0 })
+  emit('command', {
+    type: 'attachUpgrade',
+    id: props.owned.id,
+    upgrade: upgradeChoice.value,
+    price: upgradeCost.value ?? 0,
+  })
   upgradeChoice.value = null
 }
 const isMaterial = computed(() => !!props.card?.tags.some((tag) => tag.toUpperCase().includes('MATERIAL')))
@@ -251,7 +256,13 @@ function sell() {
             :aria-label="t('inventory.upgradePrice')"
             input-class="price-input"
           />
-          <Button :label="t('inventory.attachUpgrade')" icon="pi pi-wrench" size="small" :disabled="busy || !upgradeChoice" @click="attach" />
+          <Button
+            :label="t('inventory.attachUpgrade')"
+            icon="pi pi-wrench"
+            size="small"
+            :disabled="busy || !upgradeChoice"
+            @click="attach"
+          />
         </div>
       </div>
 

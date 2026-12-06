@@ -83,12 +83,17 @@ public static class CompanyContract
             Name = new Dictionary<string, string> { ["en"] = "The Vanguard's office", ["fr"] = "Le bureau du Vanguard" },
             Narrative = new Dictionary<string, string>
             {
-                ["en"] = "The company takes the contract. Before setting out: Shop and Train with the contract's Store.",
-                ["fr"] = "La compagnie prend le contrat. Avant de partir : boutique et entraînement avec la boutique du contrat.",
+                ["en"] = launch.Rule == CompanyRules.Epic
+                    ? "The company climbs a Rank. Buy Round: items of the new Loot Level, and Disciplines."
+                    : "The company takes the contract. Before setting out: Shop and Train with the contract's Store.",
+                ["fr"] = launch.Rule == CompanyRules.Epic
+                    ? "La compagnie monte d'un Rang. Buy Round : objets du nouveau niveau de butin, et disciplines."
+                    : "La compagnie prend le contrat. Avant de partir : boutique et entraînement avec la boutique du contrat.",
             },
             VentureForth = [new StoryExit { Node = contract.Start, Label = contract.Title }],
-            // A Bounty inserted in Crawl Mode has no Store of its own: the one of its Rank
-            Store = contract.Store is null ? StoreForRank(launch.Rank) : null,
+            // Epic Dungeon Crawl (rulebook p. 9): the Buy Round buys at the new Rank's Loot Level, whatever the
+            // contract's own Store. Otherwise the contract's Store; a Bounty, without one, gets the one of its Rank.
+            Store = launch.Rule == CompanyRules.Epic || contract.Store is null ? StoreForRank(launch.Rank) : null,
         };
         return contract with { Start = ShopNode, Nodes = [shop, .. contract.Nodes] };
     }

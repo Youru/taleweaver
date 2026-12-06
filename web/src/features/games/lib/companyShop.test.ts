@@ -17,4 +17,11 @@ describe('companyShop', () => {
     expect(companyShop({ ...bounty, store }, 5).store).toBe(store)
     expect(lootLevelOfRank(7)).toBe('rare')
   })
+
+  it("sells an Epic run's Buy Round at the Rank's Loot Level, not the contract's Store", () => {
+    const store = { items: [{ tiers: ['mundane'], types: [] }] }
+    const shop = companyShop({ ...bounty, store }, 2, 'epic')
+    expect(shop.store).not.toBe(store)
+    expect(shop.store?.unique?.tier).toBe('common')
+  })
 })

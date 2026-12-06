@@ -158,6 +158,19 @@ public class DemoContentTests
         state.Campaign.CurrentNode.Should().Be("contract");
     }
 
+    [Fact]
+    public async Task DemoCrawl_InAnEpicRun_BuyRoundSellsTheRanksLootLevel_NotTheContractsStore()
+    {
+        var (scenario, _) = await LoadAsync("demo:scenario/quarry-contract");
+        var launch = new CompanyLaunch { Id = "c1", Rank = 2, Rule = CompanyRules.Epic, Party = new CampaignState() };
+
+        var epic = CompanyContract.Adapt(scenario, launch).Nodes.Single(n => n.Id == CompanyContract.ShopNode);
+        var free = CompanyContract.Adapt(scenario, launch with { Rule = CompanyRules.Free }).Nodes.Single(n => n.Id == CompanyContract.ShopNode);
+
+        epic.Store.Should().BeEquivalentTo(CompanyContract.StoreForRank(2), "rulebook p. 9: the Buy Round buys at the next Loot Level");
+        free.Store.Should().BeNull("outside an Epic run the contract's own Store is used");
+    }
+
     private static GameState Apply(GameState state, GameContext context, GameCommand command)
     {
         var result = GameEngine.Apply(state, command, context);

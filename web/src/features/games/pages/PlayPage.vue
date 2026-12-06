@@ -260,7 +260,7 @@ const storyRoundNode = computed(() => {
   const company = state.value?.options?.company
   const node =
     round.node === companyShopNode && company && scenario
-      ? companyShop(scenario, company.rank)
+      ? companyShop(scenario, company.rank, company.rule)
       : scenario?.nodes.find((n) => n.id === round.node)
   // A Crawl's Story Round without a Store of its own sells the scenario's
   return node && !node.store && scenario?.store ? { ...node, store: scenario.store } : node

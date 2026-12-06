@@ -87,7 +87,9 @@ header {
   gap: 0.75rem;
   margin: -0.8rem -1rem 0;
   padding: 0.35rem 1rem;
-  background: var(--mid-banner) center / cover, var(--mid-crimson);
+  background:
+    var(--mid-banner) center / cover,
+    var(--mid-crimson);
   border-radius: 0.4rem 0.4rem 0 0;
 }
 header h3 {
