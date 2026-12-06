@@ -24,10 +24,7 @@ public static class FogOfWar
 
         // A tile laid again at the same place by a diagram replaces the first one, as on the table's drawing
         var tiles = maps.SelectMany(m => m.Tiles).GroupBy(t => (t.Ref, t.X, t.Y)).Select(g => g.Last());
-        return tiles.FirstOrDefault(t => t.Area is { } area && hidden.Contains(area) && Covers(t, catalog.FindTile(t.Ref)?.Size, square))?.Area;
+        return tiles.FirstOrDefault(t => t.Area is { } area && hidden.Contains(area) && Tile.Covers(t, catalog.FindTile(t.Ref), square))?.Area;
     }
 
-    private static bool Covers(MapTile tile, TileSize? size, Cell square) =>
-        square.X >= tile.X && square.X < tile.X + (size?.W ?? Tile.SquaresPerSide)
-        && square.Y >= tile.Y && square.Y < tile.Y + (size?.H ?? Tile.SquaresPerSide);
 }

@@ -1,3 +1,4 @@
+import { footprint, type TileSide } from '@/shared/lib/tiles'
 import type { BoardToken, CombatantState, EncounterState } from '@/features/games'
 import type { BoardMap, FogArea, ScenarioNode } from '@/features/scenarios'
 import { assetUrl } from '@/shared/api/assets'
@@ -44,8 +45,11 @@ export interface TileShape {
   href?: string
   x: number
   y: number
+  /** The footprint on the board (width and height swapped by a quarter turn). */
   w: number
   h: number
+  /** The side, not rotated, in squares (to draw its picture). */
+  side: TileSide
   /** Degrees clockwise; 0 when unknown. */
   rotation: number
   /** The printed terrain of the side (see TilePiece), only when the rotation is known. */
@@ -143,6 +147,7 @@ export function boardLayout(
   const tiles = new Map<string, TileShape>()
   for (const tile of maps.flatMap((m) => m.tiles)) {
     const piece = pieces?.tiles[tile.ref]
+    const side = { w: piece?.w ?? 6, h: piece?.h ?? 6 }
     const key = `${tile.ref}@${tile.x},${tile.y}`
     const area = tile.area ? areas.get(tile.area) : undefined
     tiles.set(key, {
@@ -152,8 +157,8 @@ export function boardLayout(
       href: assetUrl(piece?.image),
       x: tile.x,
       y: tile.y,
-      w: piece?.w ?? 6,
-      h: piece?.h ?? 6,
+      ...(({ w, h }) => ({ w, h }))(footprint(tile, side)),
+      side,
       rotation: tile.rotation ?? 0,
       printed: tile.rotation == null ? undefined : piece?.terrain,
       elevation: tile.rotation == null ? undefined : piece?.elevation,

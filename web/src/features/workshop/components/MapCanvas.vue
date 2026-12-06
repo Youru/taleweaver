@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { laidImage, sideOf, tileRect } from '@/shared/lib/tiles'
 import { computed, ref, useId, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
@@ -87,13 +88,15 @@ const underlay = computed(() =>
   (props.under ?? []).flatMap((b, layer) => [
     ...b.map.tiles.map((tile, i) => ({
       key: `u${layer}-t${i}`,
-      rect: { x: tile.x, y: tile.y, w: TILE, h: TILE },
+      rect: tileRect(tile),
+      side: sideOf(tile.ref),
       rotation: tile.rotation ?? 0,
       href: assetUrl(props.pieces?.tiles[tile.ref]?.image),
     })),
     ...b.map.tokens.map((token, i) => ({
       key: `u${layer}-k${i}`,
       rect: tokenRect(token),
+      side: undefined,
       rotation: 0,
       href: assetUrl(tokenImage(token, props.pieces?.tokens[token.type])),
     })),
@@ -105,6 +108,7 @@ const tiles = computed(() =>
     return {
       index,
       tile,
+      r: tileRect(tile),
       label: piece?.name ?? tile.ref.split('/').pop() ?? tile.ref,
       href: assetUrl(piece?.image),
       area: tile.area ? props.map.areas.find((a) => a.id === tile.area) : undefined,
@@ -358,17 +362,17 @@ const zoneLabel = (kind: string | undefined, id: string) => (kind === START_ZONE
           v-for="u in underlay"
           :key="u.key"
           :href="u.href"
-          :x="u.rect.x * S"
-          :y="u.rect.y * S"
-          :width="u.rect.w * S"
-          :height="u.rect.h * S"
+          v-bind="
+            u.side
+              ? laidImage({ ...u.rect, rotation: u.rotation }, u.side, S)
+              : { x: u.rect.x * S, y: u.rect.y * S, width: u.rect.w * S, height: u.rect.h * S }
+          "
           preserveAspectRatio="none"
-          :transform="`rotate(${u.rotation} ${(u.rect.x + u.rect.w / 2) * S} ${(u.rect.y + u.rect.h / 2) * S})`"
         />
       </g>
 
       <g
-        v-for="{ index, tile, label, href, area } in tiles"
+        v-for="{ index, tile, r, label, href, area } in tiles"
         :key="`tile-${index}`"
         class="tile"
         :class="{ selected: isSelected({ kind: 'tile', index }), overlap: overlaps.has(index) }"
@@ -382,27 +386,23 @@ const zoneLabel = (kind: string | undefined, id: string) => (kind === START_ZONE
         <image
           v-if="href"
           :href="href"
-          :x="tile.x * S"
-          :y="tile.y * S"
-          :width="TILE * S"
-          :height="TILE * S"
+          v-bind="laidImage(tile, sideOf(tile.ref), S)"
           preserveAspectRatio="none"
-          :transform="`rotate(${tile.rotation ?? 0} ${(tile.x + TILE / 2) * S} ${(tile.y + TILE / 2) * S})`"
         />
-        <rect v-else class="missing" :x="tile.x * S" :y="tile.y * S" :width="TILE * S" :height="TILE * S" />
+        <rect v-else class="missing" :x="r.x * S" :y="r.y * S" :width="r.w * S" :height="r.h * S" />
         <rect
           v-if="area"
           class="fogged"
-          :x="tile.x * S"
-          :y="tile.y * S"
-          :width="TILE * S"
-          :height="TILE * S"
+          :x="r.x * S"
+          :y="r.y * S"
+          :width="r.w * S"
+          :height="r.h * S"
           :fill="`url(#${fogId})`"
         />
         <text class="tile-name" :x="tile.x * S + 14" :y="tile.y * S + 40">
           {{ label }}{{ area ? ` · ${pick(area.name, language) || area.id}` : '' }}
         </text>
-        <rect class="edge" :x="tile.x * S" :y="tile.y * S" :width="TILE * S" :height="TILE * S" />
+        <rect class="edge" :x="r.x * S" :y="r.y * S" :width="r.w * S" :height="r.h * S" />
       </g>
 
       <g

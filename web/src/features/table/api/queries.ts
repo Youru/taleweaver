@@ -1,3 +1,4 @@
+import { registerTileSides } from '@/shared/lib/tiles'
 import { useQuery } from '@tanstack/vue-query'
 import { http } from '@/shared/api/http'
 import type { BoardPieces } from './types'
@@ -10,7 +11,11 @@ export const boardKeys = {
 export function useBoardPieces() {
   return useQuery({
     queryKey: boardKeys.pieces,
-    queryFn: ({ signal }) => http<BoardPieces>('/api/catalog/board', { signal }),
+    queryFn: async ({ signal }) => {
+      const pieces = await http<BoardPieces>('/api/catalog/board', { signal })
+      registerTileSides(pieces.tiles)
+      return pieces
+    },
     staleTime: Infinity,
   })
 }

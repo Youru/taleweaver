@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { laidImage, sideOf, tileRect } from '@/shared/lib/tiles'
 import { computed, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { printedElevation } from '@/features/ai'
@@ -20,7 +21,7 @@ import { assetUrl } from '@/shared/api/assets'
 import type { DraftNode } from '../api/types'
 import { diagramContext } from '../lib/diagrams'
 import { lightImage } from '../lib/lightImage'
-import { extentOf, mapOf, setupOf, START_ZONE, TILE, tokenRect, type DraftMap, type DraftSetup } from '../lib/map'
+import { extentOf, mapOf, setupOf, START_ZONE, tokenRect, type DraftMap, type DraftSetup } from '../lib/map'
 import { terrainFrame, TOKEN_COLORS } from '../lib/printable'
 
 /**
@@ -122,6 +123,7 @@ function drawn(layer: { key: string; faded: boolean; terrainOnly?: boolean; map:
   const tiles = layer.map.tiles.map((tile, i) => ({
     key: `${tile.ref}-${i}`,
     tile,
+    r: tileRect(tile),
     href: lightImage(assetUrl(props.pieces?.tiles[tile.ref]?.image)),
   }))
   // Terrain first, then the round tokens on top (a totem on a Bug Creep stays visible)
@@ -146,7 +148,7 @@ function drawn(layer: { key: string; faded: boolean; terrainOnly?: boolean; map:
     .sort((a, b) => Number(a.round) - Number(b.round))
   // The board's black ground: under each tile, and under the terrain laid off them (a passage)
   const ground = [
-    ...layer.map.tiles.map((tile) => ({ x: tile.x, y: tile.y, w: TILE, h: TILE })),
+    ...layer.map.tiles.map(tileRect),
     ...tokens.filter((tk) => !tk.round).map((tk) => tk.r),
   ]
   const placed = layer.setup.combatants.flatMap((c, i) => {
@@ -216,7 +218,7 @@ function drawn(layer: { key: string; faded: boolean; terrainOnly?: boolean; map:
   // page leaves the currents out: the encounter's own map already shows them
   const currents = props.diagram ? [] : currentLanes((layer.map.currents ?? []) as CurrentInput[], (ref) => {
     const tile = layer.map.tiles.find((t) => t.ref === ref)
-    return tile && { x: tile.x, y: tile.y, w: TILE, h: TILE }
+    return tile && tileRect(tile)
   })
   const levels = new Map<string, number>()
   for (const tile of layer.map.tiles) {
@@ -230,7 +232,7 @@ function drawn(layer: { key: string; faded: boolean; terrainOnly?: boolean; map:
     levels,
     (layer.map.elevation ?? []) as { level: number; rect?: { x: number; y: number; w: number; h: number } }[],
   )
-  const ledges = elevationLedges(levels, squaresOf(layer.map.tiles.map((t) => ({ x: t.x, y: t.y, w: TILE, h: TILE }))))
+  const ledges = elevationLedges(levels, squaresOf(layer.map.tiles.map(tileRect)))
   // The starting zones over the terrain they lie on (a start drawn on water), under the round tokens
   const zones = layer.map.zones.filter((z) => z.kind !== START_ZONE || typeof z.adventurer !== 'string')
   return {
@@ -299,22 +301,13 @@ const drawing = computed(() => layers.value.map(drawn))
           :width="r.w * S + 2 * BORDER"
           :height="r.h * S + 2 * BORDER"
         />
-        <g v-for="{ key, tile, href } in layer.tiles" :key="key">
-          <image
-            v-if="href"
-            :href="href"
-            :x="tile.x * S"
-            :y="tile.y * S"
-            :width="TILE * S"
-            :height="TILE * S"
-            preserveAspectRatio="none"
-            :transform="`rotate(${tile.rotation ?? 0} ${(tile.x + TILE / 2) * S} ${(tile.y + TILE / 2) * S})`"
-          />
-          <rect :x="tile.x * S" :y="tile.y * S" :width="TILE * S" :height="TILE * S" class="edge" />
+        <g v-for="{ key, tile, r, href } in layer.tiles" :key="key">
+          <image v-if="href" :href="href" v-bind="laidImage(tile, sideOf(tile.ref), S)" preserveAspectRatio="none" />
+          <rect :x="r.x * S" :y="r.y * S" :width="r.w * S" :height="r.h * S" class="edge" />
           <!-- A tile the encounter does not play on (the board kept from the one before), greyed as the books print it -->
           <template v-if="tile.masked">
-            <rect :x="tile.x * S" :y="tile.y * S" :width="TILE * S" :height="TILE * S" class="tint" />
-            <rect :x="tile.x * S" :y="tile.y * S" :width="TILE * S" :height="TILE * S" class="veil" />
+            <rect :x="r.x * S" :y="r.y * S" :width="r.w * S" :height="r.h * S" class="tint" />
+            <rect :x="r.x * S" :y="r.y * S" :width="r.w * S" :height="r.h * S" class="veil" />
           </template>
         </g>
         <g v-for="token in layer.terrain" :key="token.id">

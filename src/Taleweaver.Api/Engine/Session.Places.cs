@@ -19,7 +19,7 @@ internal sealed partial class Session
     /// <summary>The tiles on the table under a square ("um1:tile/um5").</summary>
     private IEnumerable<string> TilesAt(Cell square) =>
         FogOfWar.MapsOnTable(EncounterNode, Encounter).SelectMany(m => m.Tiles)
-            .Where(t => square.X >= t.X && square.X < t.X + Tile.SquaresPerSide && square.Y >= t.Y && square.Y < t.Y + Tile.SquaresPerSide)
+            .Where(t => Tile.Covers(t, Catalog.FindTile(t.Ref), square))
             .Select(t => t.Ref);
 
     /// <summary>What the tile prints on a square, whatever Terrain token lies on it.</summary>

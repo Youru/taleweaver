@@ -1,6 +1,7 @@
+import { tileRect } from '@/shared/lib/tiles'
 import type { LocalizedText } from '@/shared/lib/localized'
 import type { DraftNode } from '../api/types'
-import { mapOf, setupOf, TILE, tokenRect, type DraftMap, type DraftSetup } from './map'
+import { mapOf, setupOf, tokenRect, type DraftMap, type DraftSetup } from './map'
 
 /**
  * A diagram of an encounter (§3.7.1 of the data model): the tiles, tokens and figures a hidden text
@@ -114,7 +115,7 @@ export function diagramContext(board: DraftMap, diagram: { map: DraftMap; setup:
   // The new pieces, each grown by one square along x, then along y: what they touch by an edge
   // (a tile met only at a corner is left out)
   const near: Box[] = [
-    ...diagram.map.tiles.map((t) => ({ x: t.x, y: t.y, w: TILE, h: TILE })),
+    ...diagram.map.tiles.map(tileRect),
     ...diagram.map.tokens.map(tokenRect),
     ...diagram.setup.combatants.flatMap((c) => (c.at ? [{ x: c.at.x, y: c.at.y, w: 1, h: 1 }] : [])),
   ].flatMap((r) => [
@@ -122,7 +123,7 @@ export function diagramContext(board: DraftMap, diagram: { map: DraftMap; setup:
     { x: r.x, y: r.y - 1, w: r.w, h: r.h + 2 },
   ])
   const touched = (r: Box) => near.some((n) => overlaps(n, r))
-  const tileBox = (t: { x: number; y: number }) => ({ x: t.x, y: t.y, w: TILE, h: TILE })
+  const tileBox = tileRect
   const tiles = board.tiles.filter((t) => touched(tileBox(t)))
   const kept = tiles.map(tileBox)
   const onBoard = (r: Box) => board.tiles.some((t) => overlaps(tileBox(t), r))

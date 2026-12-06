@@ -380,7 +380,7 @@ internal sealed partial class Session
         }
 
         return current.Tile is { } tile && FogOfWar.MapsOnTable(EncounterNode, Encounter).SelectMany(m => m.Tiles)
-            .Any(t => t.Ref == tile && at.X >= t.X && at.X < t.X + Tile.SquaresPerSide && at.Y >= t.Y && at.Y < t.Y + Tile.SquaresPerSide);
+            .Any(t => t.Ref == tile && Tile.Covers(t, Catalog.FindTile(t.Ref), at));
     }
 
     // ---- The board kept ----

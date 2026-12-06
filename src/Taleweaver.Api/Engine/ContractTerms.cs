@@ -153,9 +153,8 @@ public static class ContractAffixes
 
             index++;
             var id = NightAreaPrefix + index.ToString(CultureInfo.InvariantCulture);
-            var size = catalog?.FindTile(tile.Ref)?.Size;
-            var (w, h) = (size?.W ?? Tile.SquaresPerSide, size?.H ?? Tile.SquaresPerSide);
-            var lit = starts.Any(r => r.X < tile.X + w && tile.X < r.X + r.W && r.Y < tile.Y + h && tile.Y < r.Y + r.H);
+            var f = Tile.Footprint(tile, catalog?.FindTile(tile.Ref));
+            var lit = starts.Any(r => r.X < f.X + f.W && f.X < r.X + r.W && r.Y < f.Y + f.H && f.Y < r.Y + r.H);
             areas.Add(new FogArea(id, lit, new Dictionary<string, string>
             {
                 ["en"] = $"In the dark {index}",

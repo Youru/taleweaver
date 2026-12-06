@@ -1,4 +1,5 @@
 import type { LocalizedText } from '@/shared/lib/localized'
+import { tileRect } from '@/shared/lib/tiles'
 import type { DraftNode } from '../api/types'
 
 /**
@@ -80,6 +81,8 @@ export type MapItem =
   | { kind: 'combatant'; index: number }
 
 export const TILE = 6
+
+const overlap2 = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
 export const START_ZONE = 'startingZone'
 
 export function mapOf(node: DraftNode): DraftMap {
@@ -157,7 +160,7 @@ export function overlappingTiles(map: DraftMap): Set<number> {
   const overlap = new Set<number>()
   map.tiles.forEach((a, i) =>
     map.tiles.forEach((b, j) => {
-      if (i < j && Math.abs(a.x - b.x) < TILE && Math.abs(a.y - b.y) < TILE) {
+      if (i < j && overlap2(tileRect(a), tileRect(b))) {
         overlap.add(i)
         overlap.add(j)
       }
@@ -252,7 +255,10 @@ export function removeArea(map: DraftMap, id: string): DraftMap {
 
 /** The fog area a square lies in (that of the tile under it). */
 export function areaAt(map: DraftMap, x: number, y: number): string | undefined {
-  return map.tiles.find((t) => x >= t.x && x < t.x + TILE && y >= t.y && y < t.y + TILE)?.area
+  return map.tiles.find((t) => {
+    const r = tileRect(t)
+    return x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h
+  })?.area
 }
 
 // Setup
@@ -267,7 +273,7 @@ export function rectOf(board: { map: DraftMap; setup: DraftSetup }, item: MapIte
   switch (item.kind) {
     case 'tile': {
       const t = board.map.tiles[item.index]
-      return t && { x: t.x, y: t.y, w: TILE, h: TILE }
+      return t && tileRect(t)
     }
     case 'token': {
       const t = board.map.tokens.find((x) => x.id === item.id)
@@ -357,7 +363,7 @@ export function extentOf(board: { map: DraftMap; setup: DraftSetup }): {
   height: number
 } {
   const rects: Rect[] = [
-    ...board.map.tiles.map((t) => ({ x: t.x, y: t.y, w: TILE, h: TILE })),
+    ...board.map.tiles.map(tileRect),
     ...board.map.tokens.map(tokenRect),
     ...board.map.zones.map((z) => z.rect),
     ...board.setup.combatants.flatMap((c) => (c.at ? [{ x: c.at.x, y: c.at.y, w: 1, h: 1 }] : [])),

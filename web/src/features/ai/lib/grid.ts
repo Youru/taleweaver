@@ -36,16 +36,18 @@ const PRINTED: Record<string, Terrain> = {
   d: 'dangerous',
 }
 
-/** Where a square of a 6×6 tile lands once the tile is turned clockwise by `rotation` degrees. */
-export function rotate(x: number, y: number, rotation: number, size = 6): Cell {
-  const last = size - 1
+/**
+ * Where a square of a `w`×`h` side lands, from the top-left corner of the turned footprint, once the
+ * tile is turned clockwise by `rotation` degrees.
+ */
+export function rotate(x: number, y: number, rotation: number, w = 6, h = w): Cell {
   switch ((((Math.round(rotation / 90) % 4) + 4) % 4) as 0 | 1 | 2 | 3) {
     case 1:
-      return { x: last - y, y: x }
+      return { x: h - 1 - y, y: x }
     case 2:
-      return { x: last - x, y: last - y }
+      return { x: w - 1 - x, y: h - 1 - y }
     case 3:
-      return { x: y, y: last - x }
+      return { x: y, y: w - 1 - x }
     default:
       return { x, y }
   }
@@ -62,7 +64,7 @@ export function printedTerrain(tile: { x: number; y: number; rotation: number; p
     [...row].forEach((letter, x) => {
       const type = PRINTED[letter]
       if (!type) return
-      const at = rotate(x, y, tile.rotation, rows.length)
+      const at = rotate(x, y, tile.rotation, rows[0]?.length ?? rows.length, rows.length)
       terrain.set(key({ x: tile.x + at.x, y: tile.y + at.y }), type)
     }),
   )
@@ -77,7 +79,7 @@ export function printedElevation(tile: { x: number; y: number; rotation: number;
     [...row].forEach((digit, x) => {
       const level = Number(digit)
       if (!level) return
-      const at = rotate(x, y, tile.rotation, rows.length)
+      const at = rotate(x, y, tile.rotation, rows[0]?.length ?? rows.length, rows.length)
       levels.set(key({ x: tile.x + at.x, y: tile.y + at.y }), level)
     }),
   )

@@ -222,7 +222,8 @@ public class RepositoryContentTests(RepositoryFactory factory) : IClassFixture<R
 
         var seen = await phone.GetFromJsonAsync<List<Adventurer>>("/api/catalog/adventurers", JsonDefaults.Options, token);
 
-        seen!.Should().HaveCount(4).And.OnlyContain(a => !a.Hidden);
+        // The four of the core box, and Nyx (Hungry Tide); Marisele stays hidden
+        seen!.Should().HaveCount(5).And.OnlyContain(a => !a.Hidden);
         // The GM sees them all, those still to unlock included (their number grows with the packs)
         var all = await _client.GetFromJsonAsync<List<Adventurer>>("/api/catalog/adventurers", JsonDefaults.Options, token);
         all.Should().Contain(a => a.Hidden).And.HaveCount(seen.Count + all!.Count(a => a.Hidden));
@@ -332,12 +333,12 @@ public class RepositoryContentTests(RepositoryFactory factory) : IClassFixture<R
     }
 
     [ContentFact]
-    public async Task GetEffects_RealPacks_ListsTheRulebookElevenAndThePitBossSedate()
+    public async Task GetEffects_RealPacks_ListsTheRulebookElevenThePitBossSedateAndHungryTideBleedAndBurn()
     {
         var effects = await _client.GetFromJsonAsync<List<RuleEntry>>("/api/catalog/effects", JsonDefaults.Options, TestContext.Current.CancellationToken);
 
         effects!.Select(e => e.Id).Should().BeEquivalentTo(
-            "condemn", "darkness", "disease", "paralyze", "poison", "wilt", "barrier", "courage", "haste", "tether", "nemesis", "sedate");
+            "condemn", "darkness", "disease", "paralyze", "poison", "wilt", "barrier", "courage", "haste", "tether", "nemesis", "sedate", "bleed", "burn");
         effects!.Single(e => e.Id == "poison").Condition.Should().Be("status");
         effects!.Single(e => e.Id == "sedate").Condition.Should().Be("passive");
     }

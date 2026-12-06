@@ -907,7 +907,7 @@ public static partial class ScenarioChecker
         {
             var coloured = laid
                 .Select(t => (Laid: t, Tile: tiles.GetValueOrDefault(t.Ref)))
-                .Where(p => p.Tile is { Palette.Count: > 0 } && p.Laid.Rotation is not null)
+                .Where(p => p.Tile is { Palette.Count: > 0, Width: Tile.SquaresPerSide, Height: Tile.SquaresPerSide } && p.Laid.Rotation is not null)
                 .Select(p => (p.Laid, p.Tile!.Name, Grid: p.Tile.LaidPalette(p.Laid).ToDictionary(c => (c.Cell.X, c.Cell.Y), c => c.Colour)))
                 .ToList();
             const int side = Tile.SquaresPerSide;
@@ -989,7 +989,7 @@ public static partial class ScenarioChecker
             {
                 // Square by square: two tiles meet when they share part of an edge, or when terrain laid off
                 // the tiles joins them (the Passage tokens of the bounties, a Dangerous square between two)
-                var squares = laid.SelectMany(t => new Rect(t.X, t.Y, Tile.SquaresPerSide, Tile.SquaresPerSide).Cells()).ToHashSet();
+                var squares = laid.SelectMany(t => Tile.Footprint(t, tiles.GetValueOrDefault(t.Ref)).Cells()).ToHashSet();
                 squares.UnionWith(bridges);
                 var reached = new HashSet<Cell> { new(laid[0].X, laid[0].Y) };
                 var queue = new Queue<Cell>(reached);
@@ -1012,23 +1012,24 @@ public static partial class ScenarioChecker
         }
 
         /// <summary>The squares of the terrain tokens: laid off the tiles, they extend the board (a Passage between two tiles).</summary>
-        /// <summary>Squares off the tiles that still hold figures: terrain laid between tiles, and Planks laid as bridges (The Pit Boss).</summary>
+        /// <summary>Squares off the tiles that still hold figures: terrain laid between tiles, Planks laid as bridges (The Pit Boss) and Islands floating between Sheets (Hungry Tide).</summary>
         private static HashSet<Cell> Bridges(IEnumerable<BoardMap> maps) =>
             maps.SelectMany(m => m.Tokens).Where(t => IsTerrain(t) || IsPlank(t)).SelectMany(t => t.Footprint.Cells()).ToHashSet();
 
-        private static bool IsPlank(MapToken token) => token.Type.Split('/')[^1].StartsWith("plank", StringComparison.Ordinal);
+        private static bool IsPlank(MapToken token) => token.Type.Split('/')[^1] is var name
+            && (name.StartsWith("plank", StringComparison.Ordinal) || name.StartsWith("island", StringComparison.Ordinal));
 
         private static bool IsTerrain(MapToken token) => token.Type.Split('/') is { Length: > 2 } kind && kind[^2] == "terrain";
 
         /// <summary>The map and every diagram add up on the board: pieces must be on a tile, figures not on blocking terrain.</summary>
         private void CheckGeometry(string id, List<(string Name, BoardMap Map, Setup Setup, bool ReplacesTerrain)> boards)
         {
+            var tiles = catalog.Packs.SelectMany(p => p.Tiles).ToDictionary(t => t.Id);
             var board = boards
                 .SelectMany(b => b.Map.Tiles)
-                .SelectMany(t => new Rect(t.X, t.Y, Tile.SquaresPerSide, Tile.SquaresPerSide).Cells())
+                .SelectMany(t => Tile.Footprint(t, tiles.GetValueOrDefault(t.Ref)).Cells())
                 .ToHashSet();
             board.UnionWith(Bridges(boards.Select(b => b.Map)));
-            var tiles = catalog.Packs.SelectMany(p => p.Tiles).ToDictionary(t => t.Id);
             var printed = new Dictionary<Cell, (string Token, string Kind)>();
             foreach (var laid in boards.SelectMany(b => b.Map.Tiles))
             {

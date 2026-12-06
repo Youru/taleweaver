@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { laidImage } from '@/shared/lib/tiles'
 import { computed, ref, useId, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
@@ -294,12 +295,8 @@ function select(selection: Selection) {
           <image
             v-if="tile.href"
             :href="tile.href"
-            :x="tile.x * S"
-            :y="tile.y * S"
-            :width="tile.w * S"
-            :height="tile.h * S"
+            v-bind="laidImage(tile, tile.side, S)"
             preserveAspectRatio="none"
-            :transform="`rotate(${tile.rotation} ${(tile.x + tile.w / 2) * S} ${(tile.y + tile.h / 2) * S})`"
           />
           <rect v-else class="missing" :x="tile.x * S" :y="tile.y * S" :width="tile.w * S" :height="tile.h * S" />
         </template>

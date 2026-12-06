@@ -188,11 +188,38 @@ public sealed record AdventurerStamina(int Recovery, int Max);
 
 public sealed record AdventurerAbility(LocalizedText Name);
 
-/// <summary>A map tile side. Tiles are 6×6 squares.</summary>
+/// <summary>A map tile side. Tiles are 6×6 squares, unless <see cref="Size"/> says otherwise (the Sheets of an Adventure Pack).</summary>
 public sealed record Tile
 {
-    /// <summary>Width and height of a tile, in squares.</summary>
+    /// <summary>Width and height of a tile without a <see cref="Size"/>, in squares.</summary>
     public const int SquaresPerSide = 6;
+
+    /// <summary>Width of the side, tile not rotated, in squares.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public int Width => Size?.W ?? SquaresPerSide;
+
+    /// <summary>Height of the side, tile not rotated, in squares.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public int Height => Size?.H ?? SquaresPerSide;
+
+    /// <summary>
+    /// The rectangle a laid tile covers on the board: its X, Y are the top-left corner of the turned
+    /// footprint, which swaps width and height on a quarter turn. A tile missing from the catalog is 6×6.
+    /// </summary>
+    public static Rect Footprint(MapTile laid, Tile? tile)
+    {
+        var (w, h) = (tile?.Width ?? SquaresPerSide, tile?.Height ?? SquaresPerSide);
+        return QuarterTurns(laid.Rotation ?? 0) % 2 == 1 ? new Rect(laid.X, laid.Y, h, w) : new Rect(laid.X, laid.Y, w, h);
+    }
+
+    /// <summary>Whether a laid tile covers a square.</summary>
+    public static bool Covers(MapTile laid, Tile? tile, Cell square)
+    {
+        var r = Footprint(laid, tile);
+        return square.X >= r.X && square.X < r.X + r.W && square.Y >= r.Y && square.Y < r.Y + r.H;
+    }
+
+    private static int QuarterTurns(int rotation) => (((rotation / 90) % 4) + 4) % 4;
 
     public required string Id { get; init; }
 
@@ -231,11 +258,11 @@ public sealed record Tile
             yield break;
         }
 
-        for (var y = 0; y < Palette.Count && y < SquaresPerSide; y++)
+        for (var y = 0; y < Palette.Count && y < Height; y++)
         {
-            for (var x = 0; x < Palette[y].Length && x < SquaresPerSide; x++)
+            for (var x = 0; x < Palette[y].Length && x < Width; x++)
             {
-                var (dx, dy) = Rotate(x, y, rotation);
+                var (dx, dy) = Rotate(x, y, rotation, Width, Height);
                 yield return (new Cell(laid.X + dx, laid.Y + dy), Palette[y][x]);
             }
         }
@@ -262,29 +289,30 @@ public sealed record Tile
             yield break;
         }
 
-        for (var y = 0; y < Terrain.Count && y < SquaresPerSide; y++)
+        for (var y = 0; y < Terrain.Count && y < Height; y++)
         {
-            for (var x = 0; x < Terrain[y].Length && x < SquaresPerSide; x++)
+            for (var x = 0; x < Terrain[y].Length && x < Width; x++)
             {
                 if (TerrainKinds.TryGetValue(Terrain[y][x], out var kind))
                 {
-                    var (dx, dy) = Rotate(x, y, rotation);
+                    var (dx, dy) = Rotate(x, y, rotation, Width, Height);
                     yield return (new Cell(laid.X + dx, laid.Y + dy), kind);
                 }
             }
         }
     }
 
-    /// <summary>Where a square of the tile lands once the tile is turned clockwise by <paramref name="rotation"/> degrees.</summary>
-    public static (int X, int Y) Rotate(int x, int y, int rotation)
+    /// <summary>
+    /// Where a square of a <paramref name="width"/>×<paramref name="height"/> side lands, from the top-left
+    /// corner of the turned footprint, once the tile is turned clockwise by <paramref name="rotation"/> degrees.
+    /// </summary>
+    public static (int X, int Y) Rotate(int x, int y, int rotation, int width = SquaresPerSide, int height = SquaresPerSide)
     {
-        const int last = SquaresPerSide - 1;
-        var quarters = (((rotation / 90) % 4) + 4) % 4;
-        return quarters switch
+        return QuarterTurns(rotation) switch
         {
-            1 => (last - y, x),
-            2 => (last - x, last - y),
-            3 => (y, last - x),
+            1 => (height - 1 - y, x),
+            2 => (width - 1 - x, height - 1 - y),
+            3 => (y, width - 1 - x),
             _ => (x, y),
         };
     }
