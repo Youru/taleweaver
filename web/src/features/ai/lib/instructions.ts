@@ -63,6 +63,11 @@ export type MoveRule =
   /** "WARP to be adjacent to the nearest Itlum Deposit token within movement range": no path needed. */
   | { kind: 'warpToToken'; token: string }
   | { kind: 'away'; n: number }
+  /**
+   * Another figure WARPs to a free space within Range `n` of the acting one: as close to the opponents as it can
+   * ("as close to as many opponents as possible"), or the space nearest to where it stands.
+   */
+  | { kind: 'warpBeside'; n: number; closeTo: 'opponents' | 'self' }
   /** LEAP n in a straight line, to land on as many opponents as possible (they are DISPLACED). */
   | { kind: 'leap'; n: number }
 
@@ -342,6 +347,19 @@ export function parseInstruction(text: string): Action[] {
         rule: { kind: 'towards', who: 'ally', pick: 'nearest', name: others[2]! },
         mover: { pick: 'allOthers' },
         spaces: Number(others[1]),
+      })
+      continue
+    }
+    // "WARP the Whimsie to an unoccupied space within SOI of the Lure Bear, as close to…", "WARP Aisling adjacent to Nightingale"
+    const warped =
+      /^warp (?:the )?([a-z]+) to an unoccupied space within soi of [a-z ]+, as close to as many opponents/.exec(s) ??
+      /^warp (?:the )?([a-z]+) adjacent to [a-z ]+?\.?$/.exec(s)
+    if (warped) {
+      const adjacent = / adjacent to /.test(s)
+      actions.push({
+        kind: 'move',
+        rule: { kind: 'warpBeside', n: adjacent ? 1 : SOI, closeTo: adjacent ? 'self' : 'opponents' },
+        mover: { pick: 'nearest', name: warped[1]! },
       })
       continue
     }
@@ -775,6 +793,45 @@ export function planTurn(texts: string[], context: TurnContext): Advice[][] {
               )
                 .slice(0, 1)
                 .map((o) => o.figure)
+        const rule = action.rule
+        if (rule.kind === 'warpBeside')
+          return movers.flatMap((figure): Advice[] => {
+            const taken = new Set(
+              context.board.figures
+                .filter((f) => f.id !== figure.id)
+                .flatMap((f) => footprint(f.position, f.size).map(key)),
+            )
+            const opponents = opponentsOf(context.board, acting)
+            const options = [...context.board.squares]
+              .map((k) => {
+                const [x, y] = k.split(',').map(Number) as [number, number]
+                return { ...figure, position: { x, y } }
+              })
+              .filter(
+                (f) =>
+                  between(acting, f) <= rule.n &&
+                  footprint(f.position, f.size).every(
+                    (c) =>
+                      context.board.squares.has(key(c)) &&
+                      !taken.has(key(c)) &&
+                      context.board.terrain?.get(key(c)) !== 'obstructing',
+                  ),
+              )
+            const score = (f: BoardFigure) =>
+              rule.closeTo === 'self' ? between(figure, f) : opponents.reduce((sum, o) => sum + between(f, o), 0)
+            const chosen = options.sort((a, b) => score(a) - score(b))[0]
+            return chosen
+              ? [
+                  {
+                    kind: 'move',
+                    from: figure.position,
+                    to: chosen.position,
+                    cost: 0,
+                    mover: { id: figure.id, name: figure.name },
+                  },
+                ]
+              : []
+          })
         return movers.flatMap((figure): Advice[] => {
           const advice = moveAdvice(action.rule, { ...context, movement: action.spaces }, figure, previous)
           return advice?.kind === 'move' ? [{ ...advice, mover: { id: figure.id, name: figure.name } }] : []

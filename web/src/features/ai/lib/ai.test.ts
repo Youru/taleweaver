@@ -705,3 +705,21 @@ describe('moves of other figures', () => {
     ).toMatchObject({ mover: { id: 'imp' } })
   })
 })
+
+describe('WARP of another figure', () => {
+  it('puts the Whimsie within SOI, close to the opponents, and Aisling next to Nightingale', () => {
+    const bear = fig('bear', 'combatant', 0, 0, { card: 'Lure Bear' })
+    const whimsie = fig('whimsie', 'combatant', 0, 5, { card: 'Whimsie' })
+    const rook = fig('rook', 'adventurer', 10, 0)
+    const b = board(bear, whimsie, rook)
+    const plan = (text: string) => planTurn([text], { board: b, acting: bear, movement: 4 })[0]!
+    expect(
+      plan(
+        'WARP the Whimsie to an unoccupied space within SOI of the Lure Bear, as close to as many opponents as possible.',
+      ),
+    ).toMatchObject([{ kind: 'move', mover: { id: 'whimsie' }, to: { x: 4, y: 0 } }])
+    expect(plan('WARP Whimsie adjacent to Lure Bear.')).toMatchObject([
+      { mover: { id: 'whimsie' }, to: { x: 0, y: 1 } },
+    ])
+  })
+})
