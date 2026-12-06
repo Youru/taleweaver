@@ -9,7 +9,8 @@ import type { AdventurerState } from '../api/types'
 const props = defineProps<{
   party: AdventurerState[]
   pieces?: BoardPieces
-  gold: number
+  /** None in a fight: it plays no part there. */
+  gold?: number
   /** Whom the game waits for, in words, and the adventurer it is (none: the GM). */
   waiting: string | null
   waitedName?: string | null
@@ -83,7 +84,7 @@ function describe(adventurer: AdventurerState) {
         </Popover>
       </li>
     </ul>
-    <span class="gold"><i class="pi pi-circle-fill" aria-hidden="true" />{{ t('play.gold', { gold }) }}</span>
+    <span v-if="gold !== undefined" class="gold"><i class="pi pi-circle-fill" aria-hidden="true" />{{ t('play.gold', { gold }) }}</span>
     <span
       v-if="waiting"
       class="waiting"

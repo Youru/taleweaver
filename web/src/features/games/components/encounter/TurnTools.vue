@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from 'primevue/button'
+import Menu from 'primevue/menu'
 import Select from 'primevue/select'
 import type { AdventurerState, EncounterCommand, EncounterState } from '../../api/types'
 import { actionCosts, figureName, figuresInPlay, playingNow, reactionKinds } from '../../lib/play'
@@ -11,8 +12,6 @@ import { actionCosts, figureName, figuresInPlay, playingNow, reactionKinds } fro
  * resumes when it ends), and the AI step none of whose instructions is possible.
  */
 const props = defineProps<{ encounter: EncounterState; party: AdventurerState[]; locked: boolean }>()
-/** Who is proposed as the author of what is reported. */
-const author = defineModel<string | null>('author', { required: true })
 const emit = defineEmits<{
   command: [command: EncounterCommand]
   duel: [figure: string, target?: string]
@@ -29,23 +28,23 @@ function staminaOf(figure: string) {
   return held?.stamina ?? 0
 }
 
-const NOBODY = '-'
-const authors = computed(() => [
-  { value: NOBODY, label: t('turnTools.authorUnknown') },
-  ...figuresInPlay(props.encounter)
-    .filter((id) => id.startsWith('adventurer:') || id.startsWith('ally:'))
-    .map((value) => ({ value, label: figureName(value) })),
-])
-// Proposed from the turn, corrected by the GM
-watch(
-  () => [props.encounter.round, props.encounter.currentTurn, playing.value[0]].join('|'),
-  () => (author.value = playing.value[0] ?? null),
-  { immediate: true },
-)
-
 const reaction = computed(() => props.encounter.reactions?.at(-1))
 
 const opened = ref(false)
+const menu = ref<InstanceType<typeof Menu> | null>(null)
+const moreItems = computed(() => [
+  { label: t('turnTools.reaction'), icon: 'pi pi-reply', command: () => (opened.value = !opened.value) },
+  ...(props.encounter.lastStep && !reaction.value
+    ? [
+        {
+          label: t('turnTools.noInstruction'),
+          icon: 'pi pi-ban',
+          title: t('turnTools.noInstructionHint'),
+          command: () => emit('command', { type: 'noInstruction' }),
+        },
+      ]
+    : []),
+])
 const figures = computed(() => figuresInPlay(props.encounter).map((value) => ({ value, label: figureName(value) })))
 const kinds = computed(() => reactionKinds.map((value) => ({ value, label: t(`turnTools.kind.${value}`) })))
 const kind = ref<(typeof reactionKinds)[number]>('counter')
@@ -100,41 +99,29 @@ function resolve() {
       />
     </div>
 
+    <!-- Seldom needed: kept behind one button -->
     <div class="row">
-      <span class="label">{{ t('turnTools.author') }}</span>
-      <Select
-        :model-value="author ?? NOBODY"
-        :options="authors"
-        option-label="label"
-        option-value="value"
-        size="small"
-        :aria-label="t('turnTools.author')"
-        @update:model-value="(value: string) => (author = value === NOBODY ? null : value)"
-      />
       <Button
-        :label="t('turnTools.reaction')"
-        icon="pi pi-reply"
-        size="small"
-        text
-        :aria-expanded="opened"
-        :disabled="locked"
-        @click="opened = !opened"
-      />
-      <Button
-        v-if="encounter.lastStep && !reaction"
-        :label="t('turnTools.noInstruction')"
-        :title="t('turnTools.noInstructionHint')"
-        icon="pi pi-ban"
+        icon="pi pi-ellipsis-h"
+        :label="t('turnTools.more')"
         size="small"
         text
         severity="secondary"
+        aria-haspopup="true"
         :disabled="locked"
-        @click="emit('command', { type: 'noInstruction' })"
+        @click="menu?.toggle($event)"
       />
+      <Menu ref="menu" :model="moreItems" popup />
     </div>
-
     <form v-if="opened" class="row" @submit.prevent="react">
-      <Select v-model="kind" :options="kinds" option-label="label" option-value="value" size="small" :aria-label="t('turnTools.reaction')" />
+      <Select
+        v-model="kind"
+        :options="kinds"
+        option-label="label"
+        option-value="value"
+        size="small"
+        :aria-label="t('turnTools.reaction')"
+      />
       <Select
         v-model="who"
         :options="figures"

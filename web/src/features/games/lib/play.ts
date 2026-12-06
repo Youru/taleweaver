@@ -41,6 +41,16 @@ export function playingNow(encounter: EncounterState | undefined): string[] {
 }
 
 /**
+ * Who did what is reported, as the app reads it: the adventurer or ally reacting while the turn waits, else the one
+ * whose turn it is. null: nobody known, the engine asks if the scenario needs it.
+ */
+export function proposedAuthor(encounter: EncounterState | undefined): string | null {
+  const reactor = encounter?.reactions?.at(-1)?.figure
+  if (reactor && (reactor.startsWith('adventurer:') || reactor.startsWith('ally:'))) return reactor
+  return playingNow(encounter)[0] ?? null
+}
+
+/**
  * Who did it, put on what asks for it (an opponent hurt or Defeated, a token, an End Condition) unless already said.
  * null: nobody known, the engine asks if the scenario needs it.
  */

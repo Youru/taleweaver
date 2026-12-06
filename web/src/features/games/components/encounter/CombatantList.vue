@@ -70,6 +70,7 @@ function share(figure: CombatantState): number {
 
 <template>
   <div class="list">
+    <h3>{{ t('play.enemies') }}</h3>
     <p v-if="!alive.length" class="empty">{{ t('play.noCombatant') }}</p>
     <ul>
       <li v-for="figure in alive" :key="figure.instance">
@@ -119,6 +120,11 @@ function share(figure: CombatantState): number {
 </template>
 
 <style scoped>
+h3 {
+  margin: 0 0 0.3rem;
+  font-size: 0.85rem;
+  color: var(--p-text-muted-color);
+}
 li {
   position: relative;
 }

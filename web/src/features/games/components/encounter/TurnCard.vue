@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
 import Button from 'primevue/button'
@@ -96,6 +96,17 @@ function positionOf(instance: string | undefined) {
   return props.encounter.combatants.find((c) => c.instance === instance)?.position
 }
 
+/** The question comes last, under what was said so far: the card scrolls down to it (and only the card). */
+const root = ref<HTMLElement | null>(null)
+function toQuestion() {
+  if (root.value) root.value.scrollTop = root.value.scrollHeight
+}
+watch(
+  () => props.log.length,
+  () => void nextTick(toQuestion),
+)
+onMounted(toQuestion)
+
 const lines = computed(() =>
   turn.value.entries.map((entry) =>
     formatLog(
@@ -109,8 +120,17 @@ const lines = computed(() =>
 </script>
 
 <template>
-  <section class="turn" :aria-label="t('play.turnCard')">
-    <p class="heading" :class="turn.kind">{{ heading }}</p>
+  <section ref="root" class="turn" :aria-label="t('play.turnCard')">
+    <p class="heading" :class="turn.kind">
+      {{ heading }}
+      <i
+        v-if="hasAdvice"
+        class="pi pi-info-circle caveat"
+        role="img"
+        :aria-label="t('ai.caveat')"
+        :title="t('ai.caveat')"
+      />
+    </p>
     <ol v-if="lines.length" class="lines">
       <li v-for="(line, index) in lines" :key="index" :class="line.tone">
         <strong v-if="line.title">{{ line.title }}</strong>
@@ -151,15 +171,15 @@ const lines = computed(() =>
       outlined
       @click="emit('duel', turn.acting, suggestedTarget(toResolve), toResolve.spell, toResolve.id)"
     />
-    <PromptPanel
-      v-if="prompt"
-      :key="log.length"
-      :prompt="prompt"
-      :pending="pending"
-      :suggestion="promptSuggestion"
-      @answer="emit('answer', $event)"
-    />
-    <p v-if="hasAdvice" class="caveat">{{ t('ai.caveat') }}</p>
+    <div v-if="prompt">
+      <PromptPanel
+        :key="log.length"
+        :prompt="prompt"
+        :pending="pending"
+        :suggestion="promptSuggestion"
+        @answer="emit('answer', $event)"
+      />
+    </div>
   </section>
 </template>
 
@@ -218,9 +238,11 @@ const lines = computed(() =>
   font-size: 0.85rem;
 }
 .caveat {
-  margin: 0;
-  font-size: 0.8rem;
+  margin-left: 0.3rem;
+  font-size: 0.85rem;
+  font-weight: 400;
   color: var(--p-text-muted-color);
+  cursor: help;
 }
 .lines li > span {
   white-space: pre-line;

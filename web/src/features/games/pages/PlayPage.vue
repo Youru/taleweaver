@@ -39,7 +39,7 @@ import ReequipNotice from '../components/ReequipNotice.vue'
 import CountersBar from '../components/encounter/CountersBar.vue'
 import EncounterTrackers from '../components/encounter/EncounterTrackers.vue'
 import TurnTools from '../components/encounter/TurnTools.vue'
-import { withAuthor } from '../lib/play'
+import { proposedAuthor, withAuthor } from '../lib/play'
 import AlliesPanel from '../components/encounter/AlliesPanel.vue'
 import PreparationPanel from '../components/preparation/PreparationPanel.vue'
 import AchievementList from '../components/AchievementList.vue'
@@ -175,10 +175,9 @@ function tableCommand(value: TableCommand) {
   command.mutate({ kind: 'table', command: value })
 }
 
-/** Who did what is being reported: proposed from the turn, changed by the GM. */
-const author = ref<string | null>(null)
+/** Who did what is being reported: read from the turn and the reaction under way (no GM choice). */
 function encounterCommand(value: EncounterCommand) {
-  command.mutate({ kind: 'encounter', command: withAuthor(value, author.value) })
+  command.mutate({ kind: 'encounter', command: withAuthor(value, proposedAuthor(encounter.value)) })
 }
 const arriving = computed(() => {
   const prompt = state.value?.prompt
@@ -379,7 +378,9 @@ function moveFigure(figure: string, to: Cell) {
         size="small"
       >
         <template v-if="contractTerms.affix">
-          <strong :title="t(`crawl.affixHint.${contractTerms.affix}`)">{{ t(`crawl.affix.${contractTerms.affix}`) }}</strong>
+          <strong :title="t(`crawl.affixHint.${contractTerms.affix}`)">{{
+            t(`crawl.affix.${contractTerms.affix}`)
+          }}</strong>
           <template v-if="contractTerms.limit"> · </template>
         </template>
         <template v-if="contractTerms.limit">
@@ -503,7 +504,7 @@ function moveFigure(figure: string, to: Cell) {
           @next-turn="encounterCommand({ type: 'nextTurn' })"
           @move-card="(card, by) => encounterCommand({ type: 'moveInitiative', card, by })"
         >
-          <PartyHud v-bind="hud" />
+          <PartyHud v-bind="hud" :gold="undefined" />
         </EncounterBar>
         <div class="encounter">
           <TableView
@@ -561,7 +562,6 @@ function moveFigure(figure: string, to: Cell) {
               @command="encounterCommand"
             />
             <TurnTools
-              v-model:author="author"
               :encounter="encounter"
               :party="state.campaign.party"
               :locked="reportsLocked"
@@ -590,15 +590,6 @@ function moveFigure(figure: string, to: Cell) {
               </TabList>
               <TabPanels>
                 <TabPanel value="combatants">
-                  <AlliesPanel
-                    :encounter="encounter"
-                    :party="state.campaign.party"
-                    :cards="cards"
-                    :selected="selected?.kind === 'figure' ? selected.id : undefined"
-                    :locked="reportsLocked"
-                    @command="encounterCommand"
-                    @select="selected = { kind: 'figure', id: $event }"
-                  />
                   <CombatantList
                     :encounter="encounter"
                     :cards="cards"
@@ -606,6 +597,15 @@ function moveFigure(figure: string, to: Cell) {
                     :arrived="arrived"
                     :pieces="pieces.data.value"
                     :selected="selected?.kind === 'figure' ? selected.id : undefined"
+                    @select="selected = { kind: 'figure', id: $event }"
+                  />
+                  <AlliesPanel
+                    :encounter="encounter"
+                    :party="state.campaign.party"
+                    :cards="cards"
+                    :selected="selected?.kind === 'figure' ? selected.id : undefined"
+                    :locked="reportsLocked"
+                    @command="encounterCommand"
                     @select="selected = { kind: 'figure', id: $event }"
                   />
                   <TableSelection

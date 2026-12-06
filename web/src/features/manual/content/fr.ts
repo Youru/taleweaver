@@ -277,7 +277,6 @@ export const fr: Manual = {
                 caption: 'La mise en place d’une rencontre.',
                 legend: [
                   'Le plateau à reproduire : tuiles, jetons, ennemis et zone de départ.',
-                  'Ce qui reste à faire avant de commencer ; [[comfort.ready.confirm]] le confirme.',
                   '[[table.showTable]] : la carte seule, en plein écran ou sur un second moniteur.',
                   'Les onglets : combattants, journal, et [[play.tabEncounter]] pour les objectifs et règles spéciales.',
                   '[[play.startRound]].',

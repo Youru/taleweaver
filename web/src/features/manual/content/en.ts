@@ -277,7 +277,6 @@ export const en: Manual = {
                 caption: 'Setting up an encounter.',
                 legend: [
                   'The board to lay out: tiles, tokens, enemies and the starting zone.',
-                  'What is left to do before starting; [[comfort.ready.confirm]] confirms it.',
                   '[[table.showTable]]: the map alone, full screen or on a second monitor.',
                   'The tabs: combatants, log, and [[play.tabEncounter]] for objectives and special rules.',
                   '[[play.startRound]].',

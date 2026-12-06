@@ -86,7 +86,8 @@ function add() {
 <template>
   <section class="allies" :aria-label="t('allies.title')">
     <div class="title">
-      <h3>{{ t('allies.title') }}</h3>
+      <!-- No ally yet: only the button, so the opponents come first -->
+      <h3 v-if="allies.length || transformed.length || options.length">{{ t('allies.title') }}</h3>
       <Button icon="pi pi-plus" :label="t('allies.add')" size="small" text :disabled="locked" @click="openAdd" />
     </div>
     <ul v-if="allies.length" class="list">

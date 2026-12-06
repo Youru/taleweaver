@@ -27,7 +27,6 @@ const emit = defineEmits<{ command: [command: EncounterCommand] }>()
 const { t } = useI18n()
 const { language } = storeToRefs(usePreferences())
 
-const getsReady = computed(() => props.encounter.round === 0 && !props.encounter.ready)
 const reminders = computed(() => remindersFor(props.encounter, props.node))
 const coming = computed(() => urgencyComing(props.encounter, props.options))
 const waived = computed(() => !!props.encounter.roundLog?.waived)
@@ -59,21 +58,6 @@ function labelOf(kind: 'end' | 'achievement', id: string) {
 
 <template>
   <div class="watch">
-    <Message v-if="getsReady" severity="info" size="small">
-      <strong>{{ t('comfort.ready.title') }}</strong>
-      <ul>
-        <li>{{ t('comfort.ready.rules', { n: node?.specialRules?.length ?? 0 }) }}</li>
-        <li>{{ unplaced ? t('comfort.ready.unplaced', { n: unplaced }) : t('comfort.ready.placed') }}</li>
-        <li>{{ encounter.trackDealt ? t('comfort.ready.dealt') : t('comfort.ready.willDeal') }}</li>
-      </ul>
-      <Button
-        icon="pi pi-check"
-        :label="t('comfort.ready.confirm')"
-        size="small"
-        :disabled="locked"
-        @click="emit('command', { type: 'ready' })"
-      />
-    </Message>
     <Message v-if="coming" severity="warn" size="small">
       <span>{{ t('comfort.urgency.coming', { next: encounter.urgency + 1 }) }}</span>
       <Button
