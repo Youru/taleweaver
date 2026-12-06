@@ -103,9 +103,32 @@ export function abilityUsed(
 
 /**
  * Where each figure stood when its AI instructions came: the plan is measured from there, so that
- * it does not change once the GM has moved the figure (kept for the session only).
+ * it does not change once the GM has moved the figure. Kept in the tab's storage: a reload keeps them.
  */
-const starts = new Map<string, Cell>()
+const startsKey = 'taleweaver.aiStarts'
+const starts = {
+  read(): Record<string, Cell> {
+    try {
+      return JSON.parse(sessionStorage.getItem(startsKey) ?? '{}') as Record<string, Cell>
+    } catch {
+      return {}
+    }
+  },
+  get(key: string): Cell | undefined {
+    return this.read()[key]
+  },
+  set(key: string, cell: Cell) {
+    const all = this.read()
+    if (all[key]) return
+    // Only the last few turns matter
+    const kept = Object.fromEntries(Object.entries(all).slice(-50))
+    try {
+      sessionStorage.setItem(startsKey, JSON.stringify({ ...kept, [key]: cell }))
+    } catch {
+      // Storage refused: the plan is measured from where the figure stands
+    }
+  },
+}
 
 /**
  * The AI helper: answers the pending AI condition from the positions on the table, and works out the

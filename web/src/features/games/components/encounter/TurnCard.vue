@@ -130,8 +130,14 @@ watch(
 )
 onMounted(toQuestion)
 
-/** The figure whose actions are to play: the first one left behind, else the one acting. */
-const focus = computed(() => props.waiting?.[0] ?? turn.value.acting)
+/** The figure whose actions are to play: the first one left behind, else the one acting, else the last one. */
+const focus = computed(
+  () =>
+    props.waiting?.[0] ??
+    turn.value.acting ??
+    // Its turn over (the next card's question waits): the last figure given instructions
+    [...turn.value.entries].reverse().find((e) => e.code === 'aiInstruction')?.args?.instance,
+)
 /**
  * In auto mode the card keeps what is left to do: the lines of the figure in focus and those about
  * no figure; the other figures' lines, turn markers and duel results go to the detail.
