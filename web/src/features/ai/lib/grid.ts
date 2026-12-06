@@ -127,6 +127,8 @@ export interface BoardFigure {
   effects?: string[]
   /** The name of its Combatant Card ("Cave Sickle") and the card's Tags ("TYPE:SICKLE"). */
   card?: string
+  /** Maximum HP, when known. */
+  health?: number
   tags?: string[]
   /** Tokens on its card, by id ("itlum-shard": 2). */
   tokens?: Record<string, number>

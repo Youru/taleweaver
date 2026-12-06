@@ -14,6 +14,12 @@ export interface TableHint {
   targets: string[]
 }
 
+/** A combatant's maximum HP: the scenario's, else its card's. */
+function healthOf(c: EncounterState['combatants'][number], cards?: Map<string, Combatant>): number | undefined {
+  const value = c.health ?? c.stats?.health ?? cards?.get(c.card)?.stats?.health
+  return typeof value === 'number' ? value : undefined
+}
+
 /** The board as the AI helper reads it, from what the table draws. */
 export function readBoard(
   layout: BoardLayout,
@@ -50,6 +56,7 @@ export function readBoard(
         tokens: combatant?.abilityTokens ?? ally?.abilityTokens ?? undefined,
         card: combatant ? cards?.get(combatant.card)?.name.en : undefined,
         tags: combatant ? cards?.get(combatant.card)?.tags : undefined,
+        health: combatant ? healthOf(combatant, cards) : undefined,
       }
     })
   // The Terrain printed on the tiles in view, then the Terrain tokens laid over it: what they cover

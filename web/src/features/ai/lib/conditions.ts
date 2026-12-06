@@ -24,6 +24,10 @@ export type Condition =
   | { kind: 'opponentNearAlly' }
   /** At least `min` Damage (1 when not given). */
   | { kind: 'hasDamage'; min?: number }
+  /** Damage of half its maximum HP or more. */
+  | { kind: 'halfDamage' }
+  /** Flanking an opponent now, or after a move (`move`): opposite an ally adjacent to it (rulebook p. 50). */
+  | { kind: 'flanking'; move?: boolean }
   /** Every one of them ("an opponent adjacent and an ally within 6 spaces"). */
   | { kind: 'all'; conditions: Condition[] }
   /**
@@ -161,6 +165,9 @@ export function parseCondition(text: string): Condition | undefined {
   if (/^can [a-z' -]*move\??$/.test(t)) return { kind: 'canMove' }
   if (/^can [^?]*move towards an ally\??$/.test(t)) return { kind: 'moveTowardsAlly' }
   if (/^does [^?]* have damage\??$/.test(t)) return { kind: 'hasDamage' }
+  if (/^it has damage equal to half its health or more\??$/.test(t)) return { kind: 'halfDamage' }
+  if (/^is [^?]+ flanking an opponent\??$/.test(t)) return { kind: 'flanking' }
+  if (/^can [^?]+ move and flank an opponent\??$/.test(t)) return { kind: 'flanking', move: true }
   // "Is there a figure within SOI with an Effect?", "Is there another ally within SOI without Barrier?"
   const effect =
     /^is there (?:a|an|another) (figure|ally|opponent) (?:within soi )?(with|without) (an effect|\w+)(?: within soi)?\??$/.exec(
@@ -360,6 +367,27 @@ export function suggest(
       return undefined
     case 'hasDamage':
       return { answer: acting.damage >= (condition.min ?? 1), reason: { key: 'damage', args: { n: acting.damage } } }
+    case 'halfDamage':
+      if (!acting.health) return undefined
+      return {
+        answer: acting.damage * 2 >= acting.health,
+        reason: { key: 'damageOf', args: { n: acting.damage, max: acting.health } },
+      }
+    case 'flanking': {
+      if (condition.move && movement === undefined) return undefined
+      const allies = alliesOf(board, acting).filter((f) => f.id !== acting.id && f.size === 1)
+      const spots = new Map<string, string>()
+      for (const o of opponentsOf(board, acting).filter((f) => f.size === 1))
+        for (const a of allies.filter((f) => between(f, o) === 1))
+          spots.set(key({ x: 2 * o.position.x - a.position.x, y: 2 * o.position.y - a.position.y }), o.name)
+      const options = condition.move
+        ? reachable(board, acting, movement!).map((s) => key(s.at))
+        : [key(acting.position)]
+      const found = options.find((k) => spots.has(k))
+      return found
+        ? { answer: true, reason: { key: 'flanks', args: { name: spots.get(found)! } } }
+        : { answer: false, reason: { key: 'noFlank', args: {} } }
+    }
     case 'all': {
       const each = condition.conditions.map((c) => suggest(c, board, acting, movement, context))
       if (each.some((s) => !s)) return undefined

@@ -755,3 +755,21 @@ describe('coloured Objectives, Burrowed under an opponent, LEAP onto one', () =>
     expect(ask('Can the Lure Bear LEAP 3 to a space an opponent occupies?')).toBe(false)
   })
 })
+
+describe('half its health and Flanking', () => {
+  it('reads them from the board', () => {
+    const ava = fig('ava', 'combatant', 2, 2, { damage: 5, health: 10 })
+    const mate = fig('mate', 'combatant', 4, 2)
+    const rook = fig('rook', 'adventurer', 3, 2)
+    const b = board(ava, mate, rook)
+    const ask = (text: string, acting = ava) =>
+      suggest(parseCondition(text)!, b, acting, 4, { abilityUsed: false })?.answer
+    expect(ask("It has Damage equal to half its health or more and this Ability hasn't been used?")).toBe(true)
+    expect(
+      ask("It has Damage equal to half its health or more and this Ability hasn't been used?", { ...ava, damage: 4 }),
+    ).toBe(false)
+    expect(ask('Is Ava Flanking an opponent?')).toBe(true)
+    expect(ask('Is Ava Flanking an opponent?', { ...ava, position: { x: 0, y: 0 } })).toBe(false)
+    expect(ask('Can Ezra Move and Flank an opponent?', { ...ava, position: { x: 0, y: 0 } })).toBe(true)
+  })
+})
