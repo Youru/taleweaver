@@ -125,6 +125,9 @@ export interface BoardFigure {
   initiative: number
   /** Effects on the figure, as the GM reported them (catalogue ids: "darkness", "barrier"…). */
   effects?: string[]
+  /** The name of its Combatant Card ("Cave Sickle") and the card's Tags ("TYPE:SICKLE"). */
+  card?: string
+  tags?: string[]
   /** Tokens on its card, by id ("itlum-shard": 2). */
   tokens?: Record<string, number>
 }

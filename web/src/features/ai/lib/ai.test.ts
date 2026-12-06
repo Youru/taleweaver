@@ -130,6 +130,28 @@ describe('conditions', () => {
     expect(parseCondition('Is Alana Burrowed and underneath an opponent?')).toBeUndefined()
   })
 
+  it('finds the figures the card names, by name or by Type', () => {
+    const sickle = fig('sickle-1', 'combatant', 0, 0, { card: 'Cave Sickle', tags: ['TYPE:SICKLE'] })
+    const drudge = fig('drudge-1', 'combatant', 2, 0, { card: 'Adlet Drudge', tags: ['TYPE:ADLET'] })
+    const ozzir = fig('ozzir', 'combatant', 6, 6, { card: 'Ozzir' })
+    const rook = fig('adventurer:Rook', 'adventurer', 6, 7)
+    const b = board(sickle, drudge, ozzir, rook)
+    const ask = (text: string, acting = sickle) => suggest(parseCondition(text)!, b, acting, 4)?.answer
+    expect(ask('Is Ozzir on its Combatant Card?')).toBe(false)
+    expect(ask('Is the Whimsie on its Combatant Card?')).toBe(true)
+    expect(ask('Is the Encounter Esper alive on the board?')).toBe(false)
+    expect(ask('Is the Encounter Esper not on the board?')).toBe(true)
+    expect(ask('Is there another Sickle Type Combatant on the board?')).toBe(false)
+    expect(ask('Is there another Sickle Type Combatant on the board?', drudge)).toBe(true)
+    expect(ask('Is there an Adlet Drudge within SOI?')).toBe(true)
+    expect(suggest(parseCondition('Is there an opponent adjacent to Ozzir?')!, b, sickle, 4)).toEqual({
+      answer: true,
+      reason: { key: 'adjacentToNamed', args: { name: 'Ozzir', list: 'adventurer:Rook' } },
+    })
+    expect(ask('Can it Move to put an ally Sickle Type Combatant within SOI?', drudge)).toBe(true)
+    expect(ask('Can it Move to put an ally Adlet Type Combatant within SOI?', drudge)).toBe(false)
+  })
+
   it('knows whether the step was played this Encounter', () => {
     const sickle = fig('sickle-1', 'combatant', 0, 0, { damage: 3 })
     const b = board(sickle, fig('adventurer:Rook', 'adventurer', 2, 0))

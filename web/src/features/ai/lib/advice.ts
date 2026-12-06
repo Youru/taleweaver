@@ -15,7 +15,12 @@ export interface TableHint {
 }
 
 /** The board as the AI helper reads it, from what the table draws. */
-export function readBoard(layout: BoardLayout, encounter: EncounterState): Board {
+export function readBoard(
+  layout: BoardLayout,
+  encounter: EncounterState,
+  /** The Combatant Cards, by id: their names and Tags, for the conditions that name a figure or a Type. */
+  cards?: Map<string, Combatant>,
+): Board {
   const squares = new Set<string>()
   for (const tile of layout.tiles)
     if (!tile.hidden)
@@ -43,6 +48,8 @@ export function readBoard(layout: BoardLayout, encounter: EncounterState): Board
           ? combatant.effects
           : (ally?.effects ?? encounter.adventurers.find((a) => `adventurer:${a.name}` === f.id)?.effects ?? []),
         tokens: combatant?.abilityTokens ?? ally?.abilityTokens ?? undefined,
+        card: combatant ? cards?.get(combatant.card)?.name.en : undefined,
+        tags: combatant ? cards?.get(combatant.card)?.tags : undefined,
       }
     })
   // The Terrain printed on the tiles in view, then the Terrain tokens laid over it: what they cover
@@ -108,7 +115,7 @@ export function useAiAdvice(
   const board = computed(() => {
     const l = toValue(layout)
     const e = toValue(encounter)
-    return l && e ? readBoard(l, e) : undefined
+    return l && e ? readBoard(l, e, toValue(cards)) : undefined
   })
 
   function movementOf(instance: string): number | undefined {

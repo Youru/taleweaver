@@ -19,7 +19,7 @@ export type Condition =
   /** Can it move at all? */
   | { kind: 'canMove' }
   /** Can it move to put an ally within SOI? */
-  | { kind: 'moveToAlly' }
+  | { kind: 'moveToAlly'; who?: Who }
   /** An opponent adjacent to an ally within SOI. */
   | { kind: 'opponentNearAlly' }
   /** At least `min` Damage (1 when not given). */
@@ -31,6 +31,12 @@ export type Condition =
    * any figure (the acting one too), another ally, or an opponent.
    */
   | { kind: 'effectWithin'; who: 'figure' | 'ally' | 'opponent'; effect?: string; has: boolean }
+  /** A figure of this name or Tag ("TYPE:SICKLE") on the board (another than the acting one when `other`). */
+  | { kind: 'onBoard'; who: Who; on: boolean; other?: boolean }
+  /** An ally of this name or Tag within SOI. */
+  | { kind: 'allyNamedWithin'; who: Who }
+  /** An opponent adjacent to the figure of this name. */
+  | { kind: 'opponentAdjacentTo'; who: Who }
   /** This step's instructions have not been given to the figure yet this Encounter. */
   | { kind: 'abilityUnused' }
   /** The acting figure is (or is not) Burrowed, Latched… (an Effect the GM puts on the figure). */
@@ -43,6 +49,32 @@ export type Condition =
   | { kind: 'tokenWithin'; token: string }
   /** At least `count` opponents within SOI in or adjacent to a square with a token of this kind. */
   | { kind: 'opponentsNearToken'; token: string; count: number }
+
+/** A figure named by the card: by the name of its Combatant Card, or by a Tag. */
+export type Who = { name: string } | { tag: string }
+
+const matches = (f: BoardFigure, who: Who) =>
+  'tag' in who
+    ? !!f.tags?.includes(who.tag)
+    : (f.card ?? f.name).toLowerCase() === who.name || f.name.toLowerCase().startsWith(who.name)
+
+const whoName = (who: Who) =>
+  'tag' in who
+    ? who.tag.startsWith('TYPE:')
+      ? `${capitalize(who.tag.slice(5).toLowerCase())} Type`
+      : who.tag
+          .split(' ')
+          .map((w) => capitalize(w.toLowerCase()))
+          .join(' ')
+    : who.name.split(' ').map(capitalize).join(' ')
+
+/** "sickle type combatant" → TYPE:SICKLE; "encounter esper" → OPPOSING ESPER; else a card name. */
+const whoOf = (text: string): Who => {
+  const type = /^(\w+) type combatant$/.exec(text)
+  if (type) return { tag: `TYPE:${type[1]!.toUpperCase()}` }
+  if (text === 'encounter esper') return { tag: 'OPPOSING ESPER' }
+  return { name: text }
+}
 
 /** The Effects of the rules (packs/um1/rules.json), as the cards name them. */
 export const EFFECTS = [
@@ -135,6 +167,21 @@ export function parseCondition(text: string): Condition | undefined {
     if (what === 'an effect') return { kind: 'effectWithin', who, has: has === 'with' }
     if (effectWord.test(what)) return { kind: 'effectWithin', who, effect: what, has: has === 'with' }
   }
+  // Figures named by the card, or by their Type
+  const onCard = /^is (?:the )?([a-z' -]+?) on its combatant card\??$/.exec(t)
+  if (onCard) return { kind: 'onBoard', who: whoOf(onCard[1]!), on: false }
+  const esper = /^is the encounter esper (alive on|not on) the board\??$/.exec(t)
+  if (esper) return { kind: 'onBoard', who: whoOf('encounter esper'), on: esper[1] === 'alive on' }
+  const another = /^is there another ([a-z' -]+?) on the board\??$/.exec(t)
+  if (another) return { kind: 'onBoard', who: whoOf(another[1]!), on: true, other: true }
+  const namedWithin = /^is there an? ([a-z' -]+?) within soi\??$/.exec(t)
+  if (namedWithin && !/^(opponent|ally|figure|adventurer)$/.test(namedWithin[1]!))
+    return { kind: 'allyNamedWithin', who: whoOf(namedWithin[1]!) }
+  const adjacentTo = /^is there an opponent adjacent to ([a-z' -]+?)\??$/.exec(t)
+  if (adjacentTo && !/\b(an?|ally|the|it)\b/.test(adjacentTo[1]!))
+    return { kind: 'opponentAdjacentTo', who: whoOf(adjacentTo[1]!) }
+  const moveToTyped = /^can it move to put an ally ([a-z' -]+?) within soi\??$/.exec(t)
+  if (moveToTyped) return { kind: 'moveToAlly', who: whoOf(moveToTyped[1]!) }
   // What lies on the figure, its card and the board
   const own = /^is (?:the |this )?[^?]*? (un-burrowed|not burrowed|burrowed|latched onto an opponent)\??$/.exec(t)
   if (own && !/\band\b/.test(t))
@@ -259,6 +306,36 @@ export function suggest(
   context: { abilityUsed?: boolean } = {},
 ): Suggestion | undefined {
   switch (condition.kind) {
+    case 'onBoard': {
+      const found = board.figures.filter((f) => matches(f, condition.who) && (!condition.other || f.id !== acting.id))
+      const name = whoName(condition.who)
+      return {
+        answer: !!found.length === condition.on,
+        reason: found.length
+          ? { key: 'namedOnBoard', args: { name, list: found.map((f) => f.name).join(', ') } }
+          : { key: 'namedNotOnBoard', args: { name } },
+      }
+    }
+    case 'allyNamedWithin': {
+      const near = byDistance(acting, alliesOf(board, acting)).filter(
+        (o) => matches(o.figure, condition.who) && o.range <= SOI && sight(board, acting, o.figure, true).clear,
+      )
+      const name = whoName(condition.who)
+      return near.length
+        ? { answer: true, reason: { key: 'within', args: { list: listed(near) } } }
+        : { answer: false, reason: { key: 'namedNotWithin', args: { name } } }
+    }
+    case 'opponentAdjacentTo': {
+      const named = board.figures.filter((f) => matches(f, condition.who))
+      const name = whoName(condition.who)
+      if (!named.length) return { answer: false, reason: { key: 'namedNotOnBoard', args: { name } } }
+      const next = opponentsOf(board, acting).filter((o) =>
+        named.some((n) => between(n, o) === 1 && climb(board, n, o) <= 1),
+      )
+      return next.length
+        ? { answer: true, reason: { key: 'adjacentToNamed', args: { name, list: next.map((f) => f.name).join(', ') } } }
+        : { answer: false, reason: { key: 'noneAdjacentToNamed', args: { name } } }
+    }
     case 'abilityUnused':
       return context.abilityUsed === undefined
         ? undefined
@@ -283,7 +360,7 @@ export function suggest(
     }
     case 'moveToAlly': {
       if (movement === undefined) return undefined
-      const allies = alliesOf(board, acting)
+      const allies = alliesOf(board, acting).filter((a) => !condition.who || matches(a, condition.who))
       if (!allies.length) return { answer: false, reason: { key: 'noAlly', args: {} } }
       const can = reachable(board, acting, movement).some((s) => {
         const there = { ...acting, position: s.at }
