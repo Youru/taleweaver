@@ -69,6 +69,12 @@ const shortName = (id: string) => id.replace(/^(adventurer|ally):/, '')
           </span>
         </template>
       </template>
+      <template v-else-if="a.kind === 'affect'">
+        <i class="pi pi-users" aria-hidden="true" />
+        <span v-if="!a.candidates.length">{{ t('ai.noTarget', { range: a.range }) }}</span>
+        <span v-else-if="a.target">{{ t('ai.target', { name: a.target.name, n: a.target.range }) }}</span>
+        <span v-else>{{ t('ai.targetsEach', { list: list(a.candidates) }) }}</span>
+      </template>
       <template v-else-if="a.kind === 'move'">
         <i class="pi pi-directions" aria-hidden="true" />
         <span>

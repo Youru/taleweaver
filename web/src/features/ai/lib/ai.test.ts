@@ -235,6 +235,62 @@ describe('conditions', () => {
 })
 
 describe('instructions', () => {
+  it('works out the abilities on its side, the adjacent opponents, SWAP and the moves by Type', () => {
+    const adlet = fig('adlet-1', 'combatant', 0, 0, { tags: ['TYPE:ADLET'] })
+    const hurt = fig('adlet-2', 'combatant', 2, 0, { tags: ['TYPE:ADLET'], damage: 3, effects: ['poison'] })
+    const fine = fig('adlet-3', 'combatant', 0, 3, { tags: ['TYPE:ADLET'] })
+    const rook = fig('adventurer:Rook', 'adventurer', 1, 0)
+    const far = fig('adventurer:Far', 'adventurer', 5, 4)
+    const b = board(adlet, hurt, fine, rook, far)
+    const plan = (text: string, acting = adlet) => planTurn([text], { board: b, acting, movement: 4 })[0]!
+    const heal = plan('Another ally within SOI with the most Damage HEALS 3.')[0]
+    expect(heal).toMatchObject({ kind: 'affect', target: { id: 'adlet-2' } })
+    expect(plan('Remove a Negative Effect from an ally in SOI.')[0]).toMatchObject({ target: { id: 'adlet-2' } })
+    expect(plan('Another ally within SOI Gains Barrier.')[0]?.kind).toBe('affect')
+    expect(plan('All adjacent opponents are PUSHED 2, FORCE 12.')[0]).toMatchObject({
+      kind: 'affect',
+      each: true,
+      candidates: [{ id: 'adventurer:Rook' }],
+    })
+    expect(plan('SWAP places with the farthest ally within 6 spaces.')[0]).toMatchObject({
+      kind: 'move',
+      to: { x: 0, y: 3 },
+    })
+    // Rook, adjacent, blocks the lines from the corners: Far is out of sight, Rook is the farthest in sight
+    expect(plan('SWAP places with the farthest opponent within Line of Sight.')[0]).toMatchObject({
+      to: { x: 1, y: 0 },
+    })
+    const open = planTurn(['SWAP places with the farthest opponent within Line of Sight.'], {
+      board: board(adlet, fig('adventurer:Near', 'adventurer', 3, 0), far),
+      acting: adlet,
+      movement: 4,
+    })[0]![0]
+    expect(open).toMatchObject({ to: { x: 5, y: 4 }, toward: 'adventurer:Far' })
+    expect(parseInstruction('MOVE to put as many Damaged allies as possible within SOI.')).toEqual([
+      { kind: 'move', rule: { kind: 'putMost', who: 'ally', n: 4, damaged: true } },
+    ])
+    expect(parseInstruction('Move 4 spaces to put as many Adlet Type Combatants within SOI.')).toEqual([
+      { kind: 'move', rule: { kind: 'putMost', who: 'ally', n: 4, tag: 'TYPE:ADLET', spaces: 4 } },
+    ])
+    expect(parseInstruction('MOVE to be within Range 2 of as many Sickle allies as possible.')).toEqual([
+      { kind: 'move', rule: { kind: 'putMost', who: 'ally', n: 2, tag: 'TYPE:SICKLE' } },
+    ])
+    expect(
+      parseInstruction('MOVE to be within Range 2 of as many allies other than Cave Sickle Defenders as possible.'),
+    ).toEqual([])
+    expect(plan('MOVE to be within Range 2 of as many Adlet Type allies as possible.', far)).toBeDefined()
+    expect(plan('MOVE towards an Adlet Type ally that is nearest to an opponent.', fine)[0]).toMatchObject({
+      kind: 'move',
+      toward: 'adlet-1',
+    })
+    expect(
+      plan('MOVE 2 spaces towards the opponent within the SOI of the most Adlet Type Combatants.', fine)[0],
+    ).toMatchObject({
+      kind: 'move',
+      toward: 'adventurer:Rook',
+    })
+  })
+
   it('splits an instruction into its Attacks and moves', () => {
     expect(
       parseInstruction('Make a [Melee] ATK. THEN: MOVE to be at up to Range 4 from an adjacent opponent.'),

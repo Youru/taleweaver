@@ -1,5 +1,5 @@
 import type { Cell } from '@/features/games'
-import { byDistance, EFFECTS, opponentsOf, SOI } from './conditions'
+import { alliesOf, byDistance, EFFECTS, opponentsOf, SOI } from './conditions'
 import { between, inReach, key, reachable, sight, type Board, type BoardFigure, type Reach } from './grid'
 
 /** Who an Attack or a Spell goes to, as the AI step words it. */
@@ -14,11 +14,31 @@ export type TargetRule =
   | { kind: 'effect'; effect: string; has: boolean; rest?: string }
   /** "the opponent with the most Effects". */
   | { kind: 'mostEffects' }
+  /** "the ally with the most Damage". */
+  | { kind: 'mostDamage' }
+  /** "Remove a Negative Effect from an ally": one with a Negative Effect. */
+  | { kind: 'negativeEffect' }
 
 /** How a MOVE is worded on the card (rulebook p. 62). */
 export type MoveRule =
   /** `nearOpponent`: the ally nearest to an opponent. */
-  | { kind: 'towards'; who: 'opponent' | 'ally'; pick: 'nearest' | 'farthest' | 'nearOpponent' }
+  | { kind: 'towards'; who: 'opponent' | 'ally'; pick: 'nearest' | 'farthest' | 'nearOpponent'; tag?: string }
+  /**
+   * "MOVE to put as many allies as possible within SOI", "MOVE to be within Range 2 of as many Sickle allies":
+   * the most figures of the kind within Range `n` (SOI: in Line of Sight too), `spaces` at most.
+   */
+  | {
+      kind: 'putMost'
+      who: 'opponent' | 'ally' | 'figure'
+      n: number
+      damaged?: boolean
+      tag?: string
+      spaces?: number
+    }
+  /** "MOVE 2 spaces towards the opponent within the SOI of the most Adlet Type Combatants". */
+  | { kind: 'towardsMostTagged'; tag: string; spaces?: number }
+  /** "SWAP places with the farthest ally within 6 spaces": no path needed. */
+  | { kind: 'swap'; who: 'opponent' | 'ally'; max: number }
   /** "MOVE 4 spaces towards the most opponents": as close as it can to all of them, `n` spaces at most. */
   | { kind: 'mostOpponents'; n?: number }
   /** "WARP to an unoccupied space within SOI to put as many opponents as possible within SOI": no path needed. */
@@ -31,7 +51,22 @@ export type MoveRule =
 
 export type Action =
   /** `melee`: a Reach (or Adjacent), shortened by Elevation changes (rulebook p. 22). */
-  | { kind: 'attack'; spell: boolean; range: number; melee?: boolean; times?: number; target: TargetRule }
+  /**
+   * `allies`: an ability on the acting figure's side ("Another ally within SOI Gains Barrier"), the acting
+   * figure too unless `other`.
+   */
+  | {
+      kind: 'attack'
+      spell: boolean
+      range: number
+      melee?: boolean
+      times?: number
+      target: TargetRule
+      allies?: boolean
+      other?: boolean
+      /** No roll against it: the ability simply affects whom it names (a HEAL, "All adjacent opponents are PUSHED"). */
+      affect?: boolean
+    }
   | { kind: 'move'; rule: MoveRule }
 
 /** The sentences of an instruction ("Make a [Melee] ATK. THEN: MOVE …"), questions left out. */
@@ -61,7 +96,15 @@ function targetRule(rest: string): TargetRule {
   return { kind: 'any' }
 }
 
+/** "adlet type", "sickle type combatants", "sickle allies" → TYPE:ADLET, TYPE:SICKLE. */
+const typeTag = (s: string) => {
+  const m = /\b(\w+) (?:type\b|allies\b)/.exec(s)
+  return m && !/^(as|many|other|damaged|the|of)$/.test(m[1]!) ? `TYPE:${m[1]!.toUpperCase()}` : undefined
+}
+
 function parseMove(s: string): MoveRule | undefined {
+  const swap = /^swap places with the farthest (opponent|ally) within (?:(\d+) spaces|line of sight)/.exec(s)
+  if (swap) return { kind: 'swap', who: swap[1] as 'opponent' | 'ally', max: swap[2] ? Number(swap[2]) : 999 }
   if (/^warp to an unoccupied space within soi to put as many opponents as possible within soi/.test(s))
     return { kind: 'warpMost' }
   // The figure itself moves ("MOVE …", "If the Attack hit, move …"); not "FU: Move the target …".
@@ -70,6 +113,34 @@ function parseMove(s: string): MoveRule | undefined {
   if (away) return { kind: 'away', n: Number(away[1]) }
   if (/adjacent to as many opponents/.test(s)) return { kind: 'adjacentMany' }
   if (/towards the ally nearest to an opponent/.test(s)) return { kind: 'towards', who: 'ally', pick: 'nearOpponent' }
+  const typedNear = /towards an? (\w+) type ally that is nearest to an opponent/.exec(s)
+  if (typedNear)
+    return { kind: 'towards', who: 'ally', pick: 'nearOpponent', tag: `TYPE:${typedNear[1]!.toUpperCase()}` }
+  const mostTagged = /^move (?:(\d+) spaces? )?towards the opponent within the soi of the most (\w+) type/.exec(s)
+  if (mostTagged)
+    return {
+      kind: 'towardsMostTagged',
+      tag: `TYPE:${mostTagged[2]!.toUpperCase()}`,
+      ...(mostTagged[1] && { spaces: Number(mostTagged[1]) }),
+    }
+  // "MOVE (4 spaces) to put as many … within SOI", "MOVE to be within Range 2 of as many … as possible"
+  const put =
+    /^move (?:(\d+) spaces? )?to (?:put as many ([a-z ]+?)(?: as possible)? within soi|be within range (\d+) of as many ([a-z ]+?) as possible)/.exec(
+      s,
+    )
+  if (put && !/other than/.test(s)) {
+    const what = put[2] ?? put[4]!
+    const who = /opponent/.test(what) ? 'opponent' : /figure/.test(what) ? 'figure' : 'ally'
+    const tag = typeTag(what)
+    return {
+      kind: 'putMost',
+      who,
+      n: put[3] ? Number(put[3]) : SOI,
+      ...(/damaged/.test(what) && { damaged: true }),
+      ...(tag && { tag }),
+      ...(put[1] && { spaces: Number(put[1]) }),
+    }
+  }
   const most = /^move (?:(\d+) spaces? )?towards the most opponents/.exec(s)
   if (most) return most[1] ? { kind: 'mostOpponents', n: Number(most[1]) } : { kind: 'mostOpponents' }
   if (/(farthest|furthest) space (possible )?from (any )?opponents?/.test(s)) return { kind: 'flee' }
@@ -128,6 +199,32 @@ export function parseInstruction(text: string): Action[] {
       actions.push({ kind: 'attack', spell: true, range, ...(adjacent && { melee: true }), target: targetRule(rest) })
       continue
     }
+    // Abilities on the figure's own side: whom they go to
+    const help =
+      /^(another |an |the )?ally within soi (with the most damage heals|gains \w+)|^remove a negative effect from an ally (?:in|within) soi/.exec(
+        s,
+      )
+    if (help) {
+      const target: TargetRule = /most damage/.test(s)
+        ? { kind: 'mostDamage' }
+        : /negative effect/.test(s)
+          ? { kind: 'negativeEffect' }
+          : { kind: 'any' }
+      actions.push({
+        kind: 'attack',
+        spell: true,
+        range: SOI,
+        target,
+        allies: true,
+        affect: true,
+        ...(help[1] === 'another ' && { other: true }),
+      })
+      continue
+    }
+    if (/^all adjacent opponents are\b/.test(s)) {
+      actions.push({ kind: 'attack', spell: true, range: 1, melee: true, target: { kind: 'each' }, affect: true })
+      continue
+    }
     const move = parseMove(s)
     if (move) actions.push({ kind: 'move', rule: move })
   }
@@ -145,19 +242,23 @@ export interface Candidate {
   higher?: boolean
 }
 
+/** Whom an Attack or Spell (`attack`), or an ability with no roll (`affect`), goes to. */
+export interface TargetAdvice {
+  kind: 'attack' | 'affect'
+  spell: boolean
+  range: number
+  /** Eligible targets, the suggested one first. */
+  candidates: Candidate[]
+  /** Every candidate is attacked (each, all, different opponents). */
+  each: boolean
+  /** The suggested target, when the board tells. */
+  target?: Candidate
+  criterion?: string
+}
+
 export type Advice =
-  | {
-      kind: 'attack'
-      spell: boolean
-      range: number
-      /** Eligible targets, the suggested one first. */
-      candidates: Candidate[]
-      /** Every candidate is attacked (each, all, different opponents). */
-      each: boolean
-      /** The suggested target, when the board tells. */
-      target?: Candidate
-      criterion?: string
-    }
+  | (TargetAdvice & { kind: 'attack' })
+  | (TargetAdvice & { kind: 'affect' })
   | { kind: 'move'; from: Cell; to: Cell; cost: number; toward?: string; criterion?: boolean }
   | { kind: 'stay'; at: Cell }
 
@@ -184,8 +285,13 @@ function attackAdvice(
 ): Extract<Advice, { kind: 'attack' }> {
   // Within range and in Line of Sight (a Spell's SOI only stops at Obstructing Terrain)
   const soi = action.spell && action.range === SOI
-  const seen = new Map(opponentsOf(board, acting).map((o) => [o.id, sight(board, acting, o, soi)]))
-  const eligible = byDistance(acting, opponentsOf(board, acting)).filter(
+  const pool = action.allies
+    ? [...(action.other ? [] : [acting]), ...alliesOf(board, acting)]
+    : opponentsOf(board, acting)
+  const seen = new Map(
+    pool.map((o) => [o.id, o.id === acting.id ? { clear: true, penalty: 0 } : sight(board, acting, o, soi)] as const),
+  )
+  const eligible = byDistance(acting, pool).filter(
     (o) =>
       (action.melee ? inReach(board, acting, o.figure, action.range) : o.range <= action.range) &&
       seen.get(o.figure.id)?.clear,
@@ -201,6 +307,10 @@ function attackAdvice(
     const holds = (f: BoardFigure) => (f.effects ?? []).includes(rule.effect) === rule.has
     ordered = [...byInitiative.filter((o) => holds(o.figure)), ...byInitiative.filter((o) => !holds(o.figure))]
   }
+  if (rule.kind === 'mostDamage')
+    ordered = [...byInitiative].filter((o) => o.figure.damage > 0).sort((a, b) => b.figure.damage - a.figure.damage)
+  if (rule.kind === 'negativeEffect')
+    ordered = byInitiative.filter((o) => (o.figure.effects ?? []).some((e) => NEGATIVE.includes(e)))
   if (rule.kind === 'mostEffects')
     ordered = [...byInitiative].sort((a, b) => (b.figure.effects?.length ?? 0) - (a.figure.effects?.length ?? 0))
   if (rule.kind === 'same' && previous) {
@@ -227,6 +337,9 @@ function attackAdvice(
     criterion,
   }
 }
+
+/** The Effects that harm (rulebook p. 47): the others (Barrier, Courage, Haste…) help. */
+const NEGATIVE = ['condemn', 'darkness', 'disease', 'paralyze', 'poison', 'wilt', 'sedate']
 
 /** The best square for `score` (highest), the cheapest when several are as good. */
 function best(squares: Reach[], score: (at: Cell) => number): Reach | undefined {
@@ -273,6 +386,14 @@ function moveAdvice(
     if (!chosen || key(chosen.at) === key(acting.position)) return chosen ? { kind: 'stay', at: chosen.at } : undefined
     return { kind: 'move', from: acting.position, to: chosen.at, cost: chosen.cost }
   }
+  if (rule.kind === 'swap') {
+    const pool = rule.who === 'opponent' ? opponents : alliesOf(board, acting)
+    const far = byDistance(acting, pool)
+      .filter((o) => o.range <= rule.max && (rule.max < 999 || sight(board, acting, o.figure).clear))
+      .sort((a, b) => b.range - a.range || a.figure.initiative - b.figure.initiative)[0]
+    if (!far) return undefined
+    return { kind: 'move', from: acting.position, to: far.figure.position, cost: 0, toward: far.figure.name }
+  }
   if (context.movement === undefined) return undefined
   const squares = reachable(board, acting, context.movement)
   let chosen: Reach | undefined
@@ -282,7 +403,11 @@ function moveAdvice(
   switch (rule.kind) {
     case 'towards': {
       const pool =
-        rule.who === 'opponent' ? opponents : board.figures.filter((f) => f.side === acting.side && f.id !== acting.id)
+        rule.who === 'opponent'
+          ? opponents
+          : board.figures.filter(
+              (f) => f.side === acting.side && f.id !== acting.id && (!rule.tag || !!f.tags?.includes(rule.tag)),
+            )
       const nearOpponent = (f: BoardFigure) => Math.min(99, ...opponents.map((o) => between(f, o)))
       const sorted =
         rule.pick === 'nearOpponent'
@@ -322,6 +447,35 @@ function moveAdvice(
           const seen = sight(board, at(c), target).clear ? 500 : 0
           return d <= rule.n ? 1000 + seen + (rule.upTo ? d : 0) : -d
         })
+      break
+    }
+    case 'putMost': {
+      const pool = (rule.who === 'opponent' ? opponents : rule.who === 'ally' ? alliesOf(board, acting) : board.figures)
+        .filter((f) => f.id !== acting.id)
+        .filter((f) => (!rule.damaged || f.damage > 0) && (!rule.tag || !!f.tags?.includes(rule.tag)))
+      if (!pool.length) return undefined
+      chosen = best(
+        squares.filter((s) => rule.spaces === undefined || s.cost <= rule.spaces),
+        (c) =>
+          pool.filter((f) => between(at(c), f) <= rule.n && (rule.n !== SOI || sight(board, at(c), f, true).clear))
+            .length,
+      )
+      break
+    }
+    case 'towardsMostTagged': {
+      const tagged = board.figures.filter((f) => f.tags?.includes(rule.tag))
+      const count = (o: BoardFigure) =>
+        tagged.filter((t) => between(t, o) <= SOI && sight(board, t, o, true).clear).length
+      toward = byDistance(acting, opponents)
+        .filter((o) => count(o.figure) > 0)
+        .sort((a, b) => count(b.figure) - count(a.figure) || a.figure.initiative - b.figure.initiative)[0]?.figure
+      if (toward) {
+        const target = toward
+        chosen = best(
+          squares.filter((s) => rule.spaces === undefined || s.cost <= rule.spaces),
+          (c) => -between(at(c), target),
+        )
+      }
       break
     }
     case 'mostOpponents':
@@ -365,6 +519,8 @@ export function planTurn(texts: string[], context: TurnContext): Advice[][] {
   return texts.map((text, line) => {
     let part = 0
     return parseInstruction(text).flatMap((action): Advice[] => {
+      if (action.kind === 'attack' && action.affect)
+        return [{ ...attackAdvice(action, context.board, acting, undefined), kind: 'affect' }]
       if (action.kind === 'attack') {
         const advice = attackAdvice(action, context.board, acting, previous)
         const struck = context.struck?.[line]?.[part++]

@@ -189,7 +189,7 @@ describe.skipIf(!existsSync(packs))('AI auto mode on random boards', () => {
               if (!board.squares.has(k)) note('déplacement hors du plateau', given[i]!.slice(0, 60))
               else if (board.terrain?.get(k) === 'obstructing')
                 note('déplacement dans un terrain bloquant', given[i]!.slice(0, 60))
-              else if (other) note('déplacement sur une figurine', given[i]!.slice(0, 60))
+              else if (other && !/swap/i.test(given[i]!)) note('déplacement sur une figurine', given[i]!.slice(0, 60))
               if (movement !== undefined && !/warp|place|swap|teleport/i.test(given[i]!)) {
                 const from = { ...acting, position: a.from }
                 const ok = key(a.from) === k || reachable(board, from, movement).some((s) => key(s.at) === k)
