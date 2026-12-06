@@ -127,7 +127,7 @@ describe('conditions', () => {
     expect(parseCondition('Can it Move to put at least one ally within SOI?')).toEqual({ kind: 'moveToAlly' })
     expect(parseCondition('Is there an opponent adjacent to an ally within SOI?')).toEqual({ kind: 'opponentNearAlly' })
     expect(parseCondition('Otherwise:')).toEqual({ kind: 'always' })
-    expect(parseCondition('Is Alana Burrowed and underneath an opponent?')).toBeUndefined()
+    expect(parseCondition('Is Alana Burrowed and underneath an opponent?')).toMatchObject({ kind: 'all' })
   })
 
   it('finds the figures the card names, by name or by Type', () => {
@@ -735,5 +735,23 @@ describe('Flank', () => {
       movement: 4,
     })[0]!
     expect(plan[0]).toMatchObject({ kind: 'move', to: { x: 2, y: 2 }, toward: 'rook' })
+  })
+})
+
+describe('coloured Objectives, Burrowed under an opponent, LEAP onto one', () => {
+  it('reads them from the board', () => {
+    const wurm = fig('wurm', 'combatant', 2, 2, { effects: ['burrowed'] })
+    const rook = fig('rook', 'adventurer', 2, 2)
+    const zeke = fig('zeke', 'adventurer', 6, 2)
+    const b = { ...board(wurm, rook, zeke), tokens: [{ kind: 'objective', at: { x: 0, y: 0 }, color: 'red' }] }
+    const ask = (text: string, acting = wurm) => suggest(parseCondition(text)!, b, acting, 4)?.answer
+    expect(ask('Is the Red Objective token on the board?')).toBe(true)
+    expect(ask('Is the Blue Objective token on the board?')).toBe(false)
+    expect(ask('Is the Lich Wurm Burrowed and underneath an opponent?')).toBe(true)
+    expect(ask('Is the Lich Wurm Burrowed and underneath an opponent?', { ...wurm, position: { x: 3, y: 3 } })).toBe(
+      false,
+    )
+    expect(ask('Can the Lure Bear LEAP 4 to a space an opponent occupies?')).toBe(true)
+    expect(ask('Can the Lure Bear LEAP 3 to a space an opponent occupies?')).toBe(false)
   })
 })

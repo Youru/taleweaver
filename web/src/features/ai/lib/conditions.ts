@@ -44,7 +44,11 @@ export type Condition =
   /** Tokens on its card ("itlum-shard"), between `min` and `max`. */
   | { kind: 'cardTokens'; token: string; min: number; max?: number }
   /** A token of this kind on the board (on a square no figure occupies when `free`). */
-  | { kind: 'tokenOnBoard'; token: string; free?: boolean }
+  | { kind: 'tokenOnBoard'; token: string; free?: boolean; color?: string }
+  /** The acting figure (Burrowed) shares a space with an opponent. */
+  | { kind: 'underOpponent' }
+  /** A LEAP of `n` (straight orthogonal line, stopped by Obstructing Terrain) can end on an opponent. */
+  | { kind: 'leapOnto'; n: number }
   /** A token of this kind within SOI. */
   | { kind: 'tokenWithin'; token: string }
   /** At least `count` opponents within SOI in or adjacent to a square with a token of this kind. */
@@ -210,6 +214,15 @@ export function parseCondition(text: string): Condition | undefined {
         { kind: 'opponentsWithin', max: Number(shardAndRange[1]), min: 0, count: 1, sight: 'attack' },
       ],
     }
+  const colored = /^is the (\w+) (objective|exit) token on the board\??$/.exec(t)
+  if (colored) return { kind: 'tokenOnBoard', token: colored[2]!, color: colored[1]! }
+  if (/^is [^?]+ burrowed and underneath an opponent\??$/.test(t))
+    return {
+      kind: 'all',
+      conditions: [{ kind: 'selfEffect', effect: 'burrowed', has: true }, { kind: 'underOpponent' }],
+    }
+  const leap = /^can [^?]+ leap (\d+) to a space an opponent occupies\??$/.exec(t)
+  if (leap) return { kind: 'leapOnto', n: Number(leap[1]) }
   const anyTokens = /^are there any (\w+) tokens on the board\??$/.exec(t)
   if (anyTokens) return { kind: 'tokenOnBoard', token: anyTokens[1]!.replace(/s$/, '') }
   const freeToken = /^is there an unoccupied space with an? (\w+) token\??$/.exec(t)
@@ -416,12 +429,47 @@ export function suggest(
     case 'tokenOnBoard': {
       const taken = new Set(board.figures.flatMap((f) => cellsOf(f)))
       const found = (board.tokens ?? []).filter(
-        (k) => k.kind === condition.token && (!condition.free || !taken.has(key(k.at))),
+        (k) =>
+          k.kind === condition.token &&
+          (!condition.free || !taken.has(key(k.at))) &&
+          (!condition.color || k.color === condition.color),
       )
-      const token = tokenName(condition.token)
+      const token = (condition.color ? `${capitalize(condition.color)} ` : '') + tokenName(condition.token)
       return found.length
         ? { answer: true, reason: { key: 'tokensOnBoard', args: { n: found.length, token } } }
         : { answer: false, reason: { key: 'noTokenOnBoard', args: { token } } }
+    }
+    case 'underOpponent': {
+      const mine = new Set(cellsOf(acting))
+      const over = opponentsOf(board, acting).find((o) => cellsOf(o).some((c) => mine.has(c)))
+      return over
+        ? { answer: true, reason: { key: 'underOpponent', args: { name: over.name } } }
+        : { answer: false, reason: { key: 'notUnderOpponent', args: {} } }
+    }
+    case 'leapOnto': {
+      // Same size or smaller (rulebook, LEAP)
+      const landed = (at: { x: number; y: number }) => {
+        const mine = new Set(cellsOf({ ...acting, position: at }))
+        return opponentsOf(board, acting).find((o) => o.size <= acting.size && cellsOf(o).some((c) => mine.has(c)))
+      }
+      for (const [dx, dy] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ] as const)
+        for (let n = 1; n <= condition.n; n++) {
+          const at = { x: acting.position.x + dx * n, y: acting.position.y + dy * n }
+          if (
+            cellsOf({ ...acting, position: at }).some(
+              (c) => !board.squares.has(c) || board.terrain?.get(c) === 'obstructing',
+            )
+          )
+            break
+          const o = landed(at)
+          if (o) return { answer: true, reason: { key: 'leapOnto', args: { name: o.name, n } } }
+        }
+      return { answer: false, reason: { key: 'noLeapOnto', args: {} } }
     }
     case 'tokenWithin': {
       const token = tokenName(condition.token)
