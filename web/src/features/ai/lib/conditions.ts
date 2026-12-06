@@ -9,7 +9,7 @@ const ANYWHERE = 999
 export type Condition =
   | { kind: 'always' }
   /** At least `count` opponents within `max` squares (and at least `min` away), seen when `sight` says so. */
-  | { kind: 'opponentsWithin'; max: number; min: number; count: number; sight?: 'attack' | 'soi' }
+  | { kind: 'opponentsWithin'; max: number; min: number; count: number; sight?: 'attack' | 'soi'; reach?: boolean }
   /** An opponent within `range` after a move of the figure's Movement (a Reach unless `ranged`). */
   | { kind: 'moveAndAttack'; range: number; ranged?: boolean; spaces?: boolean }
   /** Another ally within SOI (with Damage when `damaged`). */
@@ -81,7 +81,10 @@ export function parseCondition(text: string): Condition | undefined {
     return { kind: 'opponentsWithin', max: 1, min, count }
   const m = word.exec(t)
   // Within Range is also within Line of Sight (rulebook p. 274)
-  if (m) return { kind: 'opponentsWithin', max: Number(m[1]), min, count, sight: 'attack' }
+  if (m)
+    return m[0].startsWith('reach')
+      ? { kind: 'opponentsWithin', max: Number(m[1]), min, count, sight: 'attack', reach: true }
+      : { kind: 'opponentsWithin', max: Number(m[1]), min, count, sight: 'attack' }
   if (/within soi/.test(t)) return { kind: 'opponentsWithin', max: SOI, min, count, sight: 'soi' }
   if (/line of sight/.test(t)) return { kind: 'opponentsWithin', max: ANYWHERE, min, count, sight: 'attack' }
   return undefined
@@ -131,7 +134,9 @@ export function suggest(
       if (!all.length) return { answer: false, reason: { key: 'noOpponent', args: {} } }
       const seen = (o: BoardFigure) => !condition.sight || sight(board, acting, o, condition.sight === 'soi').clear
       // Side by side, figures are Adjacent only with an Elevation change of 1 or less (rulebook p. 22)
-      const adjacent = (o: BoardFigure) => condition.max !== 1 || climb(board, acting, o) <= 1
+      // Reach shrinks by 1 for each Elevation change beyond 1 (rulebook p. 301)
+      const adjacent = (o: BoardFigure) =>
+        condition.reach ? inReach(board, acting, o, condition.max) : condition.max !== 1 || climb(board, acting, o) <= 1
       const within = all.filter(
         (o) => o.range <= condition.max && o.range >= condition.min && seen(o.figure) && adjacent(o.figure),
       )
