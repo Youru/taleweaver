@@ -96,7 +96,7 @@ public class ContractGeneratorTests
         (rank, seed).Should().Be((3, 77));
     }
 
-    [Theory]
+    [ContentTheory]
     [InlineData(1)]
     [InlineData(2)]
     [InlineData(3)]
