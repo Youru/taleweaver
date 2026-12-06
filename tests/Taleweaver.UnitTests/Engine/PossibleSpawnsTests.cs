@@ -106,6 +106,19 @@ public class PossibleSpawnsTests
     }
 
     [Fact]
+    public void Spawn_AlternateWithOneCardPerLootLevel_DrawsOnlyTheEncountersOne()
+    {
+        var cards = Enumerable.Range(0, 40).Select(seed =>
+        {
+            var game = Game(setupBrutes: 0, attempted: true, seed: seed);
+            game.Do(GameCommand.ActivateToken("totem:red"));
+            return game.Encounter.Combatants[0].Card;
+        }).ToHashSet();
+
+        cards.Should().Contain("hb:combatant/ogre").And.NotContain("hb:combatant/ogre-uncommon");
+    }
+
+    [Fact]
     public void Spawn_VariationOfAPackTheScenarioDoesNotUse_IsNeverDrawn()
     {
         var cards = Enumerable.Range(0, 40).Select(seed =>
@@ -182,6 +195,12 @@ public class PossibleSpawnsTests
                     },
                     Card("ogre", "ogre", "1", ["hb:initiative/ogre"]) with
                     {
+                        SpawnRule = new SpawnRule { BaseFamily = "brute", Requires = [new SpawnPrerequisite { Attempted = Lair }, new SpawnPrerequisite { OncePerEncounter = true }] },
+                    },
+                    // Like the Cave Sickle Queen's Special Note (BE1): one Extra Large card per Loot LVL.
+                    Card("ogre-uncommon", "ogre", "1", ["hb:initiative/ogre"]) with
+                    {
+                        LootLevel = "uncommon",
                         SpawnRule = new SpawnRule { BaseFamily = "brute", Requires = [new SpawnPrerequisite { Attempted = Lair }, new SpawnPrerequisite { OncePerEncounter = true }] },
                     },
                 ],

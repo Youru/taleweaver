@@ -7,6 +7,25 @@ import { pick, type Language } from '@/shared/lib/localized'
 export const itemTypes = ['weapon', 'armor', 'core', 'accessory', 'relic', 'consumable'] as const
 export const itemTiers = ['mundane', 'common', 'uncommon', 'rare', 'wandering', 'monster', 'story'] as const
 
+/**
+ * Item Loot: the type the 2 WHITE dice give (rulebook p. 20): 4–5 Accessory, 6–7 Armor, 8–10 Relic, 11–12 Core,
+ * 13–14 Weapon. Null outside 4–14.
+ */
+export function itemLootType(total: number | null | undefined): (typeof itemTypes)[number] | null {
+  if (total == null || !Number.isInteger(total) || total < 4 || total > 14) return null
+  if (total <= 5) return 'accessory'
+  if (total <= 7) return 'armor'
+  if (total <= 10) return 'relic'
+  if (total <= 12) return 'core'
+  return 'weapon'
+}
+
+/** A card the party could draw: of that tier deck, neither unique nor a story card, one at random. */
+export function drawAtRandom(cards: readonly CatalogItem[], random: () => number = Math.random): CatalogItem | null {
+  const deck = cards.filter((c) => !c.unique && c.tier !== 'story')
+  return deck.length ? (deck[Math.floor(random() * deck.length)] ?? null) : null
+}
+
 /** Equip limits of an adventurer (rulebook p. 25: 2 hands of weapons, 1 armor…), and the Pack's 3 Items. */
 export const equipLimits: Record<string, number> = {
   weapon: 2,
@@ -110,7 +129,8 @@ function weaponWarnings(adventurer: AdventurerState, catalog: Map<string, Catalo
     const icons = weapons.map((w) => w.stats?.attack)
     if (icons.includes('melee') && icons.includes('ranged')) warnings.push({ kind: 'meleeRanged' })
     const reaches = weapons.map(
-      (w) => w.stats?.range ?? Number(/^REACH (\d+)$/.exec(w.tags.find((tag) => /^REACH \d+$/.test(tag)) ?? '')?.[1] ?? 1),
+      (w) =>
+        w.stats?.range ?? Number(/^REACH (\d+)$/.exec(w.tags.find((tag) => /^REACH \d+$/.test(tag)) ?? '')?.[1] ?? 1),
     )
     // "Either" takes the Range of what it is paired with
     const own = reaches.filter((_, i) => icons[i] !== 'either' || weapons[i]?.stats?.range)
@@ -250,14 +270,18 @@ export function playerMat(adventurer: AdventurerState, catalog: Map<string, Cata
   const companion = (o: OwnedItem) => !!o.item && isCompanion(catalog.get(o.item))
   const rows = itemTypes.map((type) => ({
     type,
-    slots: fill(type, equipped.filter((o) => typeOf(o) === type && !companion(o)), equipLimits[type] ?? 0),
+    slots: fill(
+      type,
+      equipped.filter((o) => typeOf(o) === type && !companion(o)),
+      equipLimits[type] ?? 0,
+    ),
   }))
   const companions = equipped.filter(companion)
   if (companions.length) rows.push({ type: 'companion' as never, slots: fill('companion', companions, 1) })
   const other = equipped.filter((o) => !companion(o) && !(itemTypes as readonly string[]).includes(typeOf(o)))
-  if (other.length) rows.push({ type: 'other' as never, slots: fill('other', other, 0).map((s) => ({ ...s, extra: false })) })
+  if (other.length)
+    rows.push({ type: 'other' as never, slots: fill('other', other, 0).map((s) => ({ ...s, extra: false })) })
   const packSpaces =
-    packSize +
-    6 * equipped.filter((o) => o.item && adventurersPack.test(catalog.get(o.item)?.id ?? '')).length
+    packSize + 6 * equipped.filter((o) => o.item && adventurersPack.test(catalog.get(o.item)?.id ?? '')).length
   return { rows, pack: fill('pack', adventurer.pack ?? [], packSpaces), packSpaces }
 }

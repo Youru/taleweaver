@@ -173,6 +173,24 @@ function move(figure: string, to: Cell) {
   emit('command', { type: 'move', figure, to })
 }
 
+/** A second tap on the selected piece lets it go, and with it the movement range. */
+function select(selection: Selection | null) {
+  const s = selected.value
+  selected.value = s && selection && s.kind === selection.kind && s.id === selection.id ? null : selection
+}
+
+/** Escape lets the selection go, to see the board without the movement range. */
+function onKey(e: KeyboardEvent) {
+  if (e.key !== 'Escape' || e.defaultPrevented || !selected.value) return
+  // Not while typing, nor when Escape closes a dialog or a menu
+  const target = e.target as HTMLElement | null
+  if (target?.closest('input, textarea, select, [contenteditable], [role="dialog"], [role="listbox"], [role="menu"]'))
+    return
+  selected.value = null
+}
+onMounted(() => window.addEventListener('keydown', onKey))
+onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
+
 /** A tap on an empty square moves the selected figure there (the touch-friendly way to move). */
 function tap(cell: Cell) {
   if (selected.value?.kind === 'figure') move(selected.value.id, cell)
@@ -195,7 +213,7 @@ function tap(cell: Cell) {
         :hint="hint"
         :reach="reach"
         :label="t('table.title', { name: pick(node?.name, language) })"
-        @select="selected = $event"
+        @select="select"
         @move="move"
         @tap="tap"
       >
@@ -247,13 +265,7 @@ function tap(cell: Cell) {
           @pointerdown="startPlacing($event, figure)"
           @keydown.enter="selected = { kind: 'figure', id: figure.id }"
         >
-          <img
-            v-if="figure.href"
-            :src="figure.href"
-            alt=""
-            draggable="false"
-            :class="{ standee: !figure.portrait }"
-          />
+          <img v-if="figure.href" :src="figure.href" alt="" draggable="false" :class="{ standee: !figure.portrait }" />
           <span v-else class="initial">{{ (figure.label ?? figure.name[0] ?? '?').toUpperCase() }}</span>
           <span v-if="figure.href && figure.label" class="badge">{{ figure.label }}</span>
         </button>

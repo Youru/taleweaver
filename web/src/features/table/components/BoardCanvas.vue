@@ -179,7 +179,8 @@ function onPointerUp(event: PointerEvent) {
   gesture = null
   if (target?.kind === 'figure' && moved && drag.value) {
     emit('move', target.id, cellAt(drag.value, S))
-    emit('select', target)
+    // A dragged figure stays selected (a second tap on it lets it go)
+    if (!isSelected(target.kind, target.id)) emit('select', target)
   } else if (!moved) {
     if (target) emit('select', target)
     else emit('tap', cellAt(toSvg(event), S))

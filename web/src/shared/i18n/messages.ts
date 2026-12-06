@@ -1525,6 +1525,9 @@ export const messages = {
       addTitle: 'Ajouter un objet',
       drawTitle: 'Carte tirée',
       drawHint: 'Choisissez la carte que la table a tirée : elle remplace l’objet à tirer.',
+      itemLootDice: 'Total des 2 dés blancs',
+      itemLootOutside: 'Hors table (4 à 14)',
+      drawAtRandom: 'Tirer au hasard',
       drawExplain:
         'Cet objet reste à tirer par la table (butin d’objet : 2 dés blancs pour le type, puis la carte du paquet). Choisissez ensuite la carte tirée.',
       drawCard: 'Choisir la carte tirée',
@@ -3877,6 +3880,9 @@ export const messages = {
       addTitle: 'Add an item',
       drawTitle: 'Card drawn',
       drawHint: 'Pick the card the table drew: it replaces the item to draw.',
+      itemLootDice: 'Total of the 2 white dice',
+      itemLootOutside: 'Off the table (4 to 14)',
+      drawAtRandom: 'Draw at random',
       drawExplain:
         'The table still has to draw this item (Item Loot: 2 white dice for the type, then a card from the deck). Then pick the card drawn.',
       drawCard: 'Pick the card drawn',

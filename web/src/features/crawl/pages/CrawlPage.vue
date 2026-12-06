@@ -67,7 +67,6 @@ async function importFile(event: Event) {
     </Message>
     <section v-else-if="!companies.data.value?.length" class="empty">
       <p v-for="line in ['1', '2', '3']" :key="line">{{ t(`crawl.explain.${line}`) }}</p>
-      <Button icon="pi pi-plus" :label="t('crawl.newCompany')" @click="creating = true" />
     </section>
     <div v-else class="cards">
       <Card v-for="company in shown" :key="company.id" class="company">

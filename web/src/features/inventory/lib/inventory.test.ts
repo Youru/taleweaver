@@ -6,6 +6,8 @@ import {
   upgradePrice,
   allItems,
   discardedOnUse,
+  drawAtRandom,
+  itemLootType,
   equippedCounts,
   limitWarnings,
   playerMat,
@@ -35,6 +37,32 @@ const axe = item('hand-axe', 'Hand Axe', 'weapon', { tier: 'mundane' })
 const idol = item('idol', 'Éclat d’idole', 'relic', { unique: true, tier: 'rare' })
 const catalog = [plank, sword, dagger, axe, idol]
 const byId = new Map(catalog.map((i) => [i.id, i]))
+
+describe('itemLootType', () => {
+  it('reads the 2 white dice as on p. 20', () => {
+    expect([4, 5, 6, 7, 8, 10, 11, 12, 13, 14].map(itemLootType)).toEqual([
+      'accessory',
+      'accessory',
+      'armor',
+      'armor',
+      'relic',
+      'relic',
+      'core',
+      'core',
+      'weapon',
+      'weapon',
+    ])
+    expect([3, 15, null, 7.5].map(itemLootType)).toEqual([null, null, null, null])
+  })
+})
+
+describe('drawAtRandom', () => {
+  it('never draws a unique card', () => {
+    expect(drawAtRandom([idol, sword], () => 0)).toBe(sword)
+    expect(drawAtRandom([idol])).toBeNull()
+    expect(drawAtRandom([axe, dagger], () => 0.99)).toBe(dagger)
+  })
+})
 
 describe('searchItems', () => {
   it('finds by every word, ignoring accents and case, names starting with the query first', () => {

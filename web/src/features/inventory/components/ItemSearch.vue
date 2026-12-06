@@ -16,7 +16,7 @@ import type { ItemSlot, OwnedItem } from '@/features/games'
 import { assetUrl } from '@/shared/api/assets'
 import { pick } from '@/shared/lib/localized'
 import { usePreferences } from '@/shared/lib/preferences'
-import { itemTiers, itemTypes, searchItems } from '../lib/inventory'
+import { drawAtRandom, itemLootType, itemTiers, itemTypes, searchItems } from '../lib/inventory'
 import ItemStatsLine from './ItemStatsLine.vue'
 
 /**
@@ -51,6 +51,8 @@ const { language } = storeToRefs(usePreferences())
 const query = ref('')
 const type = ref<string | null>(null)
 const tier = ref<string | null>(null)
+/** Item Loot: the total of the 2 WHITE dice. */
+const dice = ref<number | null>(null)
 const types = computed(() => itemTypes.map((value) => ({ value, label: t(`inventory.type.${value}`) })))
 const tiers = computed(() => itemTiers.map((value) => ({ value, label: t(`inventory.tier.${value}`) })))
 watch(
@@ -59,9 +61,17 @@ watch(
     if (!owned) return
     tier.value = owned.tiers?.length === 1 ? (owned.tiers[0] ?? null) : null
     type.value = owned.type ?? null
+    dice.value = null
   },
   { immediate: true },
 )
+
+/** Item Loot: the total of the 2 WHITE dice the adventurer rolled sets the type (rulebook p. 20). */
+const itemLoot = computed(() => props.replacing?.source === 'itemLoot')
+watch(dice, (total) => {
+  const found = itemLootType(total)
+  if (found) type.value = found
+})
 
 const results = computed(() =>
   searchItems(props.items, { query: query.value, type: type.value, tier: tier.value }, language.value),
@@ -70,6 +80,10 @@ const chosen = ref<CatalogItem | null>(null)
 watch(results, (list) => {
   if (chosen.value && !list.includes(chosen.value)) chosen.value = null
 })
+/** For a table without the deck at hand: one card of the filters, at random. */
+function draw() {
+  chosen.value = drawAtRandom(results.value)
+}
 
 const target = ref(props.owner)
 watch(
@@ -110,6 +124,28 @@ function add() {
       <span>{{ t('inventory.drawHint') }}</span>
       <Button :label="t('common.cancel')" size="small" text @click="emit('cancelReplace')" />
     </Message>
+    <div v-if="itemLoot" class="dice">
+      <label for="item-loot-dice">{{ t('inventory.itemLootDice') }}</label>
+      <InputNumber
+        v-model="dice"
+        input-id="item-loot-dice"
+        :min="2"
+        :max="20"
+        size="small"
+        :input-style="{ width: '4rem' }"
+      />
+      <small v-if="dice != null">{{
+        itemLootType(dice) ? t(`inventory.type.${itemLootType(dice)}`) : t('inventory.itemLootOutside')
+      }}</small>
+      <Button
+        icon="pi pi-sparkles"
+        :label="t('inventory.drawAtRandom')"
+        size="small"
+        text
+        :disabled="!itemLootType(dice) || !results.length"
+        @click="draw"
+      />
+    </div>
     <IconField>
       <InputIcon class="pi pi-search" />
       <InputText
@@ -230,6 +266,15 @@ h3 {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+}
+.dice {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.dice small {
+  color: var(--p-text-muted-color);
 }
 .filters {
   display: flex;

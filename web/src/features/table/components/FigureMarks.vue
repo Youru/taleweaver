@@ -58,6 +58,19 @@ interface MarkedCard {
 const cardsHeld = computed<MarkedCard[]>(() => {
   const held = ally.value
   if (held) {
+    // Each EXHAUST ability of the Command card is exhausted on its own (rulebook p. 37), kept as "<card>#<index>".
+    const abilities = (props.cards.get(held.card)?.abilities ?? [])
+      .map((a, index) => ({ a, index }))
+      .filter(({ a }) => a.tags?.some((tag) => tag.toUpperCase() === 'EXHAUST'))
+      .map(({ a, index }) => {
+        const id = `${held.card}#${index}`
+        return {
+          id,
+          name: pick(a.name, language.value) || id,
+          can: ['exhausted'] as const,
+          on: { exhausted: !!held.exhaustedCards?.includes(id), used: false, flipped: false },
+        }
+      })
     return [
       {
         id: held.card,
@@ -69,6 +82,7 @@ const cardsHeld = computed<MarkedCard[]>(() => {
           flipped: false,
         },
       },
+      ...abilities,
     ]
   }
   const who = member.value
@@ -187,7 +201,13 @@ const changed = computed(() => {
       <div class="card">
         <template v-if="tethered">
           <span class="name">{{ t('marks.tethered', { name: tethered.replace(/^(adventurer|ally):/, '') }) }}</span>
-          <Button :label="t('marks.untether')" size="small" text :disabled="locked" @click="emit('command', { type: 'tether', figure: id })" />
+          <Button
+            :label="t('marks.untether')"
+            size="small"
+            text
+            :disabled="locked"
+            @click="emit('command', { type: 'tether', figure: id })"
+          />
         </template>
         <template v-else>
           <Select
