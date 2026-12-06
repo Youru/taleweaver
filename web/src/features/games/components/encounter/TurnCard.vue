@@ -5,7 +5,7 @@ import { storeToRefs } from 'pinia'
 import Button from 'primevue/button'
 import {
   AdviceList,
-  isOpen,
+  settled as isSettled,
   type Skipped,
   strikesOfTurn,
   type Advice,
@@ -41,12 +41,15 @@ const props = defineProps<{
   skipped?: Skipped[]
   /** The last of them can still be taken back. */
   correctable?: boolean
+  /** Figures of the group that still have an action to play: the next one's question waits for them. */
+  waiting?: string[]
 }>()
 const emit = defineEmits<{
   answer: [answer: Answer]
   duel: [figure: string, target?: string, spell?: boolean, strike?: string]
   move: [figure: string, to: Cell]
   correct: []
+  finish: [figure: string]
 }>()
 
 const { t, te } = useI18n()
@@ -94,12 +97,7 @@ const strikes = computed(() => strikesOfTurn(props.log))
 /** The acting combatant was told to attack or cast and did not yet: the duel helper is one click away. */
 const toResolve = computed(() => strikes.value.find((s) => s.figure === turn.value.acting && !settled(s)))
 /** Done: as often as asked, or against every target the board still offers when it is one against each. */
-function settled(strike: Strike): boolean {
-  if (!isOpen(strike)) return true
-  if (!strike.each || !strike.done.length) return false
-  const attacks = props.advice?.get(strike.entry)?.filter((a) => a.kind === 'attack') ?? []
-  return attacks.every((a) => a.candidates.every((c) => !isOpen(strike, c.id)))
-}
+const settled = (strike: Strike) => isSettled(strike, props.advice)
 const strikesOf = (entry: LogEntry) => strikes.value.filter((s) => s.entry === entry)
 /** Without the board's advice (figure off the table, wording not read), the instruction keeps its own button. */
 function unadvised(entry: LogEntry) {
@@ -132,6 +130,23 @@ watch(
 )
 onMounted(toQuestion)
 
+/** The figure whose actions are to play: the first one left behind, else the one acting. */
+const focus = computed(() => props.waiting?.[0] ?? turn.value.acting)
+/**
+ * In auto mode the card keeps what is left to do: the lines of the figure in focus and those about
+ * no figure; the other figures' lines, turn markers and duel results go to the detail.
+ */
+const detailed = ref(false)
+watch(focus, () => (detailed.value = false))
+const short = computed(() => autoAi.value && aiTurn.value && !detailed.value)
+function kept(entry: LogEntry): boolean {
+  if (!short.value) return true
+  if (entry.code === 'figureTurn' || entry.code.startsWith('attack')) return false
+  // A line about another figure (its instructions, its end-of-turn reminder) belongs to its own turn
+  return !entry.args?.instance || entry.args.instance === focus.value
+}
+const hidden = computed(() => turn.value.entries.filter((e) => !kept(e)).length + (props.skipped?.length ?? 0))
+
 const lines = computed(() =>
   turn.value.entries.map((entry) =>
     formatLog(
@@ -161,7 +176,7 @@ const lines = computed(() =>
         {{ t('ai.auto') }}
       </label>
     </p>
-    <ol v-if="skippedLines.length" class="skipped" :aria-label="t('ai.skippedLabel')">
+    <ol v-if="skippedLines.length && !short" class="skipped" :aria-label="t('ai.skippedLabel')">
       <li v-for="(line, index) in skippedLines" :key="line.key">
         <span><i class="pi pi-forward" /> {{ line.question }}</span>
         <small>{{ t('ai.skipped', { reason: line.reason }) }}</small>
@@ -176,35 +191,46 @@ const lines = computed(() =>
       </li>
     </ol>
     <ol v-if="lines.length" class="lines">
-      <li v-for="(line, index) in lines" :key="index" :class="line.tone">
-        <strong v-if="line.title">{{ line.title }}</strong>
-        <span v-if="line.text">{{ line.text }}</span>
-        <AdviceList
-          v-if="advice?.get(turn.entries[index]!)?.length"
-          :advice="advice.get(turn.entries[index]!)!"
-          :name="turn.entries[index]!.args?.instance ?? ''"
-          :position="positionOf(turn.entries[index]!.args?.instance)"
-          :strikes="strikesOf(turn.entries[index]!)"
-          @duel="
-            (target, spell, strike) => emit('duel', turn.entries[index]!.args?.instance ?? '', target, spell, strike)
-          "
-          @move="(to, figure) => emit('move', figure ?? turn.entries[index]!.args?.instance ?? '', to)"
-        />
-        <template v-for="strike in unadvised(turn.entries[index]!)" :key="strike.id">
-          <span v-if="strike.done.length" class="resolved">
-            <i class="pi pi-check" /> {{ t('ai.resolved', { names: strike.done.map(figureName).join(', ') }) }}
-          </span>
-          <Button
-            v-if="!settled(strike) && strike.figure !== turn.acting"
-            class="duel"
-            :label="t('duel.openTurn', { name: strike.figure })"
-            size="small"
-            text
-            @click="emit('duel', strike.figure, undefined, strike.spell, strike.id)"
+      <template v-for="(line, index) in lines" :key="index">
+        <li v-if="kept(turn.entries[index]!)" :class="line.tone">
+          <strong v-if="line.title">{{ line.title }}</strong>
+          <span v-if="line.text">{{ line.text }}</span>
+          <AdviceList
+            v-if="advice?.get(turn.entries[index]!)?.length"
+            :advice="advice.get(turn.entries[index]!)!"
+            :name="turn.entries[index]!.args?.instance ?? ''"
+            :position="positionOf(turn.entries[index]!.args?.instance)"
+            :strikes="strikesOf(turn.entries[index]!)"
+            @duel="
+              (target, spell, strike) => emit('duel', turn.entries[index]!.args?.instance ?? '', target, spell, strike)
+            "
+            @move="(to, figure) => emit('move', figure ?? turn.entries[index]!.args?.instance ?? '', to)"
           />
-        </template>
-      </li>
+          <template v-for="strike in unadvised(turn.entries[index]!)" :key="strike.id">
+            <span v-if="strike.done.length" class="resolved">
+              <i class="pi pi-check" /> {{ t('ai.resolved', { names: strike.done.map(figureName).join(', ') }) }}
+            </span>
+            <Button
+              v-if="!settled(strike) && strike.figure !== turn.acting"
+              class="duel"
+              :label="t('duel.openTurn', { name: strike.figure })"
+              size="small"
+              text
+              @click="emit('duel', strike.figure, undefined, strike.spell, strike.id)"
+            />
+          </template>
+        </li>
+      </template>
     </ol>
+    <Button
+      v-if="autoAi && aiTurn && (detailed || hidden)"
+      class="detail"
+      :label="detailed ? t('ai.lessDetail') : t('ai.moreDetail', { n: hidden })"
+      :icon="detailed ? 'pi pi-angle-up' : 'pi pi-angle-down'"
+      size="small"
+      text
+      @click="detailed = !detailed"
+    />
     <Button
       v-if="toResolve && turn.acting"
       class="duel"
@@ -215,7 +241,17 @@ const lines = computed(() =>
       outlined
       @click="emit('duel', turn.acting, suggestedTarget(toResolve), toResolve.spell, toResolve.id)"
     />
-    <div v-if="prompt">
+    <div v-if="prompt && waiting?.length" class="waiting">
+      <p>{{ t('ai.waiting', { name: waiting[0] }) }}</p>
+      <Button
+        :label="t('ai.finishFigure', { name: waiting[0] })"
+        icon="pi pi-step-forward"
+        size="small"
+        severity="secondary"
+        @click="emit('finish', waiting[0]!)"
+      />
+    </div>
+    <div v-else-if="prompt">
       <PromptPanel
         :key="log.length"
         :prompt="prompt"
@@ -314,6 +350,22 @@ const lines = computed(() =>
   align-items: flex-start;
   padding: 0.2rem 0.6rem;
   border-left: 3px dashed var(--p-content-border-color);
+}
+.detail {
+  align-self: flex-start;
+  font-size: 0.8rem;
+}
+.waiting {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.4rem;
+  padding: 0.5rem 0.6rem;
+  border-left: 3px solid var(--p-orange-400);
+}
+.waiting p {
+  margin: 0;
+  font-size: 0.9rem;
 }
 .caveat {
   margin-left: 0.3rem;

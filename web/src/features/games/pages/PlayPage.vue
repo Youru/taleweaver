@@ -13,7 +13,7 @@ import TabPanel from 'primevue/tabpanel'
 import TabPanels from 'primevue/tabpanels'
 import Tabs from 'primevue/tabs'
 import { useRouter } from 'vue-router'
-import { useAiAdvice, useAutoAnswer } from '@/features/ai'
+import { strikesOfTurn, unfinishedFigures, useAiAdvice, useAutoAnswer } from '@/features/ai'
 import { useCombatants, useItems } from '@/features/catalog'
 import { DuelDialog } from '@/features/duel'
 import { RoomPanel, roomGmApi } from '@/features/room'
@@ -39,6 +39,7 @@ import ReequipNotice from '../components/ReequipNotice.vue'
 import CountersBar from '../components/encounter/CountersBar.vue'
 import EncounterTrackers from '../components/encounter/EncounterTrackers.vue'
 import TurnTools from '../components/encounter/TurnTools.vue'
+import { currentTurn } from '../lib/currentTurn'
 import { proposedAuthor, withAuthor } from '../lib/play'
 import AlliesPanel from '../components/encounter/AlliesPanel.vue'
 import PreparationPanel from '../components/preparation/PreparationPanel.vue'
@@ -184,15 +185,40 @@ const arriving = computed(() => {
   return prompt?.kind === 'arrival' ? state.value?.campaign.party.find((a) => a.name === prompt.instance) : undefined
 })
 
+/**
+ * A group's figures play one after the other: while one still has an Attack to resolve or a move to apply
+ * (what the app follows), the next one's question waits. The GM can end its turn anyway.
+ */
+const finishedByGm = ref<{ turn: string; figures: string[] }>({ turn: '', figures: [] })
+const turnKey = computed(
+  () => `${encounter.value?.round ?? 0}|${state.value?.log.filter((e) => e.code === 'turn').length ?? 0}`,
+)
+const waiting = computed(() => {
+  const e = encounter.value
+  const log = state.value?.log
+  if (!e || !log || state.value?.prompt?.kind !== 'aiCondition') return []
+  const ended = finishedByGm.value.turn === turnKey.value ? finishedByGm.value.figures : []
+  return unfinishedFigures(
+    ai.advice.value,
+    strikesOfTurn(log),
+    (id) => e.combatants.find((c) => c.instance === id)?.position,
+    currentTurn(e, log).acting,
+  ).filter((f) => !ended.includes(f))
+})
+function finishFigure(figure: string) {
+  const same = finishedByGm.value.turn === turnKey.value
+  finishedByGm.value = { turn: turnKey.value, figures: [...(same ? finishedByGm.value.figures : []), figure] }
+}
+
 /** The AI's auto mode: the false steps answered by the board, the GM keeps the step to play and every doubt. */
 const { autoAi } = storeToRefs(usePreferences())
 const auto = useAutoAnswer({
   enabled: autoAi,
   prompt: () => state.value?.prompt,
   suggestion: () => ai.condition.value,
-  blocked: () => command.isPending.value || !!encounter.value?.reactions?.length,
+  blocked: () => command.isPending.value || !!encounter.value?.reactions?.length || waiting.value.length > 0,
   at: () => state.value?.log.length ?? 0,
-  turn: () => `${encounter.value?.round ?? 0}|${state.value?.log.filter((e) => e.code === 'turn').length ?? 0}`,
+  turn: () => turnKey.value,
   answer: () => sendAnswer({ option: 'no' }),
   undo: () => command.mutate({ kind: 'undo' }),
 })
@@ -574,8 +600,10 @@ function moveFigure(figure: string, to: Cell) {
               :advice="ai.advice.value"
               :skipped="auto.skipped.value"
               :correctable="auto.correctable.value && !command.isPending.value"
+              :waiting="waiting"
               @answer="answer"
               @correct="auto.correct()"
+              @finish="finishFigure"
               @duel="openDuel"
               @move="moveFigure"
             />

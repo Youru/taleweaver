@@ -1948,6 +1948,11 @@ export const messages = {
       advice: 'Suggestions du plateau',
       suggestion: 'Suggestion : {answer}',
       auto: 'IA auto',
+      waiting:
+        '{name} n’a pas fini son tour : résolvez son attaque ou appliquez son déplacement avant la figurine suivante.',
+      finishFigure: 'Fin du tour de {name}',
+      moreDetail: 'Détail ({n} lignes masquées)',
+      lessDetail: 'Masquer le détail',
       autoHint:
         'Les étapes que le plateau juge fausses sont passées seules ; l’appli s’arrête sur l’étape à jouer et dès qu’elle a un doute.',
       skippedLabel: 'Étapes passées par l’IA auto',
@@ -4373,6 +4378,10 @@ export const messages = {
       advice: 'Board suggestions',
       suggestion: 'Suggestion: {answer}',
       auto: 'Auto AI',
+      waiting: '{name} has not finished its turn: resolve its attack or apply its move before the next figure.',
+      finishFigure: 'End the turn of {name}',
+      moreDetail: 'Detail ({n} lines hidden)',
+      lessDetail: 'Hide the detail',
       autoHint:
         'Steps the board finds false are passed by themselves; the app stops on the step to play and whenever it is unsure.',
       skippedLabel: 'Steps passed by the auto AI',
