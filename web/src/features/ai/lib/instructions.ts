@@ -26,7 +26,13 @@ export type TargetRule =
 /** How a MOVE is worded on the card (rulebook p. 62). */
 export type MoveRule =
   /** `nearOpponent`: the ally nearest to an opponent. */
-  | { kind: 'towards'; who: 'opponent' | 'ally'; pick: 'nearest' | 'farthest' | 'nearOpponent'; tag?: string }
+  | {
+      kind: 'towards'
+      who: 'opponent' | 'ally'
+      pick: 'nearest' | 'farthest' | 'nearOpponent'
+      tag?: string
+      name?: string
+    }
   /**
    * "MOVE to put as many allies as possible within SOI", "MOVE to be within Range 2 of as many Sickle allies":
    * the most figures of the kind within Range `n` (SOI: in Line of Sight too), `spaces` at most.
@@ -191,6 +197,9 @@ function parseMove(text: string): MoveRule | undefined {
   if (within) return { kind: 'range', n: Number(within[1]), upTo: false, pick: pick(within[2]), withinMovement }
   const adjacent = /adjacent to (the [a-z ]*opponent(?: with [a-z ]+)?|an opponent)/.exec(s)
   if (adjacent) return { kind: 'range', n: 1, upTo: false, pick: pick(adjacent[1]), withinMovement }
+  // "MOVE towards Aisling": a figure named on the card
+  const named = /^move towards (?!the |an? )([a-z][a-z' -]+?)\.?$/.exec(s)
+  if (named) return { kind: 'towards', who: 'ally', pick: 'nearest', name: named[1]! }
   return undefined
 }
 
@@ -213,6 +222,19 @@ export function parseInstruction(text: string): Action[] {
         ...(melee && { melee }),
         ...(times > 1 && { times }),
         target: targetRule(attack[3] ?? ''),
+      })
+      continue
+    }
+    // THROW: (die) within Range 4 and Line of Sight (rulebook); LATCH onto an adjacent opponent
+    const thrown = /^throw ?: ?purple\b(.*)/.exec(s) ?? /^latch onto (.*)/.exec(s)
+    if (thrown) {
+      const latch = s.startsWith('latch')
+      actions.push({
+        kind: 'attack',
+        spell: false,
+        range: latch ? 1 : 4,
+        ...(latch && { melee: true }),
+        target: targetRule(latch ? `against ${thrown[1]}` : thrown[1]!),
       })
       continue
     }
@@ -532,7 +554,11 @@ function moveAdvice(
         rule.who === 'opponent'
           ? opponents
           : board.figures.filter(
-              (f) => f.side === acting.side && f.id !== acting.id && (!rule.tag || !!f.tags?.includes(rule.tag)),
+              (f) =>
+                f.side === acting.side &&
+                f.id !== acting.id &&
+                (!rule.tag || !!f.tags?.includes(rule.tag)) &&
+                (!rule.name || [f.card, f.name].some((n) => n?.toLowerCase().startsWith(rule.name!))),
             )
       const nearOpponent = (f: BoardFigure) => Math.min(99, ...opponents.map((o) => between(f, o)))
       const sorted =

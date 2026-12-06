@@ -283,6 +283,21 @@ describe('instructions', () => {
       to: { x: 2, y: 0 },
     })
     expect(parseInstruction('Burrow and MOVE towards the nearest ally.')).toHaveLength(1)
+    expect(parseInstruction('THROW: PURPLE [die:purple] against the nearest opponent.')).toEqual([
+      { kind: 'attack', spell: false, range: 4, target: { kind: 'nearest' } },
+    ])
+    expect(parseInstruction('LATCH onto the adjacent opponent with the lowest Total Armor Value.')).toEqual([
+      {
+        kind: 'attack',
+        spell: false,
+        range: 1,
+        melee: true,
+        target: { kind: 'criterion', text: 'with the lowest total armor value' },
+      },
+    ])
+    expect(parseInstruction('MOVE towards Aisling.')).toEqual([
+      { kind: 'move', rule: { kind: 'towards', who: 'ally', pick: 'nearest', name: 'aisling' } },
+    ])
     expect(parseInstruction('Move up to 4 spaces farther from opponents.')).toEqual([
       { kind: 'move', rule: { kind: 'flee', n: 4 } },
     ])
