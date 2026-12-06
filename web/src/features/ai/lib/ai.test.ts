@@ -114,8 +114,18 @@ describe('conditions', () => {
       kind: 'allyWithin',
       damaged: true,
     })
+    expect(parseCondition('Is there an ally with Damage within SOI?')).toEqual({ kind: 'allyWithin', damaged: true })
+    expect(parseCondition('Is there an opponent adjacent and an ally within 6 spaces?')).toMatchObject({ kind: 'all' })
+    expect(parseCondition('Does Eizzof have 5 Damage or more?')).toEqual({ kind: 'hasDamage', min: 5 })
+    expect(parseCondition('Can it Move and Attack multiple opponents?')).toMatchObject({ count: 2 })
+    expect(parseCondition('Can The Warden Move towards an opponent?')).toEqual({
+      kind: 'moveTowardsAlly',
+      who: 'opponent',
+    })
+    expect(parseCondition('Can Echo Move?')).toEqual({ kind: 'canMove' })
+    expect(parseCondition('Can it Move to put at least one ally within SOI?')).toEqual({ kind: 'moveToAlly' })
+    expect(parseCondition('Is there an opponent adjacent to an ally within SOI?')).toEqual({ kind: 'opponentNearAlly' })
     expect(parseCondition('Otherwise:')).toEqual({ kind: 'always' })
-    expect(parseCondition('Is there an opponent adjacent and an ally within 6 spaces?')).toBeUndefined()
     expect(parseCondition('Are there any Tentacle tokens on the board?')).toBeUndefined()
   })
 
@@ -134,6 +144,13 @@ describe('conditions', () => {
     const ally = { ...fig('sickle-2', 'combatant', 2, 0), damage: 2 }
     const withAlly = board(sickle, rook, ally)
     expect(suggest(parseCondition('Is another ally within SOI?')!, b, sickle, 4)?.answer).toBe(false)
+    // Rook (3,2) is 3 squares from the ally (2,0): not adjacent; within 6 spaces of the sickle, but Rook is not adjacent
+    expect(
+      suggest(parseCondition('Is there an opponent adjacent and an ally within 6 spaces?')!, withAlly, sickle, 4)
+        ?.answer,
+    ).toBe(false)
+    expect(suggest(parseCondition('Can Echo Move?')!, b, sickle, 4)?.answer).toBe(true)
+    expect(suggest(parseCondition('Does it have 2 Damage or more?')!, withAlly, ally, 4)?.answer).toBe(true)
     expect(suggest(parseCondition('Is there another ally within SOI with Damage?')!, withAlly, sickle, 4)?.answer).toBe(
       true,
     )
@@ -192,6 +209,15 @@ describe('instructions', () => {
     })[0]?.[0]
     if (upTo?.kind !== 'move') throw new Error('a move was expected')
     expect(range(upTo.to, 1, rook.position, 1)).toBe(4)
+    expect(parseInstruction('Move to the furthest space possible from opponents.')).toEqual([
+      { kind: 'move', rule: { kind: 'flee' } },
+    ])
+    expect(parseInstruction('MOVE to put the nearest opponent within SOI.')).toMatchObject([
+      { kind: 'move', rule: { kind: 'range', n: 4, upTo: false } },
+    ])
+    expect(parseInstruction('MOVE to be at up to Range 3 from adjacent opponents.')).toMatchObject([
+      { kind: 'move', rule: { kind: 'range', n: 3, upTo: true } },
+    ])
     expect(parseInstruction('MOVE to be up to 3 spaces away from the nearest opponent.')).toEqual([
       { kind: 'move', rule: { kind: 'range', n: 3, upTo: true, pick: 'nearest', withinMovement: false } },
     ])

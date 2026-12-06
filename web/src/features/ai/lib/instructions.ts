@@ -62,7 +62,10 @@ function parseMove(s: string): MoveRule | undefined {
   const away = /(\d+) spaces (?:farther|away) from the target/.exec(s)
   if (away) return { kind: 'away', n: Number(away[1]) }
   if (/adjacent to as many opponents/.test(s)) return { kind: 'adjacentMany' }
-  if (/farthest space (possible )?from (any )?opponents?/.test(s)) return { kind: 'flee' }
+  if (/(farthest|furthest) space (possible )?from (any )?opponents?/.test(s)) return { kind: 'flee' }
+  // "MOVE to put the nearest opponent within SOI": within Range 4 of it
+  if (/to put the nearest opponent within soi/.test(s))
+    return { kind: 'range', n: 4, upTo: false, pick: 'nearest', withinMovement: /within movement range/.test(s) }
   const towards = /towards? the (nearest|farthest) (opponent|ally)\b(?!\s+adjacent)/.exec(s)
   if (towards)
     return { kind: 'towards', pick: towards[1] as 'nearest' | 'farthest', who: towards[2] as 'opponent' | 'ally' }
@@ -70,7 +73,9 @@ function parseMove(s: string): MoveRule | undefined {
   const pick = (who: string | undefined) =>
     /farthest/.test(who ?? '') ? 'farthest' : /with |without /.test(who ?? '') ? 'criterion' : 'nearest'
   const ranged =
-    /to be (at up to|up to|within) (?:range|reach) (\d+) from (the [a-z ]+opponent|an adjacent opponent)/.exec(s)
+    /to be (at up to|up to|within) (?:range|reach) (\d+) from (the [a-z ]+opponent|an adjacent opponent|adjacent opponents)/.exec(
+      s,
+    )
   if (ranged)
     return { kind: 'range', n: Number(ranged[2]), upTo: ranged[1] !== 'within', pick: pick(ranged[3]), withinMovement }
   // "MOVE to be up to 3 spaces away from the nearest opponent": keeps its distance, as "at up to Range 3"

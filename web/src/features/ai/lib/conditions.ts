@@ -1,4 +1,4 @@
-import { between, climb, inReach, reachable, sight, type Board, type BoardFigure } from './grid'
+import { between, climb, key, inReach, reachable, sight, type Board, type BoardFigure } from './grid'
 
 /** SOI has a base Range of 4 (rulebook p. 43). */
 export const SOI = 4
@@ -11,11 +11,21 @@ export type Condition =
   /** At least `count` opponents within `max` squares (and at least `min` away), seen when `sight` says so. */
   | { kind: 'opponentsWithin'; max: number; min: number; count: number; sight?: 'attack' | 'soi'; reach?: boolean }
   /** An opponent within `range` after a move of the figure's Movement (a Reach unless `ranged`). */
-  | { kind: 'moveAndAttack'; range: number; ranged?: boolean; spaces?: boolean }
-  /** Another ally within SOI (with Damage when `damaged`). */
-  | { kind: 'allyWithin'; damaged: boolean }
-  | { kind: 'moveTowardsAlly' }
-  | { kind: 'hasDamage' }
+  | { kind: 'moveAndAttack'; range: number; ranged?: boolean; spaces?: boolean; count?: number }
+  /** Another ally within SOI, or within `max` spaces (with Damage when `damaged`). */
+  | { kind: 'allyWithin'; damaged: boolean; max?: number }
+  /** Can it get closer to an ally (or to an opponent)? */
+  | { kind: 'moveTowardsAlly'; who?: 'opponent' }
+  /** Can it move at all? */
+  | { kind: 'canMove' }
+  /** Can it move to put an ally within SOI? */
+  | { kind: 'moveToAlly' }
+  /** An opponent adjacent to an ally within SOI. */
+  | { kind: 'opponentNearAlly' }
+  /** At least `min` Damage (1 when not given). */
+  | { kind: 'hasDamage'; min?: number }
+  /** Every one of them ("an opponent adjacent and an ally within 6 spaces"). */
+  | { kind: 'all'; conditions: Condition[] }
   /**
    * A figure within SOI with (or without) an Effect: any Effect when `effect` is not given. `who`:
    * any figure (the acting one too), another ally, or an opponent.
@@ -59,8 +69,36 @@ export function parseCondition(text: string): Condition | undefined {
   // "Can it Move to put an opponent within 3 spaces?": a count of spaces, no Line of Sight
   const spaces = /^can [^?]*move to put an opponent within (\d+) spaces?\??$/.exec(t)
   if (spaces) return { kind: 'moveAndAttack', range: Number(spaces[1]), ranged: true, spaces: true }
-  const ally = /^is (?:there )?another ally within soi( with damage)?\??$/.exec(t)
-  if (ally) return { kind: 'allyWithin', damaged: !!ally[1] }
+  // "Is another ally within SOI?", "Is there an ally with Damage within SOI?", "… within 6 spaces?"
+  const ally = /^is (?:there )?(?:another|an) ally (with damage )?within (soi|(\d+) spaces)( with damage)?\??$/.exec(t)
+  if (ally)
+    return ally[3]
+      ? { kind: 'allyWithin', damaged: !!(ally[1] || ally[4]), max: Number(ally[3]) }
+      : { kind: 'allyWithin', damaged: !!(ally[1] || ally[4]) }
+  const adjacentAndAlly = /^is there an opponent adjacent and an ally within (\d+) spaces\??$/.exec(t)
+  if (adjacentAndAlly)
+    return {
+      kind: 'all',
+      conditions: [
+        { kind: 'opponentsWithin', max: 1, min: 0, count: 1 },
+        { kind: 'allyWithin', damaged: false, max: Number(adjacentAndAlly[1]) },
+      ],
+    }
+  if (/^is there another ally and an opponent within soi\??$/.test(t))
+    return {
+      kind: 'all',
+      conditions: [
+        { kind: 'allyWithin', damaged: false },
+        { kind: 'opponentsWithin', max: SOI, min: 0, count: 1, sight: 'soi' },
+      ],
+    }
+  if (/^is there an opponent adjacent to an ally within soi\??$/.test(t)) return { kind: 'opponentNearAlly' }
+  const damageOrMore = /^does [^?]* have (\d+) damage or more\??$/.exec(t)
+  if (damageOrMore) return { kind: 'hasDamage', min: Number(damageOrMore[1]) }
+  if (/^can [^?]*move and attack multiple opponents\??$/.test(t)) return { kind: 'moveAndAttack', range: 1, count: 2 }
+  if (/^can [^?]*move towards an opponent\??$/.test(t)) return { kind: 'moveTowardsAlly', who: 'opponent' }
+  if (/^can [^?]*move to put at least one ally within soi\??$/.test(t)) return { kind: 'moveToAlly' }
+  if (/^can [a-z' -]*move\??$/.test(t)) return { kind: 'canMove' }
   if (/^can [^?]*move towards an ally\??$/.test(t)) return { kind: 'moveTowardsAlly' }
   if (/^does [^?]* have damage\??$/.test(t)) return { kind: 'hasDamage' }
   // "Is there a figure within SOI with an Effect?", "Is there another ally within SOI without Barrier?"
@@ -128,7 +166,40 @@ export function suggest(
     case 'always':
       return undefined
     case 'hasDamage':
-      return { answer: acting.damage > 0, reason: { key: 'damage', args: { n: acting.damage } } }
+      return { answer: acting.damage >= (condition.min ?? 1), reason: { key: 'damage', args: { n: acting.damage } } }
+    case 'all': {
+      const each = condition.conditions.map((c) => suggest(c, board, acting, movement))
+      if (each.some((s) => !s)) return undefined
+      return each.find((s) => !s!.answer) ?? each[0]
+    }
+    case 'canMove': {
+      if (movement === undefined) return undefined
+      const own = key(acting.position)
+      const can = reachable(board, acting, movement).some((s) => key(s.at) !== own)
+      return { answer: can, reason: { key: can ? 'canMove' : 'cannotMove', args: {} } }
+    }
+    case 'moveToAlly': {
+      if (movement === undefined) return undefined
+      const allies = alliesOf(board, acting)
+      if (!allies.length) return { answer: false, reason: { key: 'noAlly', args: {} } }
+      const can = reachable(board, acting, movement).some((s) => {
+        const there = { ...acting, position: s.at }
+        return allies.some((a) => between(there, a) <= SOI && sight(board, there, a, true).clear)
+      })
+      return { answer: can, reason: { key: can ? 'allyReachable' : 'allyUnreachable', args: {} } }
+    }
+    case 'opponentNearAlly': {
+      const opponents = opponentsOf(board, acting)
+      const near = byDistance(acting, alliesOf(board, acting)).filter(
+        (o) =>
+          o.range <= SOI &&
+          sight(board, acting, o.figure, true).clear &&
+          opponents.some((p) => between(o.figure, p) === 1 && climb(board, o.figure, p) <= 1),
+      )
+      return near.length
+        ? { answer: true, reason: { key: 'opponentNearAlly', args: { list: listed(near) } } }
+        : { answer: false, reason: { key: 'noOpponentNearAlly', args: {} } }
+    }
     case 'opponentsWithin': {
       const all = byDistance(acting, opponentsOf(board, acting))
       if (!all.length) return { answer: false, reason: { key: 'noOpponent', args: {} } }
@@ -190,7 +261,7 @@ export function suggest(
           return near && (condition.spaces || sight(board, there, o.figure).clear)
         }),
       )
-      if (reached.length)
+      if (reached.length >= (condition.count ?? 1))
         return {
           answer: true,
           reason: { key: 'reachable', args: { list: listed(reached), movement, range: condition.range } },
@@ -200,7 +271,10 @@ export function suggest(
     case 'allyWithin': {
       const near = byDistance(acting, alliesOf(board, acting)).filter(
         (o) =>
-          o.range <= SOI && sight(board, acting, o.figure, true).clear && (!condition.damaged || o.figure.damage > 0),
+          (condition.max !== undefined
+            ? o.range <= condition.max
+            : o.range <= SOI && sight(board, acting, o.figure, true).clear) &&
+          (!condition.damaged || o.figure.damage > 0),
       )
       const key = condition.damaged ? 'Damaged' : ''
       return near.length
@@ -209,13 +283,15 @@ export function suggest(
     }
     case 'moveTowardsAlly': {
       if (movement === undefined) return undefined
-      const allies = alliesOf(board, acting)
-      if (!allies.length) return { answer: false, reason: { key: 'noAlly', args: {} } }
+      const opponent = condition.who === 'opponent'
+      const allies = opponent ? opponentsOf(board, acting) : alliesOf(board, acting)
+      if (!allies.length) return { answer: false, reason: { key: opponent ? 'noOpponent' : 'noAlly', args: {} } }
       const squares = reachable(board, acting, movement)
       const closer = allies.some((a) =>
         squares.some((s) => between({ ...acting, position: s.at }, a) < between(acting, a)),
       )
-      return { answer: closer, reason: { key: closer ? 'allyCloser' : 'allyBlocked', args: {} } }
+      const who = opponent ? 'opponent' : 'ally'
+      return { answer: closer, reason: { key: `${who}${closer ? 'Closer' : 'Blocked'}`, args: {} } }
     }
   }
 }
