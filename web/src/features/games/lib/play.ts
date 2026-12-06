@@ -71,3 +71,14 @@ export function withAuthor(command: EncounterCommand, author: string | null): En
   }
   return command.author !== undefined || !author ? command : { ...command, author }
 }
+
+/**
+ * Health as everyone reads it, the players' phones included: what is left, a bar full when unhurt.
+ * Without a known Health, only the Damage taken ("−3").
+ */
+export function healthLeft(damage: number, health: number | null | undefined) {
+  if (!health) return { text: `−${damage}`, share: 0, tone: 'ok' as const }
+  const left = Math.max(0, health - damage)
+  const share = (left / health) * 100
+  return { text: `${left} / ${health}`, share, tone: share <= 25 ? 'critical' : share <= 50 ? 'low' : ('ok' as const) }
+}

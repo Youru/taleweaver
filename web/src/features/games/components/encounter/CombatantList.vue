@@ -10,6 +10,7 @@ import { assetUrl } from '@/shared/api/assets'
 import { pick } from '@/shared/lib/localized'
 import { usePreferences } from '@/shared/lib/preferences'
 import type { CombatantState, EncounterState } from '../../api/types'
+import { healthLeft } from '../../lib/play'
 
 /** The combatants in play, compact. A row selects the figure: its actions open under the list. */
 const props = defineProps<{
@@ -62,10 +63,7 @@ function art(figure: CombatantState): { url: string; portrait: boolean } | undef
   return url ? { url, portrait: found.portrait } : undefined
 }
 
-function share(figure: CombatantState): number {
-  const max = health(figure)
-  return max ? Math.min(100, (figure.damage / max) * 100) : 0
-}
+const left = (figure: CombatantState) => healthLeft(figure.damage, health(figure))
 </script>
 
 <template>
@@ -106,8 +104,10 @@ function share(figure: CombatantState): number {
             <Tag v-if="!figure.position" :value="t('play.notPlaced')" severity="warn" />
           </span>
           <span class="hp">
-            <span class="hp-text">{{ figure.damage }} / {{ health(figure) ?? '?' }} {{ t('play.health') }}</span>
-            <span class="hp-bar" aria-hidden="true"><span :style="{ width: `${share(figure)}%` }" /></span>
+            <span class="hp-text">{{ left(figure).text }} {{ t('play.health') }}</span>
+            <span class="hp-bar" aria-hidden="true"
+              ><span :class="left(figure).tone" :style="{ width: `${left(figure).share}%` }"
+            /></span>
           </span>
         </button>
         <ShowToPlayersButton :image="cards.get(figure.card)?.image" :caption="name(figure)" class="show" />
@@ -254,7 +254,13 @@ ul {
 .hp-bar span {
   display: block;
   height: 100%;
-  background: var(--p-red-500);
+  background: var(--p-green-600);
+}
+.hp-bar span.low {
+  background: var(--p-orange-500);
+}
+.hp-bar span.critical {
+  background: var(--p-red-600);
 }
 .empty,
 .defeated {

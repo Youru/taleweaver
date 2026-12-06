@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { EncounterState } from '../api/types'
-import { adventurerOf, playingNow, proposedAuthor, withAuthor } from './play'
+import { adventurerOf, healthLeft, playingNow, proposedAuthor, withAuthor } from './play'
 
 const turn = (card: string, more: Partial<EncounterState> = {}) =>
   ({ round: 1, currentTurn: 0, initiativeTrack: [card], allies: [], ...more }) as unknown as EncounterState
@@ -32,5 +32,14 @@ describe('who did it', () => {
   it('never replaces who was already said, nobody included', () => {
     const said = { type: 'defeat', instance: 'imp-1', author: null } as const
     expect(withAuthor(said, 'adventurer:Rook')).toEqual(said)
+  })
+})
+
+describe('healthLeft', () => {
+  it('shows what is left, the bar full when unhurt', () => {
+    expect(healthLeft(0, 6)).toEqual({ text: '6 / 6', share: 100, tone: 'ok' })
+    expect(healthLeft(3, 6)).toMatchObject({ text: '3 / 6', tone: 'low' })
+    expect(healthLeft(8, 6)).toMatchObject({ text: '0 / 6', share: 0, tone: 'critical' })
+    expect(healthLeft(2, undefined)).toMatchObject({ text: '−2' })
   })
 })

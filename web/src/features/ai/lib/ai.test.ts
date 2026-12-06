@@ -65,7 +65,13 @@ describe('reachable', () => {
   it('with FLIGHT, flies over opponents and Hindering Terrain but never lands on Dangerous Terrain', () => {
     const rook = fig('adventurer:Rook', 'adventurer', 0, 0)
     const sickle = fig('sickle-1', 'combatant', 1, 0)
-    const b: Board = { ...board(rook, sickle), terrain: new Map<string, Terrain>([['2,0', 'dangerous'], ['0,1', 'hindering']]) }
+    const b: Board = {
+      ...board(rook, sickle),
+      terrain: new Map<string, Terrain>([
+        ['2,0', 'dangerous'],
+        ['0,1', 'hindering'],
+      ]),
+    }
     const walking = reachable(b, rook, 3).map((s) => `${s.at.x},${s.at.y}`)
     expect(walking).not.toContain('3,0')
     const flying = reachable(b, rook, 3, { flight: true }).map((s) => `${s.at.x},${s.at.y}`)
@@ -134,6 +140,10 @@ describe('instructions', () => {
       { kind: 'move', rule: { kind: 'away', n: 4 } },
     ])
     expect(parseInstruction('FU: Move the target up to 2 spaces towards the farthest ally.')).toEqual([])
+    // "toward", as some homebrew cards write it
+    expect(parseInstruction('MOVE toward the nearest opponent.')).toEqual(
+      parseInstruction('MOVE towards the nearest opponent.'),
+    )
   })
 
   it('moves towards the nearest opponent, then attacks from where it ends', () => {

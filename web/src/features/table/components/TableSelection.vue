@@ -11,7 +11,13 @@ import InputNumber from 'primevue/inputnumber'
 import Select, { type SelectChangeEvent } from 'primevue/select'
 import Tag from 'primevue/tag'
 import { useEffects, type Combatant } from '@/features/catalog'
-import { actionCosts, type AdventurerState, type EncounterCommand, type EncounterState } from '@/features/games'
+import {
+  actionCosts,
+  healthLeft,
+  type AdventurerState,
+  type EncounterCommand,
+  type EncounterState,
+} from '@/features/games'
 import { ruleOfToken, useReference } from '@/features/reference'
 import type { ScenarioNode } from '@/features/scenarios'
 import { pick } from '@/shared/lib/localized'
@@ -97,7 +103,7 @@ const title = computed(() => {
   return ''
 })
 
-/** Health printed on the card (an adventurer's: with their equipment), and the share of it already taken (for the bar). */
+/** Health printed on the card (an adventurer's: with their equipment), and what is left of it. */
 const health = computed(() => {
   if (member.value) return member.value.health || undefined
   if (ally.value) return ally.value.health ?? undefined
@@ -105,7 +111,7 @@ const health = computed(() => {
   return typeof value === 'number' ? value : undefined
 })
 const damageTaken = computed(() => combatant.value?.damage ?? ally.value?.damage ?? member.value?.damage ?? 0)
-const taken = computed(() => (health.value ? Math.min(100, (damageTaken.value / health.value) * 100) : 0))
+const left = computed(() => healthLeft(damageTaken.value, health.value))
 /** Who takes the Damage: a combatant, or "adventurer:<name>". */
 const vitalsTarget = computed(() =>
   combatant.value ? combatant.value.instance : member.value || ally.value ? props.selection.id : undefined,
@@ -144,9 +150,7 @@ watch(
 function damage(sign: 1 | -1) {
   if (vitalsTarget.value && amount.value) {
     const shared =
-      sign === 1 && summoner.value
-        ? { fromOpponent: fromOpponent.value, tokens: useToken.value ? 1 : undefined }
-        : {}
+      sign === 1 && summoner.value ? { fromOpponent: fromOpponent.value, tokens: useToken.value ? 1 : undefined } : {}
     emit('command', { type: 'damage', instance: vitalsTarget.value, amount: sign * amount.value, ...shared })
     useToken.value = false
   }
@@ -162,7 +166,11 @@ const effectTarget = computed(() =>
       : undefined,
 )
 const figureEffects = computed(
-  () => combatant.value?.effects ?? ally.value?.effects ?? props.encounter.adventurers.find((a) => a.name === adventurer.value)?.effects ?? [],
+  () =>
+    combatant.value?.effects ??
+    ally.value?.effects ??
+    props.encounter.adventurers.find((a) => a.name === adventurer.value)?.effects ??
+    [],
 )
 
 /** The Effects of the rules, for the list; a home-made one can still be typed. */
@@ -236,10 +244,39 @@ function pickEffect(event: SelectChangeEvent) {
     </p>
     <template v-if="vitalsTarget">
       <div class="vitals">
-        <span class="hp-text">{{ damageTaken }} / {{ health ?? '?' }} {{ t('play.health') }}</span>
-        <span class="hp-bar" aria-hidden="true"><span :style="{ width: `${taken}%` }" /></span>
+        <span class="hp-text">{{ left.text }} {{ t('play.health') }}</span>
+        <span class="hp-bar" aria-hidden="true"><span :class="left.tone" :style="{ width: `${left.share}%` }" /></span>
       </div>
 
+      <!-- Damage first: what the GM notes most often -->
+      <InputGroup class="damage">
+        <InputNumber
+          v-model="amount"
+          :min="0"
+          :max="999"
+          size="small"
+          :placeholder="t('play.damage')"
+          :aria-label="`${t('play.damage')} ${title}`"
+          :disabled="locked"
+          @keydown.enter="damage(1)"
+        />
+        <Button
+          :label="t('play.addDamage')"
+          icon="pi pi-minus-circle"
+          size="small"
+          severity="warn"
+          :disabled="locked || defeated"
+          @click="damage(1)"
+        />
+        <Button
+          :label="t('play.heal')"
+          icon="pi pi-heart"
+          size="small"
+          severity="secondary"
+          :disabled="locked"
+          @click="damage(-1)"
+        />
+      </InputGroup>
       <div v-if="spHolder" class="stamina">
         <span class="sp-text">{{ t('play.stamina', { sp: spHolder.stamina, max: spHolder.max }) }}</span>
         <span class="sp-dots" aria-hidden="true">
@@ -318,34 +355,6 @@ function pickEffect(event: SelectChangeEvent) {
           @click="emit('command', { type: 'dismissAlly', ally: selection.id, ignoreDamage: true })"
         />
       </div>
-      <InputGroup class="damage">
-        <InputNumber
-          v-model="amount"
-          :min="0"
-          :max="999"
-          size="small"
-          :placeholder="t('play.damage')"
-          :aria-label="`${t('play.damage')} ${title}`"
-          :disabled="locked"
-          @keydown.enter="damage(1)"
-        />
-        <Button
-          :label="t('play.addDamage')"
-          icon="pi pi-minus-circle"
-          size="small"
-          severity="warn"
-          :disabled="locked || defeated"
-          @click="damage(1)"
-        />
-        <Button
-          :label="t('play.heal')"
-          icon="pi pi-heart"
-          size="small"
-          severity="secondary"
-          :disabled="locked"
-          @click="damage(-1)"
-        />
-      </InputGroup>
     </template>
 
     <template v-if="effectTarget">
@@ -465,7 +474,9 @@ function pickEffect(event: SelectChangeEvent) {
           size="small"
           severity="secondary"
           :disabled="locked"
-          @click="emit('command', { type: 'react', figure: token.id, kind: 'poppet', against: `adventurer:${figure.name}` })"
+          @click="
+            emit('command', { type: 'react', figure: token.id, kind: 'poppet', against: `adventurer:${figure.name}` })
+          "
         />
       </template>
       <p v-if="tokenRule?.activation">{{ pick(tokenRule.activation, language) }}</p>
@@ -605,8 +616,14 @@ header {
 .hp-bar span {
   display: block;
   height: 100%;
-  background: var(--p-red-500);
+  background: var(--p-green-600);
   transition: width 0.2s;
+}
+.hp-bar span.low {
+  background: var(--p-orange-500);
+}
+.hp-bar span.critical {
+  background: var(--p-red-600);
 }
 .damage :deep(.p-inputnumber input) {
   width: 4.5rem;

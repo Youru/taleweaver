@@ -63,7 +63,7 @@ function parseMove(s: string): MoveRule | undefined {
   if (away) return { kind: 'away', n: Number(away[1]) }
   if (/adjacent to as many opponents/.test(s)) return { kind: 'adjacentMany' }
   if (/farthest space (possible )?from (any )?opponents?/.test(s)) return { kind: 'flee' }
-  const towards = /towards the (nearest|farthest) (opponent|ally)\b(?!\s+adjacent)/.exec(s)
+  const towards = /towards? the (nearest|farthest) (opponent|ally)\b(?!\s+adjacent)/.exec(s)
   if (towards)
     return { kind: 'towards', pick: towards[1] as 'nearest' | 'farthest', who: towards[2] as 'opponent' | 'ally' }
   const withinMovement = /within movement range/.test(s)

@@ -15,6 +15,7 @@ import { usePreferences } from '@/shared/lib/preferences'
 import type { AllyOption } from '../../api/allies'
 import { useAllyCards } from '../../api/queries'
 import type { AdventurerState, EncounterCommand, EncounterState } from '../../api/types'
+import { healthLeft } from '../../lib/play'
 
 /** The allies in play, and what the Assemblage Disciplines may bring now (rulebook p. 58, 75-77). */
 const props = defineProps<{
@@ -106,7 +107,7 @@ function add() {
           </span>
           <Tag v-if="!ally.position" :value="t('play.notPlaced')" severity="warn" />
           <span class="numbers">
-            {{ ally.damage }} / {{ ally.health ?? '?' }} {{ t('play.health') }}
+            {{ healthLeft(ally.damage, ally.health).text }} {{ t('play.health') }}
             <small>{{ t('play.stamina', { sp: ally.stamina, max: ally.staminaMax }) }}</small>
           </span>
         </button>

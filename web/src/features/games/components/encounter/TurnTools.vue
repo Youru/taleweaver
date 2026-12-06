@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from 'primevue/button'
 import Menu from 'primevue/menu'
@@ -22,6 +22,11 @@ const { t } = useI18n()
 const reaction = computed(() => props.encounter.reactions?.at(-1))
 
 const opened = ref(false)
+// A reaction belongs to the turn it interrupts: the form closes when the turn moves on
+watch(
+  () => [props.encounter.round, props.encounter.currentTurn, props.encounter.activation?.figures[0]],
+  () => (opened.value = false),
+)
 const menu = ref<InstanceType<typeof Menu> | null>(null)
 const moreItems = computed(() => [
   { label: t('turnTools.reaction'), icon: 'pi pi-reply', command: () => (opened.value = !opened.value) },
@@ -75,7 +80,6 @@ function resolve() {
       />
     </div>
 
-
     <!-- Seldom needed: kept behind one button -->
     <div class="row">
       <Button
@@ -90,7 +94,7 @@ function resolve() {
       />
       <Menu ref="menu" :model="moreItems" popup />
     </div>
-    <form v-if="opened" class="row" @submit.prevent="react">
+    <form v-if="opened" class="row" @submit.prevent="react" @keydown.esc.stop="opened = false">
       <Select
         v-model="kind"
         :options="kinds"
@@ -118,6 +122,7 @@ function resolve() {
         :aria-label="t(kind === 'redirect' ? 'turnTools.attacker' : 'turnTools.against')"
       />
       <Button type="submit" :label="t('turnTools.start')" size="small" :disabled="locked || !who" />
+      <Button :label="t('common.cancel')" size="small" text severity="secondary" @click="opened = false" />
     </form>
   </section>
 </template>
