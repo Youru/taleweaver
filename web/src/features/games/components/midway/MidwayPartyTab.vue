@@ -24,15 +24,22 @@ const emit = defineEmits<{ command: [command: PreparationCommand] }>()
 const { t } = useI18n()
 const { language } = storeToRefs(usePreferences())
 const disciplineCatalog = useDisciplines()
-const disciplines = computed(() =>
-  (disciplineCatalog.data.value ?? [])
-    .filter((d) => d.tree !== 'familiar' && d.tree !== 'exalted')
-    .map((d) => ({
-      value: d.id,
-      label: d.level ? `${pick(d.name, language.value) || d.id} · ${d.level}` : pick(d.name, language.value) || d.id,
+const TREES = ['assemblage', 'cruor', 'martial', 'sanctus', 'subterfuge', 'story']
+/** Grouped by tree, then by cost (level, then name), so a card is found where it sits on the sheet. */
+const disciplines = computed(() => {
+  const all = (disciplineCatalog.data.value ?? []).filter((d) => d.tree !== 'familiar' && d.tree !== 'exalted')
+  const name = (d: (typeof all)[number]) => pick(d.name, language.value) || d.id
+  const trees = [...TREES, ...new Set(all.map((d) => d.tree).filter((tree) => !TREES.includes(tree)))]
+  return trees
+    .map((tree) => ({
+      label: t(`storyRound.trees.${tree}`),
+      items: all
+        .filter((d) => d.tree === tree)
+        .sort((a, b) => (a.cost ?? 0) - (b.cost ?? 0) || (a.level ?? 0) - (b.level ?? 0) || name(a).localeCompare(name(b)))
+        .map((d) => ({ value: d.id, label: d.cost != null ? `${name(d)} · ${d.cost} XP` : name(d) })),
     }))
-    .sort((a, b) => a.label.localeCompare(b.label)),
-)
+    .filter((group) => group.items.length)
+})
 
 const party = computed(() => props.campaign.party)
 const full = computed(() => party.value.length >= props.preparation.max)
@@ -102,6 +109,8 @@ function setActive(name: string, on: boolean) {
             :options="disciplines"
             option-label="label"
             option-value="value"
+            option-group-label="label"
+            option-group-children="items"
             filter
             display="chip"
             :placeholder="t('preparation.nothing')"
