@@ -66,6 +66,23 @@ public sealed record GameCommand
     /// <summary>Answer to an "abraxis" question: the symbols extra or missing of each player still in, in their order.</summary>
     public IReadOnlyList<int>? Misses { get; init; }
 
+    /// <summary>Midway: the step entered, or the encounter played before it.</summary>
+    public string? Node { get; init; }
+
+    /// <summary>Midway: the Adventure Sheet copied.</summary>
+    public MidwaySheet? Sheet { get; init; }
+
+    /// <summary>Midway: one adventurer as their sheet says.</summary>
+    public AdventurerSheet? AdventurerSheet { get; init; }
+
+    public static GameCommand ChooseEntryNode(string node) => new() { Type = GameCommands.ChooseEntryNode, Node = node };
+
+    public static GameCommand SetLastEncounter(string? node) => new() { Type = GameCommands.SetLastEncounter, Node = node };
+
+    public static GameCommand SetSheet(MidwaySheet sheet) => new() { Type = GameCommands.SetSheet, Sheet = sheet };
+
+    public static GameCommand SetAdventurerSheet(AdventurerSheet sheet) => new() { Type = GameCommands.SetAdventurerSheet, AdventurerSheet = sheet };
+
     /// <summary>ChooseAdventurer: who, and their kit and purchases.</summary>
     public PartyChoice? Choice { get; init; }
 
@@ -304,6 +321,10 @@ public static class GameCommands
     public const string RemoveAdventurer = "removeAdventurer";
     public const string ShowHiddenAdventurers = "showHiddenAdventurers";
     public const string SetOut = "setOut";
+    public const string ChooseEntryNode = "chooseEntryNode";
+    public const string SetLastEncounter = "setLastEncounter";
+    public const string SetSheet = "setSheet";
+    public const string SetAdventurerSheet = "setAdventurerSheet";
     public const string Summon = "summon";
     public const string ExaltedSummon = "exaltedSummon";
     public const string AddAlly = "addAlly";
@@ -311,7 +332,8 @@ public static class GameCommands
     public const string EarnConduit = "earnConduit";
     public const string ConduitForm = "conduitForm";
 
-    public static bool IsPreparationCommand(string type) => type is ChooseAdventurer or RemoveAdventurer or ShowHiddenAdventurers or SetOut;
+    public static bool IsPreparationCommand(string type) => type is ChooseAdventurer or RemoveAdventurer or ShowHiddenAdventurers or SetOut
+        or ChooseEntryNode or SetLastEncounter or SetSheet or SetAdventurerSheet;
 
     public static bool IsAllyCommand(string type) => type is Summon or ExaltedSummon or AddAlly or DismissAlly or EarnConduit or ConduitForm;
 

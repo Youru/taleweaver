@@ -91,7 +91,7 @@ const achievements = computed(() => props.state.campaign.achievements ?? [])
           <i class="pi pi-trophy" />
           <div>
             <strong>{{ pick(item.name, language) || item.id }}</strong>
-            <small>{{ t('achievements.done', { name: item.adventurer }) }}</small>
+            <small v-if="item.adventurer">{{ t('achievements.done', { name: item.adventurer }) }}</small>
           </div>
         </li>
       </ul>

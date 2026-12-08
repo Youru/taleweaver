@@ -212,6 +212,19 @@ export const gamesApi = {
         return http<GameView>(`${base}/hidden`, { method: 'PUT', body: { shown: command.shown } })
       case 'setOut':
         return http<GameView>(`${base}/departure`, { method: 'POST' })
+      case 'entry':
+        return http<GameView>(`${base}/entry`, { method: 'PUT', body: { node: command.node } })
+      case 'lastEncounter':
+        return http<GameView>(`${base}/last-encounter`, { method: 'PUT', body: { node: command.node } })
+      case 'sheet':
+        return http<GameView>(`${base}/sheet`, { method: 'PUT', body: command.sheet })
+      case 'adventurerSheet':
+        return http<GameView>(`${base}/adventurer-sheet`, { method: 'PUT', body: command.sheet })
+      case 'activeGroup':
+        return http<GameView>(`${games}/${e(id)}/party/active-group`, {
+          method: 'PUT',
+          body: { adventurers: command.adventurers },
+        })
     }
   },
   party: (id: string, command: PartyCommand) => {

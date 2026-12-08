@@ -56,6 +56,9 @@ public sealed record GameOptions
     /// <summary>A Crawl contract launched from a company: its party is brought in, its gains go back to it.</summary>
     public CompanyLaunch? Company { get; init; }
 
+    /// <summary>The game starts at a step chosen by the GM, from a copied Adventure Sheet (midway-start-spec).</summary>
+    public bool Midway { get; init; }
+
     public const int DefaultUrgencyLimit = 4;
 
     public static bool IsKnownUrgencyLimit(int? limit) => limit is null or 3 or 4 or 5;

@@ -20,11 +20,14 @@ watch(
   () => {
     options.value = {}
     optionsOpen.value = false
+    midway.value = false
   },
 )
 /** All off by default (roadmap §8.4). */
 const options = ref<GameOptions>({})
 const optionsOpen = ref(false)
+/** Resume a game played on paper: the sheet is copied and the party enters a step (midway-start-spec). */
+const midway = ref(false)
 const optionCount = computed(() => activeOptions(options.value).length)
 const limits = computed(() =>
   [5, 4, 3].map((value) => ({ value, label: t(`options.urgencyLimit.${value}`, { n: value }) })),
@@ -38,11 +41,15 @@ const error = computed(() => {
   return fieldErrors.length ? fieldErrors.join(' ') : value.message
 })
 
+function withMidway(sent: GameOptions | undefined): GameOptions | undefined {
+  return midway.value ? { ...sent, midway: true } : sent
+}
+
 function submit() {
   if (!props.scenario) return
   start.mutate(
     // Nobody named: the party is prepared within the scenario's rules, with the players (roadmap §5.2)
-    { scenario: props.scenario.id, party: [], options: optionsToSend(options.value) },
+    { scenario: props.scenario.id, party: [], options: withMidway(optionsToSend(options.value)) },
     { onSuccess: (game) => emit('started', game) },
   )
 }
@@ -57,7 +64,14 @@ function submit() {
     @update:visible="(visible: boolean) => !visible && emit('close')"
   >
     <form class="form" @submit.prevent="submit">
-      <p class="next">{{ t('start.next') }}</p>
+      <p class="next">{{ midway ? t('start.nextMidway') : t('start.next') }}</p>
+      <label class="option">
+        <ToggleSwitch v-model="midway" />
+        <span>
+          <strong>{{ t('start.midway') }}</strong>
+          <small>{{ t('start.midwayHint') }}</small>
+        </span>
+      </label>
       <Button
         class="more"
         :icon="optionsOpen ? 'pi pi-minus' : 'pi pi-plus'"
@@ -95,7 +109,7 @@ function submit() {
       <Message v-if="error" severity="error">{{ error }}</Message>
       <div class="buttons">
         <Button :label="t('common.cancel')" severity="secondary" text @click="emit('close')" />
-        <Button type="submit" :label="t('start.prepare')" :loading="start.isPending.value" />
+        <Button type="submit" :label="midway ? t('start.prepareMidway') : t('start.prepare')" :loading="start.isPending.value" />
       </div>
     </form>
   </Dialog>

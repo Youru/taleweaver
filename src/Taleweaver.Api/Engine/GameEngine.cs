@@ -32,8 +32,9 @@ public static class GameEngine
     /// 24: tokens activated by ending a turn on them or entering them (positions followed), several activation modes,
     /// turnEnd on a token or a tile, enterTerrain, carriedLost, once per Adventurer, moveFigure, adventurers unlocked.
     /// 25: a company's contract given up at a Story Round ("@abandoned"), its affix (at night: fog over every tile).
+    /// 26: a game started midway (a copied Adventure Sheet, the step chosen by the GM).
     /// </summary>
-    public const int Version = 25;
+    public const int Version = 26;
 
     public static class Errors
     {
@@ -88,7 +89,7 @@ public static class GameEngine
                 },
         };
         var session = new Session(state, context);
-        if (party.Count == 0 && brought is null)
+        if ((party.Count == 0 || context.Options?.Midway == true) && brought is null)
         {
             session.StartPreparation();
             session.UpdateAdventurerStats();

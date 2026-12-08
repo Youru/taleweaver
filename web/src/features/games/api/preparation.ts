@@ -19,6 +19,35 @@ export interface PartyPreparation {
   maxDisciplines?: number | null
   /** The error code of what prevents the departure. */
   missing?: string | null
+  /** A game started midway (midway-start-spec): the sheet is copied, the party enters a step of the GM's choice. */
+  midway?: boolean
+  entryNode?: string | null
+  /** The encounter played just before the entry, as "lastEncounter" reads it. */
+  lastEncounter?: string | null
+  /** Codes of what the GM is told without being stopped (Midway.ChooseActiveGroup…). */
+  notices?: string[]
+}
+
+/** The Adventure Sheet copied midway: what is left out is kept, a list given replaces the sheet's. */
+export interface MidwaySheet {
+  gold?: number
+  /** Flags and campaign variables: null takes one away. */
+  variables?: Record<string, boolean | number | string | null>
+  achievements?: { id: string; adventurer?: string }[]
+  unlockedUpgrades?: string[]
+  revealedHiddenCards?: string[]
+  stash?: string[]
+}
+
+/** One adventurer as their sheet says: XP not spent, catalogue ids. What is left out is kept. */
+export interface AdventurerSheet {
+  adventurer: string
+  xp?: number
+  disciplines?: string[]
+  equipped?: string[]
+  pack?: string[]
+  injured?: boolean
+  unselectable?: boolean
 }
 
 export interface PartyChoice {
@@ -58,3 +87,8 @@ export type PreparationCommand =
   | { type: 'remove'; adventurer: string }
   | { type: 'hidden'; shown: boolean }
   | { type: 'setOut' }
+  | { type: 'entry'; node: string }
+  | { type: 'lastEncounter'; node: string | null }
+  | { type: 'sheet'; sheet: MidwaySheet }
+  | { type: 'adventurerSheet'; sheet: AdventurerSheet }
+  | { type: 'activeGroup'; adventurers: string[] }

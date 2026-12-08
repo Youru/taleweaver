@@ -17,6 +17,9 @@ public static class PreparationEndpoints
 
     public sealed record HiddenRequest(bool Shown);
 
+    /// <summary>A game started midway: the step to enter, or the encounter played before it (null: none).</summary>
+    public sealed record NodeRequest(string? Node);
+
     public sealed class ChoiceValidator : AbstractValidator<ChoiceRequest>
     {
         public ChoiceValidator()
@@ -46,6 +49,23 @@ public static class PreparationEndpoints
         group.MapPost("/departure", async Task<Results<Ok<GameView>, ProblemHttpResult>> (string id, GameRunner runner, CancellationToken cancellationToken) =>
                 (await runner.ExecuteAsync(id, GameCommand.SetOut(), cancellationToken)).ToResponse())
             .WithName("SetOut");
+        // A game started midway (midway-start-spec §3)
+        group.MapPut("/entry", async Task<Results<Ok<GameView>, ProblemHttpResult>> (
+                string id, NodeRequest request, GameRunner runner, CancellationToken cancellationToken) =>
+                (await runner.ExecuteAsync(id, GameCommand.ChooseEntryNode(request.Node ?? ""), cancellationToken)).ToResponse())
+            .WithName("ChooseEntryNode");
+        group.MapPut("/last-encounter", async Task<Results<Ok<GameView>, ProblemHttpResult>> (
+                string id, NodeRequest request, GameRunner runner, CancellationToken cancellationToken) =>
+                (await runner.ExecuteAsync(id, GameCommand.SetLastEncounter(request.Node), cancellationToken)).ToResponse())
+            .WithName("SetLastEncounter");
+        group.MapPut("/sheet", async Task<Results<Ok<GameView>, ProblemHttpResult>> (
+                string id, MidwaySheet request, GameRunner runner, CancellationToken cancellationToken) =>
+                (await runner.ExecuteAsync(id, GameCommand.SetSheet(request), cancellationToken)).ToResponse())
+            .WithName("SetSheet");
+        group.MapPut("/adventurer-sheet", async Task<Results<Ok<GameView>, ProblemHttpResult>> (
+                string id, AdventurerSheet request, GameRunner runner, CancellationToken cancellationToken) =>
+                (await runner.ExecuteAsync(id, GameCommand.SetAdventurerSheet(request), cancellationToken)).ToResponse())
+            .WithName("SetAdventurerSheet");
         return app;
     }
 }

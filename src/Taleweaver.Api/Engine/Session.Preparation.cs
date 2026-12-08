@@ -23,6 +23,12 @@ internal sealed partial class Session
 
     public void StartPreparation()
     {
+        if (Options.Midway)
+        {
+            StartMidwayPreparation();
+            return;
+        }
+
         var preparation = new PartyPreparation();
         DrawPreparationUniques();
         PartyRules.Describe(preparation, Campaign.Party, Catalog, PreparationUniques, Options.Company?.UnlockedAdventurers);
@@ -65,12 +71,13 @@ internal sealed partial class Session
     private static PartyChoice NewChoice(PartyPreparation preparation, string name) =>
         new() { Adventurer = name, Kit = PartyRules.KitsFor(preparation, name) is [var only] ? only.Id : null };
 
-    private Result ExecutePreparation(GameCommand command) => command.Type switch
+    private Result ExecutePreparation(GameCommand command) => State.Preparation!.Midway ? ExecuteMidway(command) : command.Type switch
     {
         GameCommands.ChooseAdventurer => ChooseAdventurer(command.Choice),
         GameCommands.RemoveAdventurer => RemoveAdventurer(command.Instance),
         GameCommands.ShowHiddenAdventurers => ShowHiddenAdventurers(command.Active ?? true),
         GameCommands.SetOut => SetOut(),
+        GameCommands.ChooseEntryNode or GameCommands.SetLastEncounter or GameCommands.SetSheet or GameCommands.SetAdventurerSheet => MidwayErrors.NotMidway,
         _ => PreparationErrors.Preparing,
     };
 

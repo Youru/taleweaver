@@ -21,6 +21,8 @@ export interface Scenario {
   store?: Store
   nodes: ScenarioNode[]
   variables?: ScenarioVariable[]
+  /** A campaign folder's chapters, in order. */
+  chapters?: { id: string; title?: LocalizedText }[]
 }
 
 /** A variable declared by the scenario (data-model §3.5). */
@@ -32,6 +34,7 @@ export interface ScenarioVariable {
   name?: LocalizedText
   /** A Story Flag of the book, shown at the top of the Adventure Sheet. */
   storyFlag?: boolean
+  default?: boolean | number | string | null
 }
 
 export interface ScenarioNode {
@@ -49,6 +52,8 @@ export interface ScenarioNode {
   tokens: Record<string, TokenRule>
   endConditions: EndCondition[]
   page?: number
+  /** The chapter of a campaign folder. */
+  chapter?: string
   /** Story Round (rulebook p. 13). */
   store?: Store
   sideQuests?: StoryExit[]

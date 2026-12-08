@@ -78,6 +78,8 @@ export interface GameOptions {
   nobodyLeftBehind?: boolean
   favorableConditions?: boolean
   reconnaissance?: boolean
+  /** Started midway: the Adventure Sheet is copied before setting out (midway-start-spec). */
+  midway?: boolean
   /** A Crawl contract played by a company (Crawl tab); set by the API, never by the launch dialog. */
   company?: {
     id: string
@@ -464,6 +466,8 @@ export interface BoardToken {
   color?: string
   /** The picture chosen on the map, when not its type's (a variant). */
   image?: string
+  /** The number printed on it (a numbered stand-in for a figure). */
+  number?: number
   /** Squares covered, when the scenario gives them. */
   area?: Rect
   removed: boolean

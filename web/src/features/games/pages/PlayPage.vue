@@ -43,6 +43,7 @@ import { currentTurn } from '../lib/currentTurn'
 import { proposedAuthor, withAuthor } from '../lib/play'
 import AlliesPanel from '../components/encounter/AlliesPanel.vue'
 import PreparationPanel from '../components/preparation/PreparationPanel.vue'
+import MidwayPanel from '../components/midway/MidwayPanel.vue'
 import AchievementList from '../components/AchievementList.vue'
 import AdventureSheetDialog from '../components/AdventureSheetDialog.vue'
 import EndingPanel from '../components/EndingPanel.vue'
@@ -512,8 +513,16 @@ function moveFigure(figure: string, to: Cell) {
         @command="itemCommand"
       />
 
+      <MidwayPanel
+        v-if="state.preparation?.midway"
+        :preparation="state.preparation"
+        :campaign="state.campaign"
+        :scenario="campaignScenario.data.value"
+        :busy="command.isPending.value"
+        @command="preparationCommand"
+      />
       <PreparationPanel
-        v-if="state.preparation"
+        v-else-if="state.preparation"
         :preparation="state.preparation"
         :party="state.campaign.party"
         :held-by="heldBy"

@@ -42,6 +42,18 @@ public sealed class PartyPreparation
 
     public int? MaxDisciplines { get; set; }
 
+    /// <summary>A game started midway (midway-start-spec): the sheet is copied, no budget applies.</summary>
+    public bool Midway { get; set; }
+
+    /// <summary>Midway: the step the party enters on setting out.</summary>
+    public string? EntryNode { get; set; }
+
+    /// <summary>Midway: the encounter played before the entry, as "lastEncounter" reads it.</summary>
+    public string? LastEncounter { get; set; }
+
+    /// <summary>Midway: what the GM is told without being stopped (<see cref="MidwayCodes"/>).</summary>
+    public List<string> Notices { get; set; } = [];
+
     /// <summary>Error code of what still prevents the departure; null: the GM may set out.</summary>
     public string? Missing { get; set; }
 }
