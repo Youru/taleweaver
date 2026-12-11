@@ -13,6 +13,9 @@ import ProgressSpinner from 'primevue/progressspinner'
 import Select from 'primevue/select'
 import ToggleSwitch from 'primevue/toggleswitch'
 import { useBoardPieces } from '@/features/table'
+import { useAdventurers, useDisciplines, useItems } from '@/features/catalog'
+import type { LocalizedText } from '@/shared/lib/localized'
+import { partyOf } from '../lib/party'
 import { pick } from '@/shared/lib/localized'
 import { usePreferences } from '@/shared/lib/preferences'
 import { useDraft, usePrintPdf } from '../api/queries'
@@ -86,6 +89,10 @@ const onSheets = (id: string, count: number) => sheetsOf.set(id, count)
 const pageStarts = computed(() => {
   const starts = new Map<string, number>()
   let page = 2
+  if (newRules.value) {
+    starts.set('new-rules', page)
+    page += sheetsOf.get('new-rules') ?? 1
+  }
   for (const node of steps.value) {
     starts.set(node.id, page)
     page += sheetsOf.get(node.id) ?? 1
@@ -96,7 +103,9 @@ const pageStarts = computed(() => {
 })
 /** Every step measured: the numbers are final (the PDF scripts wait for this). */
 // …and every picture of the maps re-encoded lighter for the PDF (lib/lightImage.ts)
-const paged = computed(() => steps.value.every((n) => sheetsOf.has(n.id)) && pendingImages.value === 0)
+const paged = computed(
+  () => steps.value.every((n) => sheetsOf.has(n.id)) && (!newRules.value || sheetsOf.has('new-rules')) && pendingImages.value === 0,
+)
 const pageOfNode = (id: string) => (what.value === 'booklet' ? pageStarts.value.get(id) : undefined)
 const pageOfCaption = (caption: string) => {
   const found = steps.value.find((n) => captionOf(n, language.value) === caption)
@@ -254,6 +263,77 @@ function roundOf(node: DraftNode) {
     ],
   }
 }
+const adventurerCards = useAdventurers()
+const itemCards = useItems()
+const disciplineCards = useDisciplines()
+/** The words joined by kind, in the order they come ("Common Items: Scythe (WEAPON), …"). */
+function grouped<T>(list: T[], key: (x: T) => string, label: (x: T) => string, line: (key: string, list: string) => string) {
+  const groups = new Map<string, string[]>()
+  for (const x of list) groups.set(key(x), [...(groups.get(key(x)) ?? []), label(x)])
+  return [...groups].map(([k, names]) => line(k, names.join(', ')))
+}
+/**
+ * The scenario's first step as the books print it ("Ready to Adventure", Quick Build Guide): its text with the
+ * adventurers it is played with, then the Gear Up list, then each kit as a Quick Build. A standalone's or a
+ * bounty's adventurers are shown whatever is unlocked: the adventure names them.
+ */
+function departureOf(node: DraftNode) {
+  const s = scenario.value
+  if (!s || node.id !== s.start) return undefined
+  const party = partyOf(s)
+  const gearUp = ((node.gearUp as LocalizedText[] | undefined) ?? []).map((line) => pick(line, language.value))
+  const kits = party.start?.kits ?? []
+  const named = [...(party.requiredAdventurers ?? []), ...(party.allowedAdventurers ?? [])]
+  if (!gearUp.length && !kits.length && !named.length) return undefined
+  const cards = adventurerCards.data.value ?? []
+  const cardOf = (who: string) => cards.find((a) => a.id === who || pick(a.name, 'en') === who)
+  const names = [...new Set(named.filter((who) => !who.endsWith('/*')).map((who) => {
+    const card = cardOf(who)
+    return card ? pick(card.fullName ?? card.name, language.value) : who
+  }))]
+  const items = itemCards.data.value ?? []
+  const disciplines = disciplineCards.data.value ?? []
+  const quickBuild = kits.map((kit) => {
+    const learnt = (kit.disciplines ?? []).map((id) => disciplines.find((d) => d.id === id)).filter((d) => !!d)
+    const owned = (kit.items ?? []).map((id) => items.find((i) => i.id === id)).filter((i) => !!i)
+    const xp = learnt.reduce((sum, d) => sum + (d.cost ?? 0), 0)
+    return {
+      title: t('workshop.print.quickBuild', { name: pick(kit.name, language.value) }),
+      text: xp ? [t('workshop.print.kitXp', { n: xp })] : [],
+      items: [],
+      bullets: [
+        ...grouped(learnt, (d) => d.tree, (d) => `${pick(d.name, language.value)}${d.level ? ` (LVL ${d.level})` : ''}`,
+          (tree, list) => t('workshop.print.kitDisciplines', { tree: t(`storyRound.trees.${tree}`, tree), list })),
+        ...grouped(owned, (i) => i.tier ?? 'none', (i) => `${pick(i.name, language.value)} (${t(`inventory.type.${i.type}`, i.type).toUpperCase()})`,
+          (tier, list) => t('workshop.print.kitItems', { tier: t(`workshop.loot.${tier}`, tier), list })),
+      ],
+    }
+  })
+  return {
+    band: 'teal' as const,
+    storyFirst: true,
+    sections: [
+      ...(names.length ? [{ title: t('workshop.print.adventurers'), text: [], items: names }] : []),
+      ...(gearUp.length
+        ? [{ title: t(s.kind === 'bounty' ? 'workshop.print.quickStart' : 'workshop.print.gearUp'), text: [], items: [], bullets: gearUp }]
+        : []),
+      ...quickBuild,
+    ],
+  }
+}
+/** The systems the adventure brings in, on their own pages before its first step (the books' "New Rules"). */
+const newRules = computed(() => {
+  const rules = (scenario.value?.newRules as { id: string; name: LocalizedText; text: LocalizedText }[] | undefined) ?? []
+  if (what.value !== 'booklet' || chapter.value || !rules.length) return undefined
+  return {
+    band: 'teal' as const,
+    sections: rules.map((rule) => ({
+      title: pick(rule.name, language.value),
+      text: pick(rule.text, language.value).split('\n').filter((line) => line.trim()),
+      items: [],
+    })),
+  }
+})
 /** A Story Round's title without its "Story Round:" prefix (the kicker says it). */
 const roundTitle = (node: DraftNode) => captionOf(node, language.value).replace(/^[^:]*:\s*/, '')
 function actionLine(action: DraftAction): string {
@@ -386,6 +466,11 @@ const backTo = computed(() =>
             <p class="made">{{ scenarioId.startsWith('homebrew:') ? t('workshop.print.made') : 'Taleweaver' }}</p>
           </header>
           <ol class="contents">
+            <li v-if="newRules">
+              {{ t('workshop.print.newRules') }}
+              <span class="dots" />
+              <span class="page-number">{{ pageStarts.get('new-rules') }}</span>
+            </li>
             <li v-for="node in steps" :key="node.id">
               {{ captionOf(node, language) }}
               <em>{{ node.type === 'encounter' ? t('workshop.encounter') : node.type === 'storyRound' ? t('workshop.storyRound') : t('workshop.scene') }}</em>
@@ -400,6 +485,17 @@ const backTo = computed(() =>
           </ol>
         </section>
 
+        <ScenePage
+          v-if="newRules"
+          id="new-rules"
+          :title="t('workshop.print.newRules')"
+          narrative=""
+          :blocks="[]"
+          :leads="[]"
+          :round="newRules"
+          :first-page="pageOfNode('new-rules')"
+          @sheets="onSheets"
+        />
         <template v-for="node in shown" :key="node.id">
           <EncounterPage
             v-if="node.type === 'encounter'"
@@ -419,7 +515,7 @@ const backTo = computed(() =>
             :blocks="blocksOf(node)"
             :question="choiceOf(node) ? pick(choiceOf(node)!.question, language) : undefined"
             :leads="node.type === 'storyRound' ? leads(node).filter((l) => l.kind !== 'sideQuest' && l.kind !== 'ventureForth') : leads(node)"
-            :round="roundOf(node)"
+            :round="roundOf(node) ?? departureOf(node)"
             :first-page="pageOfNode(node.id)"
             :side="sideSteps.has(node.id)"
             @sheets="onSheets"

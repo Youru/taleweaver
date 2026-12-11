@@ -28,14 +28,23 @@ const props = defineProps<{
   /** A Side Quest's story: orange header instead of the main quest's teal. */
   side?: boolean
   /** A Story Round: a kicker above the title, then its phases as the books print them (a box each, the list on the right). */
-  round?: { kicker: string; sections: { title: string; text: string[]; items: string[] }[] }
+  round?: {
+    /** Above the title (a Story Round's "Story Round"): centres the title. */
+    kicker?: string
+    /** The header's band: purple for a Story Round (default), teal for the pages before the story (Ready to Adventure, New Rules). */
+    band?: 'purple' | 'teal'
+    /** The narrative is the story told before the boxes (a departure page), not the first box's rules (a Story Round). */
+    storyFirst?: boolean
+    /** Each box: its text on the left, its list (♦ in small caps) on the right; bullets (◆, plain) under the text, full width without a list. */
+    sections: { title: string; text: string[]; items: string[]; bullets?: string[] }[]
+  }
 }>()
 
 const { t } = useI18n()
 const outside = inject(OUTSIDE_RANGE, () => false)
 // The book's bands (taken from its pages, title removed): teal for the main quest, orange for a Side Quest
 const header = computed(() => ({
-  backgroundImage: `url('${assetUrl(`assets/templates/encounter/top/${props.round ? 'purple' : props.side ? 'orange' : 'teal'}-band.jpg`)}')`,
+  backgroundImage: `url('${assetUrl(`assets/templates/encounter/top/${props.round ? (props.round.band ?? 'purple') : props.side ? 'orange' : 'teal'}-band.jpg`)}')`,
 }))
 const paragraphs = computed(() => props.narrative.split('\n').filter((p) => p.trim()))
 
@@ -69,25 +78,29 @@ const folio = (index: number) => (props.firstPage ? props.firstPage + index : un
       :class="{ outside: outside(folio(k - 1)) }"
       :style="pageBackground(folio(k - 1))"
     >
-      <header class="head" :class="{ centered: round }" :style="[header, bandEdges(folio(k - 1))]">
+      <header class="head" :class="{ centered: round?.kicker }" :style="[header, bandEdges(folio(k - 1))]">
         <h1>
-          <span v-if="round" class="kicker">{{ round.kicker }}</span>
+          <span v-if="round?.kicker" class="kicker">{{ round.kicker }}</span>
           {{ title }} <small v-if="k > 1">{{ t('workshop.print.continuedTitle') }}</small>
         </h1>
       </header>
       <div ref="viewport" class="viewport" :aria-hidden="k > 1 ? 'true' : undefined">
         <div class="flow" :class="{ round }" :style="{ transform: `translateX(${-(k - 1) * STRIDE}px)` }">
           <template v-if="round">
+            <p v-for="(paragraph, j) in round.storyFirst ? paragraphs : []" :key="`s-${j}`" class="narrative"><DiceText :text="paragraph" /></p>
             <section v-for="(phase, i) in round.sections" :key="`r-${i}`" class="phase">
               <h2>{{ phase.title }}</h2>
-              <div class="phase-body">
+              <div class="phase-body" :class="{ single: !phase.items.length }">
                 <div>
-                  <template v-if="i === 0 && paragraphs.length">
+                  <template v-if="i === 0 && paragraphs.length && !round.storyFirst">
                     <p v-for="(paragraph, j) in paragraphs" :key="j"><DiceText :text="paragraph" /></p>
                   </template>
-                  <p v-for="(line, j) in i === 0 && paragraphs.length ? [] : phase.text" :key="`t-${j}`">{{ line }}</p>
+                  <p v-for="(line, j) in i === 0 && paragraphs.length && !round.storyFirst ? [] : phase.text" :key="`t-${j}`"><DiceText :text="line" /></p>
+                  <ul v-if="phase.bullets?.length" class="bullets">
+                    <li v-for="(line, j) in phase.bullets" :key="`b-${j}`"><DiceText :text="line" /></li>
+                  </ul>
                 </div>
-                <ul>
+                <ul v-if="phase.items.length">
                   <li v-for="(item, j) in phase.items" :key="j">{{ item }}</li>
                 </ul>
               </div>
@@ -276,6 +289,9 @@ h1 small {
   grid-template-columns: 1fr 1fr;
   gap: 0.2in;
 }
+.phase-body.single {
+  grid-template-columns: 1fr;
+}
 .phase-body p {
   margin: 0 0 0.08in;
 }
@@ -293,6 +309,14 @@ h1 small {
 }
 .phase-body li::before {
   content: '♦ ';
+}
+.phase-body ul.bullets {
+  margin: 0 0 0.08in;
+  font-variant: normal;
+  font-weight: normal;
+}
+.phase-body ul.bullets li::before {
+  content: '◆ ';
 }
 /* The GM's part, as the books print it: a notice, or a check with its YES and NO bars */
 .notice,

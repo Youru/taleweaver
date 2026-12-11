@@ -139,8 +139,13 @@ function drawn(layer: { key: string; faded: boolean; terrainOnly?: boolean; map:
         round,
         href: lightImage(assetUrl(tokenImage(token, piece))),
         frame: round ? undefined : terrainFrame(token.type),
-        // A combatant token (a Poppet, a Root) is an opponent: ringed in red as the figures
-        ring: (token.color && TOKEN_COLORS[token.color]) || (piece?.category === 'combatant' ? '#b91c1c' : '#f5f5f5'),
+        // A combatant token (a Poppet, a Root) or a numbered stand-in for a figure is ringed in red as the
+        // figures; its colour then only tells the tokens apart
+        number: typeof token.number === 'number' ? token.number : undefined,
+        ring:
+          typeof token.number === 'number'
+            ? '#b91c1c'
+            : (token.color && TOKEN_COLORS[token.color]) || (piece?.category === 'combatant' ? '#b91c1c' : '#f5f5f5'),
         label: nameOf(piece?.name).replace(/\s+\d+\s*[xX]\s*\d+$/, ''),
       }
     })
@@ -478,6 +483,15 @@ const drawing = computed(() => layers.value.map(drawn))
             :r="token.r.w * S * 0.44"
             :style="{ stroke: token.ring }"
           />
+          <text
+            v-if="token.number"
+            class="number"
+            :x="(token.r.x + token.r.w / 2) * S"
+            :y="(token.r.y + token.r.h - Math.min(token.r.w, 1) * 0.2) * S"
+            :style="{ fontSize: `${Math.min(token.r.w, 1) * S * 0.36}px` }"
+          >
+            {{ token.number }}
+          </text>
         </g>
         <g v-for="f in layer.figures" :key="f.key" :class="{ own: f.own }">
           <circle class="base" :cx="(f.left + f.size / 2) * S" :cy="(f.top + f.size / 2) * S" :r="f.size * S * 0.44" />

@@ -186,8 +186,11 @@ const folio = (index: number) => (props.firstPage ? props.firstPage + index : un
             <h2>{{ t('workshop.print.endConditions') }}</h2>
             <div v-for="(end, i) in sheet.ends" :key="i" class="end">
               <h3>{{ endTitle(end) }}</h3>
-              <p v-if="end.later" class="activation">{{ t('workshop.print.later') }}</p>
-              <p :class="{ veiled: veiled && end.later }" :style="veiled && end.later ? veil : undefined">
+              <p v-if="end.later && !end.visible" class="activation">{{ t('workshop.print.later') }}</p>
+              <p
+                :class="{ veiled: veiled && end.later && !end.visible }"
+                :style="veiled && end.later && !end.visible ? veil : undefined"
+              >
                 <DiceText :text="end.text" />
               </p>
               <div v-if="end.reward || end.next" class="reward">
@@ -228,7 +231,11 @@ const folio = (index: number) => (props.firstPage ? props.firstPage + index : un
             <h2>{{ t('workshop.print.specialRules') }}</h2>
             <div v-for="(rule, i) in sheet.rules" :key="i" class="rule">
               <h3>{{ rule.name }}</h3>
-              <p><DiceText :text="rule.text" /></p>
+              <p v-if="rule.text"><DiceText :text="rule.text" /></p>
+              <div v-for="(block, b) in rule.branches ?? []" :key="b" :class="['branch', { long: (block.label?.length ?? 0) > 3 }]">
+                <strong v-if="block.label" class="branch-label">{{ block.label }}</strong>
+                <p :class="['secret', { veiled }]" :style="veiled ? veil : undefined"><DiceText :text="block.text" /></p>
+              </div>
             </div>
           </section>
           <section v-if="sheet.achievements?.length">
@@ -243,7 +250,11 @@ const folio = (index: number) => (props.firstPage ? props.firstPage + index : un
             <h2>{{ t('workshop.print.hiddenRules') }}</h2>
             <div v-for="(rule, i) in sheet.hiddenRules" :key="i" class="rule">
               <h3>{{ rule.name }}</h3>
-              <p :class="{ veiled }" :style="veiled ? veil : undefined"><DiceText :text="rule.text" /></p>
+              <!-- Marks of a table of results (1:, 2:…) or of branches in the clear, as in the books -->
+              <div v-for="(block, b) in rule.blocks" :key="b" :class="['branch', { long: (block.label?.length ?? 0) > 3 }]">
+                <strong v-if="block.label" class="branch-label">{{ block.label }}</strong>
+                <p :class="['secret', { veiled }]" :style="veiled ? veil : undefined"><DiceText :text="block.text" /></p>
+              </div>
             </div>
           </section>
           <section v-for="section in sheet.hidden" :key="section.group">

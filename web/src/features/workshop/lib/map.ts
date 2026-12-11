@@ -29,6 +29,8 @@ export interface DraftToken {
   color?: string
   /** The picture shown, when not its type's or its colour's: one of the type's variants. */
   image?: string
+  /** The number printed on it when it stands for a figure. */
+  number?: number
   x: number
   y: number
   w?: number
@@ -64,6 +66,8 @@ export interface DraftPlacement {
   ref?: string
   instance?: string
   at?: { x: number; y: number } | null
+  /** What the book adds after the name in the setup list ("STANDUP", a variation): printed only. */
+  mention?: LocalizedText
   [field: string]: unknown
 }
 

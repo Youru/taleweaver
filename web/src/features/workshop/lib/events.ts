@@ -10,6 +10,8 @@ export interface DraftTokenRule {
   /** One mode, or several (an Exit read by an adjacent action and won by ending a turn on it). */
   mode?: string | string[]
   activation?: LocalizedText
+  /** Printed in the booklet even with nothing hidden (the book describes it in the clear). */
+  listed?: boolean
   events?: string[]
   [field: string]: unknown
 }

@@ -42,6 +42,9 @@ public sealed record Scenario
 
     public Party? Party { get; init; }
 
+    /// <summary>The systems this adventure brings in (a standalone's or a bounty's "New Rules" pages): printed before its first step.</summary>
+    public IReadOnlyList<SpecialRule> NewRules { get; init; } = [];
+
     /// <summary>Presets to play out of a campaign (XP, gold, draws); not read by the engine yet, kept as written.</summary>
     public IReadOnlyList<JsonElement>? QuickStart { get; init; }
 
@@ -176,6 +179,9 @@ public sealed record Node
     public string? Next { get; init; }
 
     public LocalizedText? Intro { get; init; }
+
+    /// <summary>The Gear Up of a departure ("Ready to Adventure"): one line per rule, printed as the book's list.</summary>
+    public IReadOnlyList<LocalizedText> GearUp { get; init; } = [];
 
     /// <summary>What the GM does by hand in this step (shown in the encounter, never to the players).</summary>
     public LocalizedText? GmNote { get; init; }
@@ -330,6 +336,9 @@ public sealed record MapToken
     /// <summary>The picture this token shows, when not its type's (or its colour's): one of the type's variants.</summary>
     public string? Image { get; init; }
 
+    /// <summary>The number printed on it when it stands for a figure (the books' numbered stand-ins): drawn like a figure's base.</summary>
+    public int? Number { get; init; }
+
     public int X { get; init; }
 
     public int Y { get; init; }
@@ -337,6 +346,9 @@ public sealed record MapToken
     public int? W { get; init; }
 
     public int? H { get; init; }
+
+    /// <summary>Rotation in degrees of a large token (a ship's bow laid sideways); W and H are already the turned footprint. Kept as written, not drawn yet.</summary>
+    public int? Rotation { get; init; }
 
     /// <summary>Fog area of the token (it is hidden with it).</summary>
     public string? Area { get; init; }
@@ -439,6 +451,9 @@ public sealed record CombatantPlacement
     /// </summary>
     public int? Number { get; init; }
 
+    /// <summary>What the book adds after the name in the setup list ("STANDUP", a variation): printed only.</summary>
+    public LocalizedText? Mention { get; init; }
+
     /// <summary>Loot level of this figure's card when it differs from the encounter's ("Common Fragors").</summary>
     public string? LootLevel { get; init; }
 
@@ -526,6 +541,9 @@ public sealed record TokenRule
 
     public LocalizedText? Activation { get; init; }
 
+    /// <summary>Printed in the booklet even with nothing hidden: the book describes it in the clear (a locked door).</summary>
+    public bool? Listed { get; init; }
+
     public IReadOnlyList<string> Events { get; init; } = [];
 }
 
@@ -546,6 +564,9 @@ public sealed record EndCondition
 
     /// <summary>False when the condition is only added later (addEndCondition).</summary>
     public bool? Active { get; init; }
+
+    /// <summary>A condition added later that the book still prints in the clear (not under the red filter).</summary>
+    public bool? Visible { get; init; }
 
     /// <summary>The defeat the rules call by themselves: allDefeated (every adventurer Defeated) or urgency4 (the last Urgency token).</summary>
     public string? BuiltIn { get; init; }

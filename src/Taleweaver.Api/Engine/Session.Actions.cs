@@ -598,6 +598,7 @@ internal sealed partial class Session
                 Type = token.Type,
                 Color = color,
                 Image = token.Image,
+                Number = token.Number,
                 Area = token.Footprint,
             });
         }

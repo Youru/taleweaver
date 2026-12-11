@@ -22,9 +22,10 @@ export interface EncounterSheet {
   northArrow: number
   setup: SetupLine[]
   ends: PrintedEnd[]
-  rules: { name: string; text: string }[]
-  /** Curiously Hidden Rules: read only when an event says so (printed under the red filter). */
-  hiddenRules: { name: string; text: string }[]
+  /** A rule's text in the clear; its branches (PASS:, FAIL:…) hidden in their own boxes, as in the books. */
+  rules: { name: string; text: string; branches?: HiddenBlock[] }[]
+  /** Curiously Hidden Rules: read only when an event says so (printed under the red filter, their marks 1:, A:, PASS: in the clear). */
+  hiddenRules: { name: string; text: string; blocks: HiddenBlock[] }[]
   achievements?: { name: string; condition: string; hiddenText: string }[]
   hidden: HiddenSection[]
 }
@@ -47,6 +48,8 @@ export interface PrintedEnd {
   checks?: PrintBlock[]
   /** Only in play once an event adds it: printed under the red filter. */
   later?: boolean
+  /** Added later, but printed in the clear by the book. */
+  visible?: boolean
 }
 
 export interface HiddenSection {
@@ -67,7 +70,7 @@ export interface HiddenEntry {
   text: HiddenBlock[]
 }
 
-/** One box of hidden text: its branch ("A:", "PASS:", "MASTERFUL PASS:"…) printed in the clear, then the text. */
+/** One box of hidden text: its branch ("A:", "PASS:", "RÉUSSITE :", "MASTERFUL PASS:"…) printed in the clear, then the text. */
 export interface HiddenBlock {
   label?: string
   text: string
@@ -120,10 +123,22 @@ export function encounterSheet(
       reward: text(e.reward),
       ...(checks.length ? { checks } : { next: caption(e.next) }),
       ...(e.active === false ? { later: true } : {}),
+      ...(e.active === false && e.visible === true ? { visible: true } : {}),
     }
   })
 
-  const rules = (node.specialRules ?? []).map((r) => ({ name: text(r.name), text: text(r.text) }))
+  const rules = (node.specialRules ?? []).map((r) => {
+    const blocks = hiddenBlocks([text(r.text)])
+    const branches = blocks.filter((b) => b.label)
+    return branches.length
+      ? { name: text(r.name), text: blocks.filter((b) => !b.label).map((b) => b.text).join('\n'), branches }
+      : { name: text(r.name), text: text(r.text) }
+  })
+  // The texts a rule already prints: a token or an event that repeats them prints nothing more
+  const printed = [...(node.specialRules ?? []), ...((node.hiddenRules as { text?: LocalizedText }[]) ?? [])].map((r) =>
+    squash(text(r.text)),
+  )
+  const unprinted = (blocks: HiddenBlock[]) => blocks.filter((b) => !printed.some((rule) => rule.includes(squash(b.text))))
 
   // Every token with something to read: those of the map, and those described without being on it
   const keys = [...new Set([...map.tokens.map((t) => tokenKey(t.type, t.color)), ...Object.keys(tokenRulesOf(node))])]
@@ -134,10 +149,11 @@ export function encounterSheet(
   const sections = new Map<string, HiddenEntry[]>()
   for (const key of keys) {
     const rule = tokenRulesOf(node)[key]
-    const hiddenText = hiddenBlocks(eventsOfToken(node, key).flatMap((e) => eventTexts(e, language)))
+    const hiddenText = unprinted(hiddenBlocks(eventsOfToken(node, key).flatMap((e) => eventTexts(e, language)), true))
     const activation = text(rule?.activation)
-    // A token with nothing hidden (an exit: its condition is a win condition) is not listed, as in the books
-    if (!hiddenText.length) continue
+    // A token with nothing hidden (an exit: its condition is a win condition) is not listed, as in the books,
+    // unless the book describes it in the clear (a locked door)
+    if (!hiddenText.length && !(rule?.listed && activation)) continue
     const type = typeOfKey(key)
     const [short, color] = key.split(':')
     const group = type ? categoryOf(type) : (short ?? 'encounter')
@@ -150,23 +166,29 @@ export function encounterSheet(
     // The picture of the token laid on the map (a variant may have been chosen), else of its type
     const laid = map.tokens.find((t) => tokenKey(t.type, t.color) === key)
     const image = tokenImage(laid ?? { color }, piece)
+    // Tokens of one kind told apart by colour only for the app (six Revelers) but with the same text: printed once, as in the books
+    const entries = sections.get(group) ?? []
+    const same = squash(hiddenText.map((b) => b.text).join(' '))
+    const twin = entries.findIndex((o) => o.key.split(':')[0] === short && squash(o.text.map((b) => b.text).join(' ')) === same)
+    if (twin >= 0) {
+      const name = type ? tokenName(type) : (short ?? key)
+      const first = { ...entries[twin]!, label: capitalize(name) }
+      delete first.image
+      entries[twin] = first
+      continue
+    }
     sections.set(group, [
-      ...(sections.get(group) ?? []),
+      ...entries,
       { key, label: capitalize(label), ...(image ? { image } : {}), activation, text: hiddenText },
     ])
   }
   // The texts of the events tied to no token (an enemy falls, a round starts, an area is revealed…):
   // printed too, unless a rule already prints them (Sickle Rush) or another event the same text
-  const printed = [...(node.specialRules ?? []), ...((node.hiddenRules as { text?: LocalizedText }[]) ?? [])].map((r) =>
-    squash(text(r.text)),
-  )
   const linked = new Set(Object.values(tokenRulesOf(node)).flatMap((r) => r.events ?? []))
   const untied: HiddenEntry[] = []
   for (const event of eventsOf(node)) {
     if (linked.has(event.id) || event.trigger.on === 'tokenActivated') continue
-    const blocks = hiddenBlocks(eventTexts(event, language)).filter(
-      (b) => !printed.some((rule) => rule.includes(squash(b.text))),
-    )
+    const blocks = unprinted(hiddenBlocks(eventTexts(event, language), true))
     if (!blocks.length) continue
     const same = squash(blocks.map((b) => b.text).join(' '))
     if (untied.some((o) => squash(o.text.map((b) => b.text).join(' ')) === same)) continue
@@ -202,7 +224,7 @@ export function encounterSheet(
     rules,
     achievements: printedAchievements(node, language),
     hiddenRules: ((node.hiddenRules as { name?: LocalizedText; text?: LocalizedText }[] | undefined) ?? []).map(
-      (r) => ({ name: text(r.name), text: text(r.text) }),
+      (r) => ({ name: text(r.name), text: text(r.text), blocks: hiddenBlocks([text(r.text)], true) }),
     ),
     hidden,
   }
@@ -294,7 +316,9 @@ export function setupLines(
   }
   const families = setup.combatants.map((c) => {
     const family = c.family ?? familyOf(c.ref)
-    return text(family ? pieces?.families[family]?.name : undefined) || family || c.ref || '?'
+    const name = text(family ? pieces?.families[family]?.name : undefined) || family || c.ref || '?'
+    const mention = text(c.mention)
+    return mention ? `${name} (${mention})` : name
   })
   if (families.length) lines.push({ group: 'figures', items: counted(families) })
   return lines
@@ -466,20 +490,46 @@ export function eventTexts(event: TextEvent, language: Language): string[] {
   return texts
 }
 
-/** A branch's mark at the start of a sentence: "A:", "PASS:", "MASTERFUL PASS:", "PASS WITH A RESULT OF 14 OR LESS:"… */
+/** A branch's mark at the start of a sentence or a line: "A:", "1:" (a table of results), "PASS:", "RÉUSSITE :", "YES:", "MASTERFUL PASS:", "PASS WITH A RESULT OF 14 OR LESS:"… */
 const BRANCH =
-  /(?<=^|[.!?"”)]\s+)((?:[A-E]|PASS|FAIL|MASTERFUL PASS|PASS WITH A RESULT OF \d+\+?(?: OR (?:LESS|MORE))?):)\s+/g
+  /(?<=^|\n|[.!?"”):]\s+)((?:[A-E]|\d{1,2}|PASS|FAIL|YES|NO|OUI|NON|MASTERFUL PASS|PASS WITH A RESULT OF \d+\+?(?: OR (?:LESS|MORE))?|RÉUSSITE(?: MAGISTRALE| AVEC UN RÉSULTAT DE \d+\+?(?: OU (?:MOINS|PLUS))?)?|ÉCHEC)[   ]?:)\s+/g
 
-/** The texts cut at each branch mark, so that each branch gets its own box, as in the books. */
-export function hiddenBlocks(texts: string[]): HiddenBlock[] {
+/** A choice's option at the start of a line, printed in the clear in the books ("Try to use Diplomacy:", "DO NOTHING:"). */
+const OPTION = /(?<=^|\n)([A-ZÀ-Ý][^.:!?\n]{1,48}?[   ]?:)[ \t]+(?=\S)/g
+
+/**
+ * The texts cut at each branch mark, so that each branch gets its own box, as in the books; with
+ * `options`, at each choice's option too. A block the texts already said (a branch repeated by an
+ * action after the event's text) is printed once.
+ */
+/** A line that sends the reader past the branches ("Continue reading below (after the Skill Check)."). */
+const READ_ON =
+  /continue reading (below|\(after)|(poursuivez|continuez) la lecture (ci-dessous|\(après)|reading the section after/i
+
+export function hiddenBlocks(texts: string[], options = false): HiddenBlock[] {
   const blocks: HiddenBlock[] = []
+  const said: string[] = []
+  const push = (block: HiddenBlock) => {
+    const key = squash(block.text)
+    if (!key || said.some((s) => s.includes(key))) return
+    said.push(key)
+    blocks.push(block)
+  }
   for (const text of texts) {
-    const marks = [...text.matchAll(BRANCH)]
-    const head = text.slice(0, marks[0]?.index ?? text.length).trim()
-    if (head) blocks.push({ text: head })
-    marks.forEach((mark, i) => {
-      const end = marks[i + 1]?.index ?? text.length
-      blocks.push({ label: mark[1]!, text: text.slice(mark.index! + mark[0].length, end).trim() })
+    const found = [...text.matchAll(BRANCH), ...(options ? [...text.matchAll(OPTION)] : [])]
+      .sort((a, b) => a.index! - b.index!)
+      .filter((m, i, all) => i === 0 || m.index! >= all[i - 1]!.index! + all[i - 1]![0].length)
+    const head = text.slice(0, found[0]?.index ?? text.length).trim()
+    if (head) push({ text: head })
+    found.forEach((mark, i) => {
+      const end = found[i + 1]?.index ?? text.length
+      const body = text.slice(mark.index! + mark[0].length, end).trim()
+      // A branch that sends the reader on ("Continue reading below") ends there: what follows is read by all
+      const lines = body.split('\n')
+      const stop = lines.findIndex((line) => READ_ON.test(line))
+      if (stop < 0 || stop === lines.length - 1) return push({ label: mark[1]!, text: body })
+      push({ label: mark[1]!, text: lines.slice(0, stop + 1).join('\n') })
+      push({ text: lines.slice(stop + 1).join('\n').trim() })
     })
   }
   return blocks

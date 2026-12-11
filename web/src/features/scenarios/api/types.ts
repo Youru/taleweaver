@@ -83,6 +83,8 @@ export interface TokenRule {
   /** One activation mode, or several (the first is the GM's default). */
   mode?: string | string[]
   activation?: LocalizedText
+  /** Printed in the booklet even with nothing hidden. */
+  listed?: boolean
   events: string[]
 }
 
@@ -90,6 +92,8 @@ export interface EndCondition {
   id: string
   kind: string
   active?: boolean
+  /** Added later, but printed in the clear by the book. */
+  visible?: boolean
   text?: LocalizedText
   reward?: LocalizedText
   next?: string
@@ -131,6 +135,8 @@ export interface MapToken {
   color?: string
   /** The picture shown, when not its type's (a variant). */
   image?: string
+  /** The number printed on it when it stands for a figure: drawn like a figure's base (red ring, number). */
+  number?: number
   x: number
   y: number
   w?: number

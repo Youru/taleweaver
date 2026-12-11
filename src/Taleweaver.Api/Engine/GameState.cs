@@ -531,6 +531,10 @@ public sealed class BoardToken
     /// <summary>The picture chosen on the map, when not its type's (a variant).</summary>
     public string? Image { get; set; }
 
+    /// <summary>The number printed on it (a numbered stand-in for a figure).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Number { get; set; }
+
     /// <summary>Squares covered, when the scenario gives them.</summary>
     public Rect? Area { get; set; }
 

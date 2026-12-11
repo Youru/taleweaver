@@ -81,7 +81,7 @@ describe('the printed encounter', () => {
       { kind: 'win', text: 'All dead', reward: '10 gold', next: 'After' },
       { kind: 'win', alternate: true, text: 'Sealed', reward: '', next: undefined, later: true },
     ])
-    expect(sheet.hiddenRules).toEqual([{ name: 'Cracks', text: 'The seal cracks.' }])
+    expect(sheet.hiddenRules).toEqual([{ name: 'Cracks', text: 'The seal cracks.', blocks: [{ text: 'The seal cracks.' }] }])
   })
 
   it('prints the hidden text of the tokens that have one (not an exit), with the picture of their colour', () => {
@@ -247,6 +247,28 @@ it('gives each branch its own box, also when the branches were written in one te
     { label: 'FAIL:', text: 'You lose.' },
     { label: 'B:', text: 'Nothing.' },
     { label: 'PASS WITH A RESULT OF 14 OR LESS:', text: 'Open.' },
+  ])
+})
+
+it('cuts a table of results (1:, 2:) and the French marks (RÉUSSITE :, ÉCHEC :)', () => {
+  expect(hiddenBlocks(['Consult the table.\n1: A wave.\n2: A Loa.', 'Test.\nRÉUSSITE : Gagné. ÉCHEC : Perdu.'])).toEqual([
+    { text: 'Consult the table.' },
+    { label: '1:', text: 'A wave.' },
+    { label: '2:', text: 'A Loa.' },
+    { text: 'Test.' },
+    { label: 'RÉUSSITE :', text: 'Gagné.' },
+    { label: 'ÉCHEC :', text: 'Perdu.' },
+  ])
+})
+
+it('ends a branch at the line that sends the reader on: what follows is read by all', () => {
+  expect(
+    hiddenBlocks(['Roll.\nPASS: Dodge. Continue reading below.\nFAIL: Fall. Continue reading below.\nA Loa rises.\nIt flees.']),
+  ).toEqual([
+    { text: 'Roll.' },
+    { label: 'PASS:', text: 'Dodge. Continue reading below.' },
+    { label: 'FAIL:', text: 'Fall. Continue reading below.' },
+    { text: 'A Loa rises.\nIt flees.' },
   ])
 })
 

@@ -1012,12 +1012,13 @@ public static partial class ScenarioChecker
         }
 
         /// <summary>The squares of the terrain tokens: laid off the tiles, they extend the board (a Passage between two tiles).</summary>
-        /// <summary>Squares off the tiles that still hold figures: terrain laid between tiles, Planks laid as bridges (The Pit Boss) and Islands floating between Sheets (Hungry Tide).</summary>
+        /// <summary>Squares off the tiles that still hold figures: terrain laid between tiles, Planks laid as bridges (The Pit Boss) Islands floating between Sheets (Hungry Tide) and ship decks (Shadow Harbinger).</summary>
         private static HashSet<Cell> Bridges(IEnumerable<BoardMap> maps) =>
             maps.SelectMany(m => m.Tokens).Where(t => IsTerrain(t) || IsPlank(t)).SelectMany(t => t.Footprint.Cells()).ToHashSet();
 
         private static bool IsPlank(MapToken token) => token.Type.Split('/')[^1] is var name
-            && (name.StartsWith("plank", StringComparison.Ordinal) || name.StartsWith("island", StringComparison.Ordinal));
+            && (name.StartsWith("plank", StringComparison.Ordinal) || name.StartsWith("island", StringComparison.Ordinal)
+                || name.StartsWith("ships-", StringComparison.Ordinal));
 
         private static bool IsTerrain(MapToken token) => token.Type.Split('/') is { Length: > 2 } kind && kind[^2] == "terrain";
 
