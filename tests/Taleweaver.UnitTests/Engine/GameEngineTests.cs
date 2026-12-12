@@ -548,6 +548,19 @@ public class GameEngineTests
     }
 
     [Fact]
+    public void PlaceDiagram_RemovingATile_TakesItAwayWithItsTokens()
+    {
+        var game = Game(new ScenarioAction { Do = "placeDiagram", Diagram = "other-side" }).Continue();
+
+        game.Do(GameCommand.ActivateToken("totem:red"));
+
+        game.Encounter.Tokens.Single(t => t.Id == "pit").Removed.Should().BeTrue();
+        game.Encounter.Tokens.Single(t => t.Id == "bow").Should().BeEquivalentTo(new { Removed = false, Rotation = 270 });
+        FogOfWar.MapsOnTable(game.Context.Scenario.Nodes.Single(n => n.Id == game.Encounter.Node), game.Encounter)
+            .SelectMany(m => m.Tiles).Select(t => t.X).Should().Equal(12);
+    }
+
+    [Fact]
     public void AskNumber_Answered_StoresTheNumberInTheVariable()
     {
         var game = Game(new ScenarioAction
@@ -751,6 +764,16 @@ public class GameEngineTests
                             Id = "flood",
                             ReplacesTerrain = true,
                             Map = new BoardMap { Tokens = [new MapToken { Id = "flood-water", Type = "hb:token/terrain/water", X = 2, Y = 2, W = 2 }] },
+                        },
+                        new Diagram
+                        {
+                            Id = "other-side",
+                            Map = new BoardMap
+                            {
+                                RemoveTiles = ["hb:tile/meadow"],
+                                Tiles = [new MapTile("hb:tile/meadow", 12, 0, 0, null)],
+                                Tokens = [new MapToken { Id = "bow", Type = "hb:token/terrain/water", X = 12, Y = 0, W = 2, Rotation = 270 }],
+                            },
                         },
                         new Diagram
                         {

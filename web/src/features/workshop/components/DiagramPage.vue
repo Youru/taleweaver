@@ -35,6 +35,9 @@ const outside = inject(OUTSIDE_RANGE, () => false)
 const header = computed(() => ({ backgroundImage: `url('${templateArt('top/red-header.png')}')` }))
 // A narrow box when the diagram lays few kinds of pieces, as in the books
 const columns = computed(() => setupColumns(props.setup, Math.min(3, Math.max(1, props.setup.length))))
+/** Long rules take a column of their own beside the board, as in the books: under it they left it no room. */
+const LONG_RULES = 1800
+const beside = computed(() => props.rules.reduce((n, r) => n + r.name.length + r.text.length, 0) > LONG_RULES)
 const bullets = (text: string) => text.replace(/\s+◆/g, '\n◆')
 </script>
 
@@ -52,31 +55,33 @@ const bullets = (text: string) => text.replace(/\s+◆/g, '\n◆')
           :style="{ transform: `rotate(${northArrow}deg)` }"
         />
       </div>
-      <div class="map">
-        <PrintMap :node="node" :pieces="pieces" :diagram="board" :under="under" :max-square="0.55" />
-      </div>
-      <div v-if="setup.length || rules.length" class="bottom">
-        <section v-if="setup.length" class="setup">
-          <h2 class="setup-title">
-            <span>{{ t('workshop.print.setup') }}</span>
-          </h2>
-          <div class="setup-groups" :style="{ gridTemplateColumns: `repeat(${columns.length}, auto)` }">
-            <div v-for="(column, c) in columns" :key="c">
-              <div v-for="cell in column" :key="`${cell.group}-${cell.continued}`" class="setup-group">
-                <h4>{{ t(`workshop.print.group.${cell.group}`) }}</h4>
-                <p v-for="item in cell.items" :key="item">{{ item }}</p>
+      <div :class="['body', { beside }]">
+        <div class="map">
+          <PrintMap :node="node" :pieces="pieces" :diagram="board" :under="under" :max-square="0.55" />
+        </div>
+        <div v-if="setup.length || rules.length" class="bottom">
+          <section v-if="setup.length" class="setup">
+            <h2 class="setup-title">
+              <span>{{ t('workshop.print.setup') }}</span>
+            </h2>
+            <div class="setup-groups" :style="{ gridTemplateColumns: `repeat(${columns.length}, auto)` }">
+              <div v-for="(column, c) in columns" :key="c">
+                <div v-for="cell in column" :key="`${cell.group}-${cell.continued}`" class="setup-group">
+                  <h4>{{ t(`workshop.print.group.${cell.group}`) }}</h4>
+                  <p v-for="item in cell.items" :key="item">{{ item }}</p>
+                </div>
               </div>
             </div>
-          </div>
-        </section>
-        <section v-if="rules.length" class="rules">
-          <h2>{{ t('workshop.print.specialRules') }}</h2>
-          <div v-for="(rule, i) in rules" :key="i" class="rule">
-            <h3>{{ rule.name }}</h3>
-            <!-- Each ◆ point on a line of its own, as the books print them -->
-            <p>{{ bullets(rule.text) }}</p>
-          </div>
-        </section>
+          </section>
+          <section v-if="rules.length" class="rules">
+            <h2>{{ t('workshop.print.specialRules') }}</h2>
+            <div v-for="(rule, i) in rules" :key="i" class="rule">
+              <h3>{{ rule.name }}</h3>
+              <!-- Each ◆ point on a line of its own, as the books print them -->
+              <p>{{ bullets(rule.text) }}</p>
+            </div>
+          </section>
+        </div>
       </div>
       <footer class="foot">
         <span v-if="folio" :class="['folio', { odd: folio % 2 }]">{{ folio }}</span>
@@ -149,6 +154,32 @@ h1 {
 }
 .north {
   width: 0.5in;
+}
+.body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+/* The board above the Setup box, the rules down the right side */
+.beside {
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) 3.7in;
+  gap: 0.15in 0.2in;
+  margin: 0 0.45in 0.42in;
+}
+.beside .map {
+  margin: 0;
+}
+.beside .bottom {
+  display: contents;
+}
+.beside .setup {
+  grid-area: 2 / 1;
+}
+.beside .rules {
+  grid-area: 1 / 2 / 3 / 3;
+  align-self: start;
 }
 .map {
   flex: 1 1 auto;

@@ -446,6 +446,7 @@ export const TOKEN_COLORS: Record<string, string> = {
   pink: '#e8579b',
   white: '#f2f2f2',
   indigo: '#3f4aa8',
+  brown: '#7a4a24',
 }
 
 type TextEvent = { hiddenText?: LocalizedText; actions?: unknown }

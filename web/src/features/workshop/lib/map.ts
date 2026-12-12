@@ -31,6 +31,8 @@ export interface DraftToken {
   image?: string
   /** The number printed on it when it stands for a figure. */
   number?: number
+  /** How its picture is turned, in degrees (w, h: the turned footprint); told by the footprint when absent. */
+  rotation?: number
   x: number
   y: number
   w?: number
@@ -55,6 +57,8 @@ export interface DraftArea {
 
 export interface DraftMap {
   tiles: DraftTile[]
+  /** Tiles already laid that a diagram takes away. */
+  removeTiles?: string[]
   tokens: DraftToken[]
   zones: DraftZone[]
   areas: DraftArea[]
@@ -193,11 +197,20 @@ export function addToken(
   return { map: { ...map, tokens: [...map.tokens, token] }, id }
 }
 
-/** A long token turned a quarter: 2×1 becomes 1×2. */
+/** A long token turned a quarter: 2×1 becomes 1×2; its picture follows when its rotation is written. */
 export function turnToken(map: DraftMap, id: string): DraftMap {
   return {
     ...map,
-    tokens: map.tokens.map((t) => (t.id === id ? { ...t, w: t.h ?? 1, h: t.w ?? 1 } : t)),
+    tokens: map.tokens.map((t) =>
+      t.id === id
+        ? {
+            ...t,
+            w: t.h ?? 1,
+            h: t.w ?? 1,
+            ...(t.rotation === undefined ? {} : { rotation: (t.rotation + 90) % 360 }),
+          }
+        : t,
+    ),
   }
 }
 

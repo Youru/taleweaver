@@ -117,6 +117,8 @@ internal sealed partial class Session
             "hiddenCard" => State.Campaign.RevealedHiddenCards.Contains(rest),
             // "inParty.Zafir": still a party member (a story may have taken them away)
             "inParty" => State.Campaign.Party.Any(a => string.Equals(a.Name, rest, StringComparison.OrdinalIgnoreCase)),
+            // "fallen.Rook": Defeated, and not brought back since
+            "fallen" => State.Campaign.Party.Any(a => a.Defeated && string.Equals(a.Name, rest, StringComparison.OrdinalIgnoreCase)),
             "revealed" => encounter?.RevealedAreas.Contains(rest) == true,
             "defeated" or "alive" when encounter is null => 0,
             "defeated" => Encounter.Combatants.Count(c => c.Defeated && (c.Family == rest || BaseFamilyOf(c) == rest)),

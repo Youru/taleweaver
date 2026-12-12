@@ -347,7 +347,7 @@ public sealed record MapToken
 
     public int? H { get; init; }
 
-    /// <summary>Rotation in degrees of a large token (a ship's bow laid sideways); W and H are already the turned footprint. Kept as written, not drawn yet.</summary>
+    /// <summary>Rotation in degrees of a large token (a ship's bow laid sideways); W and H are already the turned footprint. Null: upright, or a quarter turn when the footprint lies the other way round.</summary>
     public int? Rotation { get; init; }
 
     /// <summary>Fog area of the token (it is hidden with it).</summary>

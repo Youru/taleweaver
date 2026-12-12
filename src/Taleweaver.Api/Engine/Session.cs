@@ -454,6 +454,9 @@ internal static class InternalActions
     /// <summary>After what an arrival brings: the GM finishes setting the newcomer up.</summary>
     public const string AskArrival = "askArrival";
 
+    /// <summary>After what a fall triggered (it may bring the Adventurer back): the party all Defeated loses.</summary>
+    public const string CheckParty = "checkParty";
+
     /// <summary>After what the start of the round triggered, questions included: the first turn.</summary>
     public const string FirstTurn = "firstTurn";
 

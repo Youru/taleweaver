@@ -43,7 +43,7 @@ public sealed record PlayerBoard(
         var elevation = maps.SelectMany(m => m.Elevation).Where(e => InView(new Cell(e.Rect.X, e.Rect.Y)))
             .Select(e => e with { Note = null }).ToList();
         var tokens = encounter.Tokens.Where(t => !t.Removed && t.Area is { } at && InView(new Cell(at.X, at.Y)))
-            .Select((t, i) => new BoardToken { Id = $"t{i}", Key = t.Key, Type = t.Type, Color = t.Color, Image = t.Image, Number = t.Number, Area = t.Area })
+            .Select((t, i) => new BoardToken { Id = $"t{i}", Key = t.Key, Type = t.Type, Color = t.Color, Image = t.Image, Number = t.Number, Rotation = t.Rotation, Area = t.Area })
             .ToList();
         var figures = encounter.Combatants.Where(c => !c.Defeated && c.Position is { } at && InView(at))
             .Select(c => new PlayerFigure(c.Instance, c.Figure, c.Position!.Value)).ToList();

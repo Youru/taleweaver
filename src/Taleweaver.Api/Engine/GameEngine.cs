@@ -33,8 +33,10 @@ public static class GameEngine
     /// turnEnd on a token or a tile, enterTerrain, carriedLost, once per Adventurer, moveFigure, adventurers unlocked.
     /// 25: a company's contract given up at a Story Round ("@abandoned"), its affix (at night: fog over every tile).
     /// 26: a game started midway (a copied Adventure Sheet, the step chosen by the GM).
+    /// 27: the tiles a diagram takes away leave the table with the tokens on them; the rotation of a large token;
+    /// reviveAdventurer, "fallen.Name", the defeat of the whole party read after what the last fall triggers.
     /// </summary>
-    public const int Version = 26;
+    public const int Version = 27;
 
     public static class Errors
     {

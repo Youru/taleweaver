@@ -100,6 +100,9 @@ describe('diagrams', () => {
     expect(shown.tiles.map((t) => t.ref)).toEqual(['um1:tile/um19', 'um1:tile/um13', 'um1:tile/um51'])
     expect(shown.tokens.map((k) => k.id)).toEqual(['far'])
     expect(shown.zones.map((z) => z.id)).toEqual(['start'])
+    // A tile it takes away is not shown any more
+    const removing = { ...added, map: { ...added.map, removeTiles: ['um1:tile/um13'] } }
+    expect(diagramContext(board, removing).tiles.map((t) => t.ref)).toEqual(['um1:tile/um19', 'um1:tile/um51'])
     // A figure next to the passage laid off the tiles brings it, and only it
     const figure = {
       map: { tiles: [], tokens: [], zones: [], areas: [] },

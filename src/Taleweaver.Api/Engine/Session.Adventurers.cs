@@ -220,7 +220,19 @@ internal sealed partial class Session
             RemoveFromTrack(card);
         }
 
-        Fire(e => e.Trigger.On == "adventurerDefeated");
+        // What the fall triggers comes first: it may bring the Adventurer back
+        if (EncounterNode.Events.Any(e => e.Trigger.On == "adventurerDefeated"))
+        {
+            Push([new ScenarioAction { Do = InternalActions.CheckParty }]);
+            Fire(e => e.Trigger.On == "adventurerDefeated");
+            return;
+        }
+
+        LoseWhenAllDefeated();
+    }
+
+    private void LoseWhenAllDefeated()
+    {
         if (State.Encounter is { Ended: false } && ActiveParty.All(a => a.Defeated))
         {
             Log("partyDefeated");

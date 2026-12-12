@@ -468,6 +468,8 @@ export interface BoardToken {
   image?: string
   /** The number printed on it (a numbered stand-in for a figure). */
   number?: number
+  /** How its picture is turned, in degrees (w, h: the turned footprint); told by the footprint when absent. */
+  rotation?: number
   /** Squares covered, when the scenario gives them. */
   area?: Rect
   removed: boolean

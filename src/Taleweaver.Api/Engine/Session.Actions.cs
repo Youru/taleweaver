@@ -9,7 +9,7 @@ internal sealed partial class Session
     /// <summary>The actions that may aim at "author", "askAdventurer", "random".</summary>
     private static readonly HashSet<string> Aiming =
     [
-        "gainXp", "gainItem", "gainDiscipline", "askChoice", "askSkillCheck", "defeatAdventurer", "carry",
+        "gainXp", "gainItem", "gainDiscipline", "askChoice", "askSkillCheck", "defeatAdventurer", "reviveAdventurer", "carry",
         "leaveParty", "setInjured", "setUnselectable", "spawn", "setCounter", "moveInitiative", "addInitiativeCard", "moveFigure",
     ];
 
@@ -36,6 +36,9 @@ internal sealed partial class Session
                 break;
             case InternalActions.FinishRound:
                 FinishRound();
+                break;
+            case InternalActions.CheckParty:
+                LoseWhenAllDefeated();
                 break;
             case InternalActions.FirstTurn:
                 Encounter.CurrentTurn = Math.Max(0, Encounter.CurrentTurn);
@@ -209,6 +212,14 @@ internal sealed partial class Session
                 break;
             case "replaceInitiativeCard" when State.Encounter is not null && action.From is not null && action.To is not null:
                 ReplaceInitiativeCard(action.From, action.To);
+                break;
+            case "reviveAdventurer" when action.Who is { ValueKind: JsonValueKind.String } fallen && MemberOf(fallen.GetString()) is { } revived:
+                revived.Damage = 0;
+                if (revived.Defeated)
+                {
+                    Revive(revived);
+                }
+
                 break;
             case "defeatAdventurer":
                 if (action.Who is { ValueKind: JsonValueKind.String } who && who.GetString() == "askAdventurer")
@@ -495,9 +506,23 @@ internal sealed partial class Session
         }
     }
 
-    /// <summary>Its tiles and tokens join the table; its Terrain replaces the Terrain under it when it says so.</summary>
+    /// <summary>
+    /// Its tiles and tokens join the table, the tiles it takes away leave with the tokens on them; its Terrain replaces
+    /// the Terrain under it when it says so.
+    /// </summary>
     private void LayDiagram(Diagram diagram)
     {
+        if (diagram.Map?.RemoveTiles is { Count: > 0 } removed)
+        {
+            var gone = FogOfWar.MapsOnTable(EncounterNode, Encounter).SelectMany(m => m.Tiles).Where(t => removed.Contains(t.Ref)).ToList();
+            foreach (var token in Encounter.Tokens.Where(t => !t.Removed && t.Area is { } area
+                && gone.Any(tile => Tile.Covers(tile, Catalog.FindTile(tile.Ref), new Cell(area.X, area.Y)))))
+            {
+                token.Removed = true;
+                Log("removeToken", args: Args(("id", token.Id), ("token", token.Key)));
+            }
+        }
+
         Encounter.PlacedDiagrams.Add(diagram.Id);
         if (diagram.ReplacesTerrain == true)
         {
@@ -599,6 +624,7 @@ internal sealed partial class Session
                 Color = color,
                 Image = token.Image,
                 Number = token.Number,
+                Rotation = token.Rotation,
                 Area = token.Footprint,
             });
         }

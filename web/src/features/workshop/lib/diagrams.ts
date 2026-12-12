@@ -124,7 +124,9 @@ export function diagramContext(board: DraftMap, diagram: { map: DraftMap; setup:
   ])
   const touched = (r: Box) => near.some((n) => overlaps(n, r))
   const tileBox = tileRect
-  const tiles = board.tiles.filter((t) => touched(tileBox(t)))
+  // The tiles it takes away are gone, with what stood on them
+  const gone = new Set(diagram.map.removeTiles ?? [])
+  const tiles = board.tiles.filter((t) => !gone.has(t.ref) && touched(tileBox(t)))
   const kept = tiles.map(tileBox)
   const onBoard = (r: Box) => board.tiles.some((t) => overlaps(tileBox(t), r))
   return {

@@ -42,7 +42,7 @@ public static partial class ScenarioChecker
         "goToNode", "showText", "gainGold", "gainXp", "gainItem", "gainDiscipline", "restore", "revealHiddenCard", "setFlag", "setVar",
         "askChoice", "askSkillCheck", "readHiddenRule", "placeToken", "removeToken", "activateToken", "spawn",
         "appendAiStep", "revealArea", "placeDiagram", "addEndCondition", "endEncounter", "addUrgency",
-        "restoreCombatant", "replaceInitiativeCard", "defeatAdventurer", "navigate", "addVar", "branch", "askNumber",
+        "restoreCombatant", "replaceInitiativeCard", "defeatAdventurer", "reviveAdventurer", "navigate", "addVar", "branch", "askNumber",
         "abraxis", "unlockUpgrade", "joinParty", "leaveParty", "setInjured", "setUnselectable", "setActiveGroup",
         "carry", "dropCarried", "loseCarried", "setCounter", "addCounter", "removeCounter", "drawAdventurers", "splitParty", "delay", "cancelDelay", "dealInitiative", "moveInitiative", "addInitiativeCard", "removeInitiativeCard", "modifyFigure",
         "moveFigure", "unlockAdventurer",
@@ -724,6 +724,11 @@ public static partial class ScenarioChecker
             {
                 CheckAction(id, action, rules, diagrams, ends, tokenIds, encounter.Tokens, knownKeys);
                 CheckKnownAction(id, action);
+                if (action.Do == "removeCounter" && action.Amount is not null)
+                {
+                    Warn("RemovedCounter", id, "removeCounter drops the whole counter: take some off with addCounter and a negative amount");
+                }
+
                 if (action.Do == "revealArea" && !areas.Contains(Extra(action, "area") ?? ""))
                 {
                     Error("UnknownArea", id, $"revealArea: unknown fog area '{Extra(action, "area")}'");

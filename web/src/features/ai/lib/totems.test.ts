@@ -29,6 +29,7 @@ const token = (key: string, x: number, y: number): BoardLayout['tokens'][number]
   y,
   w: 1,
   h: 1,
+  angle: 0,
   turned: false,
   round: true,
 })

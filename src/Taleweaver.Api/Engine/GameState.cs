@@ -535,6 +535,10 @@ public sealed class BoardToken
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? Number { get; set; }
 
+    /// <summary>How its picture is turned, in degrees, when the scenario says so (a ship's bow laid sideways).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Rotation { get; set; }
+
     /// <summary>Squares covered, when the scenario gives them.</summary>
     public Rect? Area { get; set; }
 

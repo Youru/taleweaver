@@ -168,6 +168,36 @@ public class AdventurerHealthTests
     }
 
     [Fact]
+    public void ReviveAdventurer_BringsTheLastOneStandingBack_InsteadOfLosing()
+    {
+        var scenario = Scenario();
+        var first = scenario.Nodes[0] with
+        {
+            Events =
+            [
+                new ScenarioEvent
+                {
+                    Id = "not-today",
+                    Once = true,
+                    Trigger = new EventTrigger { On = "adventurerDefeated" },
+                    Conditions = [new EventCondition { Var = "fallen.Rook", Value = System.Text.Json.JsonSerializer.SerializeToElement(true) }],
+                    Actions = [new ScenarioAction { Do = "reviveAdventurer", Who = System.Text.Json.JsonSerializer.SerializeToElement("Rook") }],
+                },
+            ],
+        };
+        var game = new EngineDriver(scenario with { Nodes = [first, .. scenario.Nodes.Skip(1)] }, Catalog(), "Rook", "Damocles");
+
+        game.Do(GameCommand.Defeat("adventurer:Damocles")).Do(GameCommand.Defeat("adventurer:Rook"));
+
+        Rook(game).Should().BeEquivalentTo(new { Defeated = false, Damage = 0 });
+        game.Encounter.Ended.Should().BeFalse();
+        game.Encounter.InitiativeTrack.Should().Contain("adventurer:Rook");
+
+        game.Do(GameCommand.Defeat("adventurer:Rook"));
+        game.Encounter.Ended.Should().BeTrue("only once: the party is Defeated");
+    }
+
+    [Fact]
     public void Replay_RebuildsTheSameHealth()
     {
         var game = Game();

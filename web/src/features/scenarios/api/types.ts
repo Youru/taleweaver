@@ -103,6 +103,8 @@ export interface EndCondition {
 export interface BoardMap {
   northArrow?: number
   tiles: MapTile[]
+  /** Tiles already laid that this diagram takes away. */
+  removeTiles?: string[]
   tokens: MapToken[]
   zones: Zone[]
   currents: Current[]
@@ -137,6 +139,8 @@ export interface MapToken {
   image?: string
   /** The number printed on it when it stands for a figure: drawn like a figure's base (red ring, number). */
   number?: number
+  /** How its picture is turned, in degrees (w, h: the turned footprint); told by the footprint when absent. */
+  rotation?: number
   x: number
   y: number
   w?: number

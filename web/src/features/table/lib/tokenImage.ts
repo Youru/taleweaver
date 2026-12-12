@@ -29,3 +29,22 @@ export function standInImage(
   if (!piece) return undefined
   return (number !== undefined ? piece.numbered?.[number - 1] : undefined) || piece.image || undefined
 }
+
+/**
+ * How far a token's picture is turned, in degrees: what the map says, else a quarter when its footprint lies the
+ * other way round from its catalogue size (2×1 laid 1×2). A token of unknown size is pictured lying down.
+ */
+export function tokenAngle(
+  rect: { w: number; h: number },
+  piece: TokenPiece | undefined,
+  rotation?: number | null,
+): number {
+  if (rotation !== undefined && rotation !== null) return ((rotation % 360) + 360) % 360
+  if (rect.w === rect.h) return 0
+  const size = /^(\d+)x(\d+)$/.exec(piece?.size ?? '')
+  const upright = !!size && Number(size[2]) > Number(size[1])
+  return rect.h > rect.w === upright ? 0 : 90
+}
+
+/** Whether a picture turned this far has its sides swapped in the footprint. */
+export const isSideways = (angle: number) => angle % 180 === 90

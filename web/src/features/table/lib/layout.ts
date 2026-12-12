@@ -14,7 +14,7 @@ import {
   type Ledge,
 } from './boardLines'
 import { figureArt } from './figureArt'
-import { tokenImage } from './tokenImage'
+import { isSideways, tokenAngle, tokenImage } from './tokenImage'
 
 /** Everything the table draws, in squares (x to the east, y to the south). */
 export interface BoardLayout {
@@ -80,7 +80,9 @@ export interface TokenShape {
   y: number
   w: number
   h: number
-  /** The long token images are drawn 2 wide × 1 high: a vertical one is turned a quarter. */
+  /** How far its picture is turned, in degrees. */
+  angle: number
+  /** Its picture lies sideways in the footprint (a quarter turn): width and height swapped. */
   turned: boolean
   /** Objectives, totems, exits, loot… are round tokens; terrain pieces are square. */
   round: boolean
@@ -125,11 +127,15 @@ export interface UnplacedFigure {
 export const adventurerId = (name: string) => `adventurer:${name}`
 export const allyId = (id: string) => `ally:${id}`
 
-/** The maps on the table: the encounter's own, then the diagrams placed so far. */
+/** The maps on the table: the encounter's own, then the diagrams placed so far, without the tiles a later one took away. */
 export function mapsOnTable(node: ScenarioNode | undefined, encounter: EncounterState): BoardMap[] {
   const diagrams = (node?.diagrams ?? []).filter((d) => encounter.placedDiagrams.includes(d.id))
   const own = encounter.mapCleared ? [] : [node?.map]
-  return [...own, ...diagrams.map((d) => d.map)].filter((m): m is BoardMap => !!m)
+  const maps = [...own, ...diagrams.map((d) => d.map)].filter((m): m is BoardMap => !!m)
+  return maps.map((map, i) => {
+    const gone = new Set(maps.slice(i + 1).flatMap((later) => later.removeTiles ?? []))
+    return gone.size ? { ...map, tiles: map.tiles.filter((t) => !gone.has(t.ref)) } : map
+  })
 }
 
 const covers = (r: { x: number; y: number; w: number; h: number }, x: number, y: number) =>
@@ -193,6 +199,7 @@ export function boardLayout(
     if (!token.area || underFog(token.area.x, token.area.y)) return []
     const piece = token.type ? pieces?.tokens[token.type] : undefined
     const image = tokenImage(token, piece)
+    const angle = tokenAngle(token.area, piece, token.rotation)
     return [
       {
         id: token.id,
@@ -200,7 +207,8 @@ export function boardLayout(
         type: token.type ?? undefined,
         href: assetUrl(image),
         ...token.area,
-        turned: token.area.h > token.area.w,
+        angle,
+        turned: isSideways(angle),
         round: !!piece && piece.category !== 'terrain',
       },
     ]
@@ -283,13 +291,25 @@ export function boardLayout(
       .filter((a) => !a.position)
       .map((a) => {
         const art = figureArt(pieces, a.figure ?? undefined, a.family)
-        return { id: allyId(a.id), kind: 'adventurer' as const, name: allyName(a), href: assetUrl(art.image), portrait: art.portrait }
+        return {
+          id: allyId(a.id),
+          kind: 'adventurer' as const,
+          name: allyName(a),
+          href: assetUrl(art.image),
+          portrait: art.portrait,
+        }
       }),
     ...(encounter.adventurers ?? [])
       .filter((a) => !a.position && !a.defeated)
       .map((a) => {
         const art = figureArt(pieces, a.name.toLowerCase())
-        return { id: adventurerId(a.name), kind: 'adventurer' as const, name: a.name, href: assetUrl(art.image), portrait: art.portrait }
+        return {
+          id: adventurerId(a.name),
+          kind: 'adventurer' as const,
+          name: a.name,
+          href: assetUrl(art.image),
+          portrait: art.portrait,
+        }
       }),
     ...alive
       .filter((c: CombatantState) => !c.position)

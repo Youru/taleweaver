@@ -91,6 +91,19 @@ describe('boardLayout', () => {
     expect(layout.width).toBe(12)
   })
 
+  it('takes away the tiles a placed diagram removes', () => {
+    const diagram = node.diagrams![0]!
+    const removing = {
+      ...node,
+      diagrams: [{ ...diagram, map: { ...diagram.map!, removeTiles: ['um1:tile/um47'] } }],
+    }
+    const labels = (placed: string[]) =>
+      boardLayout(removing, encounter({ placedDiagrams: placed }), pieces).tiles.map((t) => t.label)
+
+    expect(labels([])).toEqual(['UM47'])
+    expect(labels(['diagram-a'])).toEqual(['UM15'])
+  })
+
   it('drops the encounter map after a NAVIGATE', () => {
     const layout = boardLayout(node, encounter({ placedDiagrams: ['diagram-a'], mapCleared: true }), pieces)
 

@@ -10,6 +10,8 @@ import {
   fitBox,
   panBox,
   standInImage,
+  isSideways,
+  tokenAngle,
   tokenImage,
   zoomBox,
   type BoardPieces,
@@ -119,12 +121,14 @@ const tokens = computed(() =>
   props.map.tokens.map((token) => {
     const piece = props.pieces?.tokens[token.type]
     const r = tokenRect(token)
+    const angle = tokenAngle(r, piece, token.rotation)
     return {
       token,
       r,
       href: assetUrl(tokenImage(token, piece)),
       round: !!piece && piece.category !== 'terrain',
-      turned: r.h > r.w,
+      angle,
+      turned: isSideways(angle),
       label: `${pick(piece?.name, language.value) || token.type}${token.color ? ` (${token.color})` : ''}`,
     }
   }),
@@ -383,12 +387,7 @@ const zoneLabel = (kind: string | undefined, id: string) => (kind === START_ZONE
         :aria-label="t('workshop.map.tileItem', { name: label, x: tile.x, y: tile.y })"
         @keydown.enter="emit('select', { kind: 'tile', index })"
       >
-        <image
-          v-if="href"
-          :href="href"
-          v-bind="laidImage(tile, sideOf(tile.ref), S)"
-          preserveAspectRatio="none"
-        />
+        <image v-if="href" :href="href" v-bind="laidImage(tile, sideOf(tile.ref), S)" preserveAspectRatio="none" />
         <rect v-else class="missing" :x="r.x * S" :y="r.y * S" :width="r.w * S" :height="r.h * S" />
         <rect
           v-if="area"
@@ -429,7 +428,7 @@ const zoneLabel = (kind: string | undefined, id: string) => (kind === START_ZONE
       </g>
 
       <g
-        v-for="{ token, r, href, round, turned, label } in tokens"
+        v-for="{ token, r, href, round, angle, turned, label } in tokens"
         :key="`token-${token.id}`"
         class="token"
         :class="{ selected: isSelected({ kind: 'token', id: token.id }) }"
@@ -449,7 +448,7 @@ const zoneLabel = (kind: string | undefined, id: string) => (kind === START_ZONE
           :height="(turned ? r.w : r.h) * S - 8"
           preserveAspectRatio="none"
           :clip-path="round ? `url(#${clipId})` : undefined"
-          :transform="turned ? `rotate(90 ${(r.x + r.w / 2) * S} ${(r.y + r.h / 2) * S})` : undefined"
+          :transform="angle ? `rotate(${angle} ${(r.x + r.w / 2) * S} ${(r.y + r.h / 2) * S})` : undefined"
         />
         <rect v-else class="missing" :x="r.x * S + 8" :y="r.y * S + 8" :width="r.w * S - 16" :height="r.h * S - 16" />
         <rect class="outline" :x="r.x * S + 2" :y="r.y * S + 2" :width="r.w * S - 4" :height="r.h * S - 4" />

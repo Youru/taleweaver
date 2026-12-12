@@ -292,12 +292,7 @@ function select(selection: Selection) {
         </template>
         <template v-else>
           <title>{{ t('table.tile', { name: tile.label }) }}</title>
-          <image
-            v-if="tile.href"
-            :href="tile.href"
-            v-bind="laidImage(tile, tile.side, S)"
-            preserveAspectRatio="none"
-          />
+          <image v-if="tile.href" :href="tile.href" v-bind="laidImage(tile, tile.side, S)" preserveAspectRatio="none" />
           <rect v-else class="missing" :x="tile.x * S" :y="tile.y * S" :width="tile.w * S" :height="tile.h * S" />
         </template>
         <rect
@@ -365,7 +360,9 @@ function select(selection: Selection) {
           preserveAspectRatio="none"
           :clip-path="token.round ? `url(#${clipId})` : undefined"
           :transform="
-            token.turned ? `rotate(90 ${(token.x + token.w / 2) * S} ${(token.y + token.h / 2) * S})` : undefined
+            token.angle
+              ? `rotate(${token.angle} ${(token.x + token.w / 2) * S} ${(token.y + token.h / 2) * S})`
+              : undefined
           "
         />
         <rect

@@ -13,6 +13,8 @@ import {
   squaresOf,
   standsOnToken,
   standInImage,
+  isSideways,
+  tokenAngle,
   tokenImage,
   type BoardPieces,
   type CurrentInput,
@@ -131,11 +133,13 @@ function drawn(layer: { key: string; faded: boolean; terrainOnly?: boolean; map:
     .map((token) => {
       const piece = props.pieces?.tokens[token.type]
       const r = tokenRect(token)
+      const angle = tokenAngle(r, piece, token.rotation)
       const round = !!piece && piece.category !== 'terrain'
       return {
         id: token.id,
         r,
-        turned: r.h > r.w,
+        angle,
+        turned: isSideways(angle),
         round,
         href: lightImage(assetUrl(tokenImage(token, piece))),
         frame: round ? undefined : terrainFrame(token.type),
@@ -152,10 +156,7 @@ function drawn(layer: { key: string; faded: boolean; terrainOnly?: boolean; map:
     .filter((tk) => !layer.terrainOnly || !tk.round)
     .sort((a, b) => Number(a.round) - Number(b.round))
   // The board's black ground: under each tile, and under the terrain laid off them (a passage)
-  const ground = [
-    ...layer.map.tiles.map(tileRect),
-    ...tokens.filter((tk) => !tk.round).map((tk) => tk.r),
-  ]
+  const ground = [...layer.map.tiles.map(tileRect), ...tokens.filter((tk) => !tk.round).map((tk) => tk.r)]
   const placed = layer.setup.combatants.flatMap((c, i) => {
     if (!c.at) return []
     // A family, else the figure a card or a scene figure names (its picture, or its family's)
@@ -221,10 +222,12 @@ function drawn(layer: { key: string; faded: boolean; terrainOnly?: boolean; map:
     })
   // The currents and the Elevation ledges, as the books draw them (see boardLines); a diagram
   // page leaves the currents out: the encounter's own map already shows them
-  const currents = props.diagram ? [] : currentLanes((layer.map.currents ?? []) as CurrentInput[], (ref) => {
-    const tile = layer.map.tiles.find((t) => t.ref === ref)
-    return tile && tileRect(tile)
-  })
+  const currents = props.diagram
+    ? []
+    : currentLanes((layer.map.currents ?? []) as CurrentInput[], (ref) => {
+        const tile = layer.map.tiles.find((t) => t.ref === ref)
+        return tile && tileRect(tile)
+      })
   const levels = new Map<string, number>()
   for (const tile of layer.map.tiles) {
     const piece = props.pieces?.tiles[tile.ref]
@@ -326,8 +329,8 @@ const drawing = computed(() => layers.value.map(drawn))
             preserveAspectRatio="none"
             :clip-path="token.round ? `url(#${clipId})` : undefined"
             :transform="
-              token.turned
-                ? `rotate(90 ${(token.r.x + token.r.w / 2) * S} ${(token.r.y + token.r.h / 2) * S})`
+              token.angle
+                ? `rotate(${token.angle} ${(token.r.x + token.r.w / 2) * S} ${(token.r.y + token.r.h / 2) * S})`
                 : undefined
             "
           />
@@ -433,8 +436,8 @@ const drawing = computed(() => layers.value.map(drawn))
             preserveAspectRatio="none"
             :clip-path="token.round ? `url(#${clipId})` : undefined"
             :transform="
-              token.turned
-                ? `rotate(90 ${(token.r.x + token.r.w / 2) * S} ${(token.r.y + token.r.h / 2) * S})`
+              token.angle
+                ? `rotate(${token.angle} ${(token.r.x + token.r.w / 2) * S} ${(token.r.y + token.r.h / 2) * S})`
                 : undefined
             "
           />
