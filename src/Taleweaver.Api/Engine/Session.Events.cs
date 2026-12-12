@@ -120,7 +120,8 @@ internal sealed partial class Session
             // "fallen.Rook": Defeated, and not brought back since
             "fallen" => State.Campaign.Party.Any(a => a.Defeated && string.Equals(a.Name, rest, StringComparison.OrdinalIgnoreCase)),
             "revealed" => encounter?.RevealedAreas.Contains(rest) == true,
-            "defeated" or "alive" when encounter is null => 0,
+            "defeated" or "alive" or "damage" when encounter is null => 0,
+            "damage" => Alive().Where(c => IsOfFamily(c, rest)).Sum(c => c.Damage),
             "defeated" => Encounter.Combatants.Count(c => c.Defeated && (c.Family == rest || BaseFamilyOf(c) == rest)),
             // Those still under the fog are left to defeat: "none alive" is not true before they appeared
             "alive" when rest.StartsWith("side:", StringComparison.Ordinal) => CountOfSide(rest["side:".Length..]),

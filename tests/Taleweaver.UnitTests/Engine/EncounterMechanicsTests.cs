@@ -354,6 +354,25 @@ public class EncounterMechanicsTests
 
     // ---- A total of Damage reached, a figure taken off the board ----
 
+    private const string AtItsTurnWithTwo = """
+        {"id":"enraged","trigger":{"on":"turnStart","family":"imp"},"once":true,"conditions":[{"var":"damage.imp","op":">=","value":2}],"actions":[{"do":"gainGold","amount":5}]}
+        """;
+
+    [Theory]
+    [InlineData(1, 0)]
+    [InlineData(2, 5)]
+    public void DamageOfAFamily_IsACondition_AtTheStartOfItsTurn(int damage, int gold)
+    {
+        var game = Game(Fight(Imps, events: AtItsTurnWithTwo));
+        game.Do(GameCommand.Damage("imp-1", damage));
+        game.State.Campaign.Gold.Should().Be(0);
+
+        game.PlayRound();
+
+        game.State.Campaign.Gold.Should().Be(gold);
+        SameWhenReplayed(game);
+    }
+
     private const string AtTwoItFlees = """
         {"id":"flees","trigger":{"on":"damageReached","family":"imp","value":2},"once":true,"actions":[{"do":"gainGold","amount":5},{"do":"removeFigure","family":"imp"}]}
         """;

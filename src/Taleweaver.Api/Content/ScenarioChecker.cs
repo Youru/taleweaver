@@ -74,7 +74,7 @@ public static partial class ScenarioChecker
 
     private static readonly HashSet<string> BuiltInVariables = ["round", "urgency", "gold", "lastEncounter", "lootCollected"];
     private static readonly string[] BooleanPrefixes = ["placed.", "activated.", "revealed.", "hiddenCard.", "carried.", "lost."];
-    private static readonly string[] CountPrefixes = ["defeated.", "alive.", "counter."];
+    private static readonly string[] CountPrefixes = ["defeated.", "alive.", "damage.", "counter."];
 
     public static ScenarioReport Check(Scenario scenario, Catalog catalog)
     {
@@ -474,7 +474,7 @@ public static partial class ScenarioChecker
                   || (_variables.Contains(name) && !_flags.Contains(name));
             if (!counted)
             {
-                Error("UnknownAmountPer", where, $"{action.Do}: amountPer '{name}' is no counted variable (counter.<id>, defeated.<family>, alive.<family>, round, urgency, gold, lootCollected, or a scenario variable)");
+                Error("UnknownAmountPer", where, $"{action.Do}: amountPer '{name}' is no counted variable (counter.<id>, defeated.<family>, alive.<family>, damage.<family>, round, urgency, gold, lootCollected, or a scenario variable)");
             }
         }
 
