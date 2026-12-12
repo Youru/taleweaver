@@ -18,7 +18,6 @@ describe('the gallery filter', () => {
     picture('sword', { name: { en: 'Sword', fr: 'Épée' }, pack: 'a' }),
     picture('boss', { category: 'enemies', hidden: true, pack: 'b' }),
     picture('wolf', { category: 'enemies', detail: 'rare', pack: 'b' }),
-    picture('frame', { category: 'templates' }),
   ]
   const names = (filter: Partial<GalleryFilter>) =>
     filterGallery(pictures, { ...all, ...filter }).shown.map((p) => p.image)
@@ -33,7 +32,6 @@ describe('the gallery filter', () => {
     expect(filterGallery(pictures, all).categories).toEqual([
       { category: 'enemies', count: 1 },
       { category: 'items', count: 1 },
-      { category: 'templates', count: 1 },
     ])
   })
 
@@ -43,9 +41,8 @@ describe('the gallery filter', () => {
     expect(names({ search: 'rare wolf' })).toEqual(['wolf'])
   })
 
-  it('shows the app’s own material only by its category', () => {
-    expect(names({ search: 'frame' })).toEqual([])
-    expect(names({ category: 'templates' })).toEqual(['frame'])
+  it('narrows to a category', () => {
+    expect(names({ category: 'enemies' })).toEqual(['wolf'])
   })
 })
 

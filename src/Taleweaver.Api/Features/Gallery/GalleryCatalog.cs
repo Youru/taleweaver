@@ -1,4 +1,3 @@
-using System.Globalization;
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.Extensions.Options;
 using Taleweaver.Api.Common;
@@ -6,7 +5,7 @@ using Taleweaver.Api.Content;
 
 namespace Taleweaver.Api.Features.Gallery;
 
-/// <summary>A picture of the assets: a card (with its back), a tile, a token…</summary>
+/// <summary>A picture of the assets: a card (with its back), a tile, a portrait.</summary>
 /// <param name="Detail">What tells two pictures of the same name apart: a Loot LVL, a colour, a side.</param>
 /// <param name="Hidden">A secret of the story, or a picture nothing identifies: left out until the GM asks.</param>
 /// <param name="Rotation">Degrees to turn it clockwise to read it: some cards are stored on their side.</param>
@@ -30,24 +29,17 @@ public static class GalleryCategory
     public const string Upgrades = "upgrades";
     public const string Disciplines = "disciplines";
     public const string Initiative = "initiative";
-    public const string Loot = "loot";
     public const string Tiles = "tiles";
-    public const string Tokens = "tokens";
-    public const string Figures = "figures";
     public const string Portraits = "portraits";
-    public const string Dice = "dice";
-    public const string Art = "art";
-    public const string Icons = "icons";
-    public const string Templates = "templates";
-    public const string Other = "other";
 
     public static readonly IReadOnlyList<string> All =
-        [Enemies, Allies, Adventurers, Items, Upgrades, Disciplines, Initiative, Loot, Tiles, Tokens, Figures, Portraits, Dice, Art, Other, Icons, Templates];
+        [Enemies, Allies, Adventurers, Items, Upgrades, Disciplines, Initiative, Tiles, Portraits];
 }
 
 /// <summary>
-/// Every picture of the assets folders, sorted: what the catalogue knows takes its name and its secrecy from it, the
-/// rest goes by its folder. A card nothing identifies counts as hidden: better one toggle too many than a spoiler.
+/// The cards, tiles and portraits of the assets folders, sorted: what the catalogue knows takes its name and its secrecy
+/// from it, the rest goes by its folder. Tokens, figures, dice, artwork and the app's own material are left out.
+/// A card nothing identifies counts as hidden: better one toggle too many than a spoiler.
 /// </summary>
 public sealed class GalleryCatalog(CatalogProvider catalogs, IOptions<ContentOptions> options, IWebHostEnvironment environment)
 {
@@ -89,7 +81,7 @@ public sealed class GalleryCatalog(CatalogProvider catalogs, IOptions<ContentOpt
             .ToDictionary(g => g.Key, g => g.GroupBy(p => p.Pack).MaxBy(same => same.Count())!.Key, StringComparer.OrdinalIgnoreCase);
         var adventurers = catalog.Packs.SelectMany(p => p.Adventurers).Where(a => !a.Hidden).SelectMany(KeysOf).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var unknown = files.Where(f => !known.ContainsKey(WithoutExtension(f)) && !backs.Contains(WithoutExtension(f)))
-            .Select(f => FromFolder(f, packs.GetValueOrDefault(Source(f)), adventurers));
+            .Select(f => FromFolder(f, packs.GetValueOrDefault(Source(f)), adventurers)).OfType<GalleryPicture>();
 
         return known.Values.Concat(unknown)
             .OrderBy(p => GalleryCategory.All.ToList().IndexOf(p.Category))
@@ -151,39 +143,6 @@ public sealed class GalleryCatalog(CatalogProvider catalogs, IOptions<ContentOpt
                 yield return new(tile.Image!, null, GalleryCategory.Tiles, Named(tile.Name), tile.Theme, pack.Id, InHiddenFolder(tile.Image!));
             }
 
-            foreach (var token in pack.Tokens)
-            {
-                GalleryPicture Token(string image, string? detail, string? back = null) =>
-                    new(image, back, GalleryCategory.Tokens, token.Name, detail, pack.Id, InHiddenFolder(image));
-                if (token.Image is not null) yield return Token(token.Image, token.Variant, token.ImageBack);
-                foreach (var (colour, image) in token.Colors ?? new Dictionary<string, string>()) yield return Token(image, colour);
-                foreach (var image in token.ImageVariants) yield return Token(image, token.Variant);
-            }
-
-            foreach (var (id, images) in pack.TokenImageVariants.Concat(pack.TokenNumberedImages))
-            {
-                var name = catalog.FindToken(id)?.Name;
-                foreach (var (image, i) in images.Select((image, i) => (image, i)))
-                {
-                    yield return new(image, null, GalleryCategory.Tokens, name ?? Named(Words(image)), (i + 1).ToString(CultureInfo.InvariantCulture), pack.Id, InHiddenFolder(image));
-                }
-            }
-
-            foreach (var die in pack.Dice.Where(d => d.Image is not null))
-            {
-                yield return new(die.Image!, null, GalleryCategory.Dice, die.Name, null, pack.Id, false);
-            }
-
-            foreach (var c in pack.Combatants.Where(c => c.Miniature is not null))
-            {
-                yield return new(c.Miniature!, null, GalleryCategory.Figures, c.Name, null, pack.Id, !openFigures.Contains(c.Family));
-            }
-
-            foreach (var (key, figure) in pack.Manifest.Figures)
-            {
-                yield return new(figure.Image, null, GalleryCategory.Figures, Named(Words(key)), null, pack.Id, !IsOpenFigure(key));
-            }
-
             foreach (var (key, portrait) in pack.Manifest.Portraits)
             {
                 yield return new(portrait, null, GalleryCategory.Portraits, Named(Words(key)), null, pack.Id, !IsOpenFigure(key));
@@ -195,22 +154,17 @@ public sealed class GalleryCatalog(CatalogProvider catalogs, IOptions<ContentOpt
             openFigures.Contains(key) || (key.LastIndexOf('-') is > 0 and var cut && int.TryParse(key[(cut + 1)..], out _) && openFigures.Contains(key[..cut]));
     }
 
-    /// <summary>A picture of no catalogue: its folder says what it is.</summary>
-    private static GalleryPicture FromFolder(string image, string? pack, HashSet<string> adventurers)
+    /// <summary>A picture of no catalogue: its folder says what it is, null when the gallery does not offer it.</summary>
+    private static GalleryPicture? FromFolder(string image, string? pack, HashSet<string> adventurers)
     {
         var folders = image.Split('/')[1..^1];
         bool In(params string[] parts) => folders.Any(f => parts.Any(p => f.Contains(p, StringComparison.OrdinalIgnoreCase)));
-        var (category, secret) = folders switch
+        (string Category, bool Secret)? sorted = folders switch
         {
-            ["templates", ..] => (GalleryCategory.Templates, false),
-            ["rulebook", "art", ..] => (GalleryCategory.Art, false),
-            ["rulebook", ..] => (GalleryCategory.Icons, false),
-            _ when In("token") => (GalleryCategory.Tokens, false),
+            ["templates" or "rulebook", ..] => null,
+            _ when In("token") => null,
             _ when In("tile", "sheets") => (GalleryCategory.Tiles, false),
-            _ when In("dice") => (GalleryCategory.Dice, false),
-            _ when In("loot") => (GalleryCategory.Loot, false),
-            _ when In("components", "mod-ui") => (GalleryCategory.Other, false),
-            _ when In("standee") => (GalleryCategory.Figures, true),
+            _ when In("dice", "loot", "components", "mod-ui", "standee") => null,
             _ when In("portrait") => (GalleryCategory.Portraits, true),
             _ when In("adventurer", "variant-") => (GalleryCategory.Adventurers, !adventurers.Any(a => Path.GetFileName(image).StartsWith(a + "-", StringComparison.OrdinalIgnoreCase))),
             _ when In("initiative") => (GalleryCategory.Initiative, true),
@@ -219,10 +173,9 @@ public sealed class GalleryCatalog(CatalogProvider catalogs, IOptions<ContentOpt
             _ when In("item", "medium") => (GalleryCategory.Items, true),
             _ when In("companion") => (GalleryCategory.Allies, true),
             _ when In("combatant", "large") => (GalleryCategory.Enemies, true),
-            _ when In("card") => (GalleryCategory.Other, true),
-            _ => (GalleryCategory.Other, false),
+            _ => null,
         };
-        return new(image, null, category, Named(Words(image)), null, pack, secret || InHiddenFolder(image), category == GalleryCategory.Disciplines ? RotationOf(image) : 0);
+        return sorted is not var (category, secret) ? null : new(image, null, category, Named(Words(image)), null, pack, secret || InHiddenFolder(image), category == GalleryCategory.Disciplines ? RotationOf(image) : 0);
     }
 
     private static IEnumerable<string> KeysOf(Adventurer a) =>

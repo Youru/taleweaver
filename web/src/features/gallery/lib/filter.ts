@@ -8,9 +8,6 @@ export interface GalleryFilter {
   hidden: boolean
 }
 
-/** The app's own material, not the game's: only when asked for by its category. */
-const technical: GalleryCategory[] = ['icons', 'templates']
-
 const plain = (text: string) =>
   text
     .normalize('NFD')
@@ -29,8 +26,7 @@ function matches(picture: GalleryPicture, search: string) {
 export function filterGallery(pictures: GalleryPicture[], filter: GalleryFilter) {
   const inPack = pictures.filter((p) => (!filter.pack || p.pack === filter.pack) && matches(p, filter.search))
   const open = inPack.filter((p) => filter.hidden || !p.hidden)
-  const inCategory = (p: GalleryPicture) =>
-    filter.category ? p.category === filter.category : !technical.includes(p.category)
+  const inCategory = (p: GalleryPicture) => !filter.category || p.category === filter.category
   return {
     shown: open.filter(inCategory),
     masked: inPack.filter((p) => !filter.hidden && p.hidden && inCategory(p)).length,
@@ -38,6 +34,6 @@ export function filterGallery(pictures: GalleryPicture[], filter: GalleryFilter)
       .map((category) => ({ category, count: open.filter((p) => p.category === category).length }))
       // The one chosen stays, even empty: else it could not be left
       .filter((c) => c.count > 0 || c.category === filter.category),
-    total: open.filter((p) => !technical.includes(p.category)).length,
+    total: open.length,
   }
 }

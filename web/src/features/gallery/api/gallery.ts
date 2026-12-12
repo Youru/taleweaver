@@ -12,16 +12,8 @@ export const galleryCategories = [
   'upgrades',
   'disciplines',
   'initiative',
-  'loot',
   'tiles',
-  'tokens',
-  'figures',
   'portraits',
-  'dice',
-  'art',
-  'other',
-  'icons',
-  'templates',
 ] as const
 export type GalleryCategory = (typeof galleryCategories)[number]
 
@@ -38,7 +30,7 @@ export interface GalleryPicture {
   rotation: number
 }
 
-/** Every picture of the assets: on the GM's computer only. */
+/** Every picture of the gallery: on the GM's computer only. */
 export function useGallery(enabled: MaybeRefOrGetter<boolean> = true) {
   return useQuery({
     queryKey: ['gallery'] as const,
