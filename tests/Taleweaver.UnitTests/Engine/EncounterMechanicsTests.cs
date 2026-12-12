@@ -371,6 +371,16 @@ public class EncounterMechanicsTests
     }
 
     [Fact]
+    public void MoveInitiative_OfEachAdventurer_PutsTheirCardsInFront()
+    {
+        var game = Game(Fight(Imps, start: """{"do":"moveInitiative","who":"each","to":"front"}"""));
+
+        game.Encounter.InitiativeTrack.SkipWhile(c => c.StartsWith("adventurer:", StringComparison.Ordinal))
+            .Should().NotContain(c => c.StartsWith("adventurer:", StringComparison.Ordinal));
+        game.Codes.Should().NotContain("manualAction");
+    }
+
+    [Fact]
     public void AddInitiativeCard_OfAFamily_CopiesItsCard()
     {
         var game = Game(Fight(Imps, start: """{"do":"addInitiativeCard","family":"imp"}"""));

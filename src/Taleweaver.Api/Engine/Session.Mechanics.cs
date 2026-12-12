@@ -162,6 +162,18 @@ internal sealed partial class Session
             DealTrack();
         }
 
+        if (WhoIs(action) == "each")
+        {
+            // Every Adventurer's, from the front (or the back) of the track so that none passes another
+            var theirs = encounter.InitiativeTrack.Where(IsAdventurer).ToList();
+            foreach (var each in action.To == Front || (action.To is null && (action.Amount ?? 0) > 0) ? Enumerable.Reverse(theirs) : theirs)
+            {
+                MoveTo(each, action.To, action.Amount ?? 0);
+            }
+
+            return;
+        }
+
         if (action.Family is { } family && action.Instance is null)
         {
             // Every card of the family, keeping their order: the last one moves first toward the front or back by "amount"

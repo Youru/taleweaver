@@ -122,10 +122,10 @@ internal sealed partial class Session
             "revealed" => encounter?.RevealedAreas.Contains(rest) == true,
             "defeated" or "alive" or "damage" when encounter is null => 0,
             "damage" => Alive().Where(c => IsOfFamily(c, rest)).Sum(c => c.Damage),
-            "defeated" => Encounter.Combatants.Count(c => c.Defeated && (c.Family == rest || BaseFamilyOf(c) == rest)),
+            "defeated" => Encounter.Combatants.Count(c => c.Defeated && IsOfFamily(c, rest)),
             // Those still under the fog are left to defeat: "none alive" is not true before they appeared
             "alive" when rest.StartsWith("side:", StringComparison.Ordinal) => CountOfSide(rest["side:".Length..]),
-            "alive" => Alive().Count(c => IsOpponent(c) && (c.Family == rest || BaseFamilyOf(c) == rest)) + Encounter.Waiting.Count(w => FamilyToCome(w.Action) == rest),
+            "alive" => Alive().Count(c => IsOpponent(c) && IsOfFamily(c, rest)) + Encounter.Waiting.Count(w => FamilyToCome(w.Action) is { } next && rest.Split('+').Contains(next)),
             _ => null,
         };
         if (value is not null)
