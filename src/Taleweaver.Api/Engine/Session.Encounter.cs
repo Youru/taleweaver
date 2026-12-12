@@ -1053,6 +1053,18 @@ internal sealed partial class Session
         return Result.Success();
     }
 
+    /// <summary>May be read again: some describe what an Adventurer can try several times.</summary>
+    private Result ReadHiddenRuleCommand(string? id)
+    {
+        if (EncounterNode.HiddenRules.All(r => r.Id != id))
+        {
+            return GameEngine.Errors.UnknownHiddenRule(id);
+        }
+
+        ReadHiddenRule(id);
+        return Result.Success();
+    }
+
     private Result ReachEndCondition(string? id)
     {
         if (id is null || !Encounter.ActiveEndConditions.Contains(id))

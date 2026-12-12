@@ -52,6 +52,8 @@ public static class GameEngine
 
         public static Error UnknownToken(string? token) => Error.NotFound("Encounters.UnknownToken", $"Token '{token}' is not part of this encounter.");
 
+        public static Error UnknownHiddenRule(string? rule) => Error.NotFound("Encounters.UnknownHiddenRule", $"Hidden rule '{rule}' is not part of this encounter.");
+
         public static Error UnknownTokenMode(string token, string mode) => Error.Validation("Encounters.UnknownTokenMode", $"Token '{token}' is not activated by '{mode}'.");
 
         public static Error TokenRemoved(string? token) => Error.Conflict("Encounters.TokenRemoved", $"Token '{token}' was removed from the board.");

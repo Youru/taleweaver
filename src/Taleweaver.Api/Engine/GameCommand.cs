@@ -27,6 +27,9 @@ public sealed record GameCommand
 
     public string? EndCondition { get; init; }
 
+    /// <summary>ReadHiddenRule: the Curiously Hidden Rule the GM reads.</summary>
+    public string? Rule { get; init; }
+
     /// <summary>Move: destination square.</summary>
     public Cell? To { get; init; }
 
@@ -247,6 +250,9 @@ public sealed record GameCommand
     /// <summary>Moves an initiative card: <paramref name="by"/> places, negative toward the front.</summary>
     public static GameCommand MoveInitiative(string card, int by) => new() { Type = GameCommands.MoveInitiative, Card = card, Value = by };
 
+    /// <summary>The GM reads a hidden rule whose moment only the table sees ("the first time she is hurt, read…").</summary>
+    public static GameCommand ReadHiddenRule(string rule) => new() { Type = GameCommands.ReadHiddenRule, Rule = rule };
+
     public static GameCommand RevealArea(string area) => new() { Type = GameCommands.RevealArea, Area = area };
 
     /// <summary>The GM hands out a card: bought (<paramref name="price"/> Gold), looted, or the card drawn for <paramref name="replaces"/>.</summary>
@@ -301,6 +307,7 @@ public static class GameCommands
     public const string Tether = "tether";
     public const string Reequipped = "reequipped";
     public const string FlipToken = "flipToken";
+    public const string ReadHiddenRule = "readHiddenRule";
     public const string RevealArea = "revealArea";
     public const string MoveInitiative = "moveInitiative";
     public const string AddItem = "addItem";

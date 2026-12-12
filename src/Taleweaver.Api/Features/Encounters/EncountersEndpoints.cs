@@ -15,6 +15,7 @@ public static class EncountersEndpoints
         ReachEndCondition.Map(group);
         MoveFigure.Map(group);
         RevealArea.Map(group);
+        ReadHiddenRule.Map(group);
         CompleteAchievement.Map(group);
         MoveInitiativeCard.Map(group);
         return app;

@@ -73,6 +73,8 @@ export const gamesApi = {
           `${base}/tokens/${e(command.token)}/activation${by(command.author)}${command.mode ? `${command.author ? '&' : '?'}mode=${e(command.mode)}` : ''}`,
           { method: 'POST' },
         )
+      case 'readHiddenRule':
+        return http<GameView>(`${base}/hidden-rules/${e(command.rule)}/reading`, { method: 'POST' })
       case 'endCondition':
         return http<GameView>(`${base}/end-conditions/${e(command.endCondition)}${by(command.author)}`, {
           method: 'POST',

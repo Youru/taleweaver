@@ -2001,6 +2001,10 @@ export const messages = {
       enemies: 'Ennemis',
       notPlaced: 'à placer',
       specialRules: 'Règles spéciales',
+      hiddenRules: 'Règles cachées à lire',
+      hiddenRulesHint: 'Lisez chacune quand une règle spéciale, une carte ou la table le demande.',
+      readRule: 'Lire',
+      ruleRead: 'Déjà lue',
       gmNote: 'Pour le MJ',
     },
     ai: {
@@ -4494,6 +4498,10 @@ export const messages = {
       enemies: 'Opponents',
       notPlaced: 'to place',
       specialRules: 'Special rules',
+      hiddenRules: 'Hidden rules to read',
+      hiddenRulesHint: 'Read each one when its special rule, its card or the table says so.',
+      readRule: 'Read',
+      ruleRead: 'Already read',
       gmNote: 'For the GM',
     },
     ai: {

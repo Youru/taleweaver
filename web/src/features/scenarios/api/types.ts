@@ -47,6 +47,8 @@ export interface ScenarioNode {
   setup?: { adventurersStart?: string }
   diagrams?: Diagram[]
   specialRules?: SpecialRule[]
+  /** Curiously Hidden Rules; `partOf`: the A or B of another one. */
+  hiddenRules?: { id: string; name?: LocalizedText; text?: LocalizedText; partOf?: string }[]
   /** What the GM does by hand in this step. */
   gmNote?: LocalizedText
   tokens: Record<string, TokenRule>

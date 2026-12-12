@@ -198,6 +198,31 @@ public class AdventurerHealthTests
     }
 
     [Fact]
+    public void ReadHiddenRule_ByTheGm_ShowsItsText_AndRunsItsActions()
+    {
+        var scenario = Scenario();
+        var first = scenario.Nodes[0] with
+        {
+            HiddenRules =
+            [
+                new HiddenRule
+                {
+                    Id = "cornered",
+                    Text = new Dictionary<string, string> { ["en"] = "They are cornered." },
+                    Actions = [new ScenarioAction { Do = "defeatAdventurer", Who = System.Text.Json.JsonSerializer.SerializeToElement("Damocles") }],
+                },
+            ],
+        };
+        var game = new EngineDriver(scenario with { Nodes = [first, .. scenario.Nodes.Skip(1)] }, Catalog(), "Rook", "Damocles");
+
+        game.Do(GameCommand.ReadHiddenRule("cornered"));
+
+        game.Codes.Should().Contain("hiddenRule");
+        game.Encounter.ReadHiddenRules.Should().Equal("cornered");
+        Member(game, "Damocles").Defeated.Should().BeTrue();
+    }
+
+    [Fact]
     public void Replay_RebuildsTheSameHealth()
     {
         var game = Game();

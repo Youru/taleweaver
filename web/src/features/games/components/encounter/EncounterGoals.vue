@@ -10,6 +10,7 @@ import { pick } from '@/shared/lib/localized'
 import { usePreferences } from '@/shared/lib/preferences'
 import type { CampaignState, EncounterCommand, EncounterState, GameOptions } from '../../api/types'
 import { activeOptions, playedByHand } from '../../lib/options'
+import { rulesReadByHand } from '../../lib/hiddenRules'
 import AchievementList from '../AchievementList.vue'
 
 /** What the encounter is about: how it ends, its tokens, its special rules. */
@@ -32,6 +33,8 @@ const { language } = storeToRefs(usePreferences())
 const endConditions = computed(() =>
   (props.node?.endConditions ?? []).filter((e) => props.encounter.activeEndConditions.includes(e.id)),
 )
+/** Hidden rules whose moment only the GM sees: their names, never their text before they are read. */
+const byHand = computed(() => rulesReadByHand(props.node))
 /** Tokens with an action in this encounter, on the board or still to come. */
 const tokens = computed(() => {
   const onBoard = new Set(props.encounter.tokens.filter((tk) => !tk.removed).map((tk) => tk.key))
@@ -114,6 +117,25 @@ const tokens = computed(() => {
         </template>
       </dl>
     </template>
+
+    <template v-if="byHand.length">
+      <h3>{{ t('play.hiddenRules') }}</h3>
+      <p class="hint">{{ t('play.hiddenRulesHint') }}</p>
+      <ul>
+        <li v-for="rule in byHand" :key="rule.id" class="hidden-rule">
+          <span>{{ rule.name ? pick(rule.name, language) : rule.id }}</span>
+          <Tag v-if="encounter.readHiddenRules?.includes(rule.id)" :value="t('play.ruleRead')" severity="secondary" />
+          <Button
+            :label="t('play.readRule')"
+            size="small"
+            severity="secondary"
+            :disabled="locked"
+            :aria-label="`${t('play.readRule')} : ${rule.name ? pick(rule.name, language) : rule.id}`"
+            @click="emit('command', { type: 'readHiddenRule', rule: rule.id })"
+          />
+        </li>
+      </ul>
+    </template>
   </div>
 </template>
 
@@ -147,6 +169,17 @@ li {
   gap: 0.5rem;
   align-items: center;
   font-size: 0.9rem;
+}
+.hidden-rule {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+.hidden-rule > :last-child {
+  grid-column: 3;
+}
+.hint {
+  margin: 0 0 0.4rem;
+  font-size: 0.85rem;
+  color: var(--p-text-muted-color);
 }
 .token.gone {
   opacity: 0.5;

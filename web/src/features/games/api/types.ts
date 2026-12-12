@@ -261,6 +261,7 @@ export interface EncounterState {
   revealedAreas: string[]
   adventurers: AdventurerFigure[]
   activeEndConditions: string[]
+  readHiddenRules?: string[]
   activation?: { initiativeCard: string; figures: string[]; step: number }
   ready?: boolean
   roundLog?: { aiStepTrue?: boolean; defeated?: number; spawned?: number; waived?: boolean }
@@ -408,6 +409,8 @@ export type EncounterCommand =
   | { type: 'target'; instance: string }
   /** mode: one of the token's activation modes (an Exit both read and won); none: its first. */
   | { type: 'activateToken'; token: string; author?: string | null; mode?: string }
+  /** The GM reads a hidden rule that nothing in the app triggers. */
+  | { type: 'readHiddenRule'; rule: string }
   | { type: 'endCondition'; endCondition: string; author?: string | null }
   | { type: 'spend'; figure: string; action: string }
   | { type: 'react'; figure: string; kind: string; against?: string }

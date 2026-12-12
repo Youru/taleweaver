@@ -185,8 +185,9 @@ internal sealed partial class Session(GameState state, GameContext context)
             GameCommands.ActivateToken when reportsAllowed => ActivateTokenCommand(command.Token, command.Option),
             GameCommands.ReachEndCondition when reportsAllowed => ReachEndCondition(command.EndCondition),
             GameCommands.RevealArea when reportsAllowed => RevealAreaCommand(command.Area),
+            GameCommands.ReadHiddenRule when reportsAllowed => ReadHiddenRuleCommand(command.Rule),
             GameCommands.CompleteAchievement when reportsAllowed => CompleteAchievement(command.Item, command.Instance),
-            GameCommands.CompleteAchievement or GameCommands.Damage or GameCommands.SetEffect or GameCommands.Defeat or GameCommands.Target or GameCommands.SetStamina or GameCommands.ActivateToken or GameCommands.ReachEndCondition or GameCommands.RevealArea
+            GameCommands.CompleteAchievement or GameCommands.Damage or GameCommands.SetEffect or GameCommands.Defeat or GameCommands.Target or GameCommands.SetStamina or GameCommands.ActivateToken or GameCommands.ReadHiddenRule or GameCommands.ReachEndCondition or GameCommands.RevealArea
                 => GameEngine.Errors.AwaitingAnswer,
             _ when GameCommands.IsAllyCommand(command.Type) => GameEngine.Errors.AwaitingAnswer,
             _ => GameEngine.Errors.UnknownCommand(command.Type),
