@@ -9,7 +9,7 @@ public static class ReadHiddenRule
 {
     public static void Map(RouteGroupBuilder group) =>
         group.MapPost("/hidden-rules/{rule}/reading", async Task<Results<Ok<GameView>, ProblemHttpResult>> (
-                string id, string rule, GameRunner runner, CancellationToken cancellationToken) =>
-                (await runner.ExecuteAsync(id, GameCommand.ReadHiddenRule(rule), cancellationToken)).ToResponse())
+                string id, string rule, string? author, GameRunner runner, CancellationToken cancellationToken) =>
+                (await runner.ExecuteAsync(id, GameCommand.ReadHiddenRule(rule, author), cancellationToken)).ToResponse())
             .WithName("ReadHiddenRule");
 }

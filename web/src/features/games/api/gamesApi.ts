@@ -74,7 +74,7 @@ export const gamesApi = {
           { method: 'POST' },
         )
       case 'readHiddenRule':
-        return http<GameView>(`${base}/hidden-rules/${e(command.rule)}/reading`, { method: 'POST' })
+        return http<GameView>(`${base}/hidden-rules/${e(command.rule)}/reading${by(command.author)}`, { method: 'POST' })
       case 'endCondition':
         return http<GameView>(`${base}/end-conditions/${e(command.endCondition)}${by(command.author)}`, {
           method: 'POST',

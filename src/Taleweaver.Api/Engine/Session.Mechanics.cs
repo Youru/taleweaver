@@ -84,6 +84,7 @@ internal sealed partial class Session
                 break;
             case "removeInitiativeCard" when State.Encounter is not null && CardOf(action) is { } removed:
                 Encounter.FixedCards?.Remove(removed);
+                Encounter.LooseCards?.Remove(removed);
                 foreach (var figure in Encounter.Combatants)
                 {
                     figure.InitiativeCards.Remove(removed);
@@ -93,6 +94,9 @@ internal sealed partial class Session
                 break;
             case "modifyFigure" when State.Encounter is not null:
                 ModifyFigures(action);
+                break;
+            case "removeFigure" when State.Encounter is not null:
+                RemoveFigures(action);
                 break;
             default:
                 Log("manualAction", action.Text, Args(("do", action.Do), ("id", id)));
@@ -215,7 +219,10 @@ internal sealed partial class Session
             ? Find(instance)?.InitiativeCards.FirstOrDefault() ?? Encounter.Allies.FirstOrDefault(a => !a.Defeated && a.Id == instance)?.TrackCard
             : Member(WhoIs(action)) is { } member ? AdventurerCard + member.Name : null);
 
-    /// <summary>One more card, one more turn (p. 69); "fixed": never shuffled.</summary>
+    /// <summary>
+    /// One more card, one more turn (p. 69); "fixed": never shuffled. "card" alone: a card no figure holds;
+    /// with a family: the same card for each of its figures.
+    /// </summary>
     private void AddInitiativeCard(ScenarioAction action)
     {
         var encounter = Encounter;
@@ -234,9 +241,28 @@ internal sealed partial class Session
             // An adventurer's are told apart by their number
             card = Copy(AdventurerCard + member.Name);
         }
-        else if (named is not null && encounter.InitiativeTrack.Contains(named))
+        else if (named is not null && action.Family is { } family)
         {
+            // "It counts as a second Initiative Card for…": every figure of the family takes it
+            foreach (var one in Alive().Where(f => IsOfFamily(f, family) && !f.InitiativeCards.Contains(named)))
+            {
+                one.InitiativeCards.Add(named);
+                card = named;
+            }
+
+            if (card is null)
+            {
+                return;
+            }
+        }
+        else if (named is not null && action.Instance is null && action.Who is null)
+        {
+            // Held by no figure: it stays on the track all the same
             card = named;
+            if (!Alive().Any(f => f.InitiativeCards.Contains(named)) && encounter.LooseCards?.Contains(named) != true)
+            {
+                (encounter.LooseCards ??= []).Add(named);
+            }
         }
 
         if (card is null)
@@ -332,6 +358,7 @@ internal sealed partial class Session
         var author = _author;
         _author = AuthorOf(figure);
         Fire(e => e.Trigger.On == trigger
+                  && e.Trigger.Card is null
                   && (e.Trigger.Instance is null || e.Trigger.Instance == figure)
                   && (e.Trigger.Family is null || Find(figure)?.Family == e.Trigger.Family)
                   && (trigger != "turnEnd" || EndsOn(e.Trigger, figure)));

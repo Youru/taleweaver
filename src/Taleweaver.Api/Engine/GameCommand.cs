@@ -251,7 +251,8 @@ public sealed record GameCommand
     public static GameCommand MoveInitiative(string card, int by) => new() { Type = GameCommands.MoveInitiative, Card = card, Value = by };
 
     /// <summary>The GM reads a hidden rule whose moment only the table sees ("the first time she is hurt, read…").</summary>
-    public static GameCommand ReadHiddenRule(string rule) => new() { Type = GameCommands.ReadHiddenRule, Rule = rule };
+    public static GameCommand ReadHiddenRule(string rule, string? author = null) =>
+        new() { Type = GameCommands.ReadHiddenRule, Rule = rule, Author = author };
 
     public static GameCommand RevealArea(string area) => new() { Type = GameCommands.RevealArea, Area = area };
 

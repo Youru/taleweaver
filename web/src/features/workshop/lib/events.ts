@@ -70,6 +70,7 @@ export const TRIGGERS: Record<string, 'token' | 'round' | 'family' | 'area' | 'r
   counter: 'counter',
   enterTerrain: null,
   carriedLost: null,
+  damageReached: 'family',
 }
 
 /** The actions the workshop edits field by field; any other stays editable as JSON. */
@@ -118,6 +119,7 @@ export const ADVANCED_ACTIONS = {
   addInitiativeCard: { instance: '' },
   removeInitiativeCard: { card: '' },
   modifyFigure: { instance: '', stats: {} },
+  removeFigure: { family: '' },
   moveFigure: { family: '', at: { zone: '' }, text: {} },
   unlockAdventurer: { ref: '' },
 } as const

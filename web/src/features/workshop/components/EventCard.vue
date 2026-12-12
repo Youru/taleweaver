@@ -176,6 +176,14 @@ const actions = computed({
           @update:model-value="(v) => patchTrigger({ value: v ?? undefined })"
         />
       </template>
+      <InputNumber
+        v-if="event.trigger.on === 'damageReached'"
+        :model-value="event.trigger.value ?? null"
+        :min="1"
+        :placeholder="t('workshop.events.threshold')"
+        :aria-label="t('workshop.events.threshold')"
+        @update:model-value="(v) => patchTrigger({ value: v ?? undefined })"
+      />
     </div>
 
     <TextField

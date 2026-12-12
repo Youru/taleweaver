@@ -319,6 +319,83 @@ public class EncounterMechanicsTests
         game.State.Log.Where(l => l.Code == "aiInstruction").Select(l => l.Text!["en"]).Should().Equal("Dance.");
     }
 
+    // ---- The Encounter Initiative: a card no figure holds ----
+
+    [Fact]
+    public void ACardNoFigureHolds_StaysOnTheTrack_AndFiresItsTurnEveryRound()
+    {
+        var game = Game(Fight(Imps, start: """{"do":"addInitiativeCard","card":"hb:initiative/bell"}""", events: """
+            {"id":"rings","trigger":{"on":"turnStart","card":"hb:initiative/bell"},"actions":[{"do":"gainGold","amount":5}]},
+            {"id":"any","trigger":{"on":"turnStart","family":"imp"},"actions":[{"do":"gainXp","amount":1}]}
+            """));
+        game.Do(GameCommand.Defeat("imp-1"));
+        game.Encounter.InitiativeTrack.Should().Contain("hb:initiative/bell").And.NotContain("hb:initiative/imp");
+        var gold = game.State.Campaign.Gold;
+
+        game.PlayRound();
+        game.PlayRound();
+
+        game.State.Campaign.Gold.Should().Be(gold + 10);
+        SameWhenReplayed(game);
+    }
+
+    [Fact]
+    public void ASecondCardForAFamily_GivesEachOfItsFiguresASecondTurn()
+    {
+        var game = Game(Fight("""{"family":"imp"},{"family":"imp"}""",
+            start: """{"do":"addInitiativeCard","family":"imp","card":"hb:initiative/bell"}"""));
+
+        game.PlayRound();
+
+        game.State.Log.Count(l => l.Code == "figureTurn").Should().Be(4);
+        game.Do(GameCommand.Defeat("imp-1")).Do(GameCommand.Defeat("imp-2"));
+        game.Encounter.InitiativeTrack.Should().NotContain("hb:initiative/bell");
+    }
+
+    // ---- A total of Damage reached, a figure taken off the board ----
+
+    private const string AtTwoItFlees = """
+        {"id":"flees","trigger":{"on":"damageReached","family":"imp","value":2},"once":true,"actions":[{"do":"gainGold","amount":5},{"do":"removeFigure","family":"imp"}]}
+        """;
+
+    [Theory]
+    [InlineData(1, 0)]
+    [InlineData(2, 5)]
+    [InlineData(3, 5)]
+    public void DamageReached_FiresOnceTheTotalIsThere(int damage, int gold)
+    {
+        var game = Game(Fight(Imps, events: AtTwoItFlees));
+
+        game.Do(GameCommand.Damage("imp-1", damage));
+
+        game.State.Campaign.Gold.Should().Be(gold);
+        SameWhenReplayed(game);
+    }
+
+    [Fact]
+    public void RemoveFigure_IsNoDefeat()
+    {
+        var game = Game(Fight(Imps,
+            events: AtTwoItFlees + """,{"id":"fell","trigger":{"on":"combatantDefeated","family":"imp"},"actions":[{"do":"gainGold","amount":50}]}"""));
+
+        game.Do(GameCommand.Damage("imp-1", 4));
+
+        game.State.Campaign.Gold.Should().Be(5, "it left before the same blow could Defeat it");
+        game.Codes.Should().Contain("figureRemoved").And.NotContain("defeated");
+        game.Encounter.RoundLog.Defeated.Should().Be(0);
+        game.Encounter.InitiativeTrack.Should().NotContain("hb:initiative/imp");
+    }
+
+    [Fact]
+    public void RemoveFigure_TakesAnAllyAwayToo()
+    {
+        var game = Game(Fight("""{"family":"imp"},{"ref":"hb:combatant/guard","instance":"guard"}""", start: """{"do":"removeFigure","instance":"guard"}"""));
+
+        game.Encounter.Allies.Should().NotContain(a => !a.Defeated);
+        game.Encounter.InitiativeTrack.Should().NotContain("ally:hb:initiative/guard");
+        game.Codes.Should().Contain("figureRemoved").And.NotContain("allyDefeated");
+    }
+
     // ---- A21: opposing Espers ----
 
     [Fact]

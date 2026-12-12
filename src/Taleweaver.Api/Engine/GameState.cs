@@ -388,6 +388,9 @@ public sealed class EncounterState
     /// <summary>Cards never shuffled, and their place: front, back, or a number (1 first).</summary>
     public Dictionary<string, string>? FixedCards { get; set; }
 
+    /// <summary>Cards of the track no figure holds (the Encounter Initiative): they stay, and fire turnStart.</summary>
+    public List<string>? LooseCards { get; set; }
+
     /// <summary>The figures of the turn under way whose end is still to come.</summary>
     public List<string> TurnOf { get; set; } = [];
 

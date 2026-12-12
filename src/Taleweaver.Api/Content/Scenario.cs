@@ -626,10 +626,13 @@ public sealed record EventTrigger
     /// <summary>areaRevealed: only that area.</summary>
     public string? Area { get; init; }
 
-    /// <summary>counter: which one, and the threshold crossed.</summary>
+    /// <summary>counter: which one, and the threshold crossed; damageReached: the total Damage (<see cref="Value"/>).</summary>
     public string? Counter { get; init; }
 
     public int? Value { get; init; }
+
+    /// <summary>turnStart: an Initiative Card no figure holds ("When the Encounter Initiative Activates…").</summary>
+    public string? Card { get; init; }
 
     /// <summary>tokenActivated: only when the token is activated in this mode ("endTurnOn"…).</summary>
     public string? Mode { get; init; }
@@ -681,6 +684,9 @@ public sealed record HiddenRule
     public LocalizedText? Name { get; init; }
 
     public LocalizedText? Text { get; init; }
+
+    /// <summary>The GM may read it at any moment, even if an action reads it too ("if they strike first, read…").</summary>
+    public bool? ByHand { get; init; }
 
     /// <summary>Id of the hidden rule this one is a part of.</summary>
     public string? PartOf { get; init; }

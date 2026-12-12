@@ -349,6 +349,11 @@ internal sealed partial class Session
             FireTurn("turnStart", starting);
         }
 
+        if (encounter.LooseCards?.Contains(card) == true)
+        {
+            Fire(e => e.Trigger.On == "turnStart" && e.Trigger.Card == card);
+        }
+
         var figures = Alive().Where(c => c.InitiativeCards.Contains(card)).OrderBy(c => c.Number).Select(c => c.Instance).ToList();
         if (figures.Count > 0)
         {
@@ -816,7 +821,7 @@ internal sealed partial class Session
     private void RemoveUnusedCards()
     {
         var encounter = Encounter;
-        var used = Alive().SelectMany(c => c.InitiativeCards).ToHashSet();
+        var used = Alive().SelectMany(c => c.InitiativeCards).Concat(encounter.LooseCards ?? []).ToHashSet();
         for (var i = encounter.InitiativeTrack.Count - 1; i >= 0; i--)
         {
             var card = encounter.InitiativeTrack[i];
@@ -868,13 +873,26 @@ internal sealed partial class Session
             Log("wakes", args: Args(("instance", figure.Instance)));
         }
 
+        var before = figure.Damage;
         figure.Damage = Math.Max(0, figure.Damage + amount);
         figure.Attacked |= targeted && amount > 0;
         var health = MaxHealthOf(figure);
         Log("damage", args: Args(("instance", figure.Instance), ("amount", Number(amount)), ("damage", Number(figure.Damage)), ("health", Number(health))));
+        // Read before a Defeat by the same blow, which waits for what it triggers
+        var waiting = State.PendingActions.Count;
+        Fire(e => e.Trigger.On == "damageReached" && e.Trigger.Value is { } at && before < at && at <= figure.Damage
+                  && (e.Trigger.Instance is null || e.Trigger.Instance == figure.Instance)
+                  && (e.Trigger.Family is null || IsOfFamily(figure, e.Trigger.Family)));
         if (health is { } max && figure.Damage >= max)
         {
-            DefeatFigure(figure);
+            if (State.PendingActions.Count - waiting is > 0 and var triggered)
+            {
+                State.PendingActions.Insert(triggered, new ScenarioAction { Do = InternalActions.CheckFigure, Instance = figure.Instance });
+            }
+            else
+            {
+                DefeatFigure(figure);
+            }
         }
 
         return Result.Success();
@@ -1013,6 +1031,42 @@ internal sealed partial class Session
         Fire(e => e.Trigger.On == "combatantDefeated"
                   && (e.Trigger.Instance is null || e.Trigger.Instance == figure.Instance)
                   && (e.Trigger.Family is null || e.Trigger.Family == figure.Family || e.Trigger.Family == BaseFamilyOf(figure)));
+    }
+
+    /// <summary>removeFigure: "remove it from the board": not Defeated (no loot, no event), it is only gone.</summary>
+    private void RemoveFigures(ScenarioAction action)
+    {
+        if (action.Instance is { } named && Encounter.Allies.FirstOrDefault(a => a.Id == named && !a.Defeated) is { } ally)
+        {
+            DropCarriedBy(AllyPrefix + ally.Id, ally.Position);
+            LeaveBoard(ally);
+            Log("figureRemoved", args: Args(("instance", NameOf(ally))));
+            return;
+        }
+
+        if (action.Instance is null && action.Family is null)
+        {
+            Log("manualAction", action.Text, Args(("do", action.Do)));
+            return;
+        }
+
+        foreach (var figure in Alive().Where(f => action.Instance is { } id ? f.Instance == id : IsOfFamily(f, action.Family!)).ToList())
+        {
+            CutTethers(figure.Instance);
+            DropCarriedBy(figure.Instance, figure.Position);
+            figure.Defeated = true;
+            figure.AbilityTokens = null;
+            figure.Effects.Clear();
+            figure.Aggro = false;
+            if (State.Prompt?.Instance == figure.Instance && State.Prompt.Kind == PromptKinds.AiCondition)
+            {
+                State.Prompt = null;
+            }
+
+            Log("figureRemoved", args: Args(("instance", figure.Instance)));
+        }
+
+        RemoveUnusedCards();
     }
 
     private void RestoreCombatant(ScenarioAction action, int damage)

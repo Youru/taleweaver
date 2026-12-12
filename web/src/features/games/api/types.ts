@@ -410,7 +410,7 @@ export type EncounterCommand =
   /** mode: one of the token's activation modes (an Exit both read and won); none: its first. */
   | { type: 'activateToken'; token: string; author?: string | null; mode?: string }
   /** The GM reads a hidden rule that nothing in the app triggers. */
-  | { type: 'readHiddenRule'; rule: string }
+  | { type: 'readHiddenRule'; rule: string; author?: string | null }
   | { type: 'endCondition'; endCondition: string; author?: string | null }
   | { type: 'spend'; figure: string; action: string }
   | { type: 'react'; figure: string; kind: string; against?: string }

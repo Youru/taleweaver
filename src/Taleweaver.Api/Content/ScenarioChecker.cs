@@ -44,7 +44,7 @@ public static partial class ScenarioChecker
         "appendAiStep", "revealArea", "placeDiagram", "addEndCondition", "endEncounter", "addUrgency",
         "restoreCombatant", "replaceInitiativeCard", "defeatAdventurer", "reviveAdventurer", "navigate", "addVar", "branch", "askNumber",
         "abraxis", "unlockUpgrade", "joinParty", "leaveParty", "setInjured", "setUnselectable", "setActiveGroup",
-        "carry", "dropCarried", "loseCarried", "setCounter", "addCounter", "removeCounter", "drawAdventurers", "splitParty", "delay", "cancelDelay", "dealInitiative", "moveInitiative", "addInitiativeCard", "removeInitiativeCard", "modifyFigure",
+        "carry", "dropCarried", "loseCarried", "setCounter", "addCounter", "removeCounter", "drawAdventurers", "splitParty", "delay", "cancelDelay", "dealInitiative", "moveInitiative", "addInitiativeCard", "removeInitiativeCard", "modifyFigure", "removeFigure",
         "moveFigure", "unlockAdventurer",
     };
 
@@ -52,7 +52,7 @@ public static partial class ScenarioChecker
     public static readonly IReadOnlySet<string> Triggers = new HashSet<string>
     {
         "tokenActivated", "encounterStart", "roundStart", "roundEnd", "combatantDefeated", "adventurerDefeated",
-        "areaRevealed", "hiddenRuleRead", "turnStart", "turnEnd", "counter", "enterTerrain", "carriedLost",
+        "areaRevealed", "hiddenRuleRead", "turnStart", "turnEnd", "counter", "enterTerrain", "carriedLost", "damageReached",
     };
 
     /// <summary>The Terrains a square may have (rulebook Table 7).</summary>
@@ -688,6 +688,11 @@ public static partial class ScenarioChecker
                 if (ev.Trigger.On == "areaRevealed" && ev.Trigger.Area is { } area && !areas.Contains(area))
                 {
                     Error("UnknownArea", $"{id}/{ev.Id}", $"unknown fog area '{area}'");
+                }
+
+                if (ev.Trigger.On == "damageReached" && (ev.Trigger.Value is not > 0 || (ev.Trigger.Family ?? ev.Trigger.Instance) is null))
+                {
+                    Error("IncompleteTrigger", $"{id}/{ev.Id}", "damageReached needs a value above 0, and a family or an instance");
                 }
 
                 CheckPlaceTrigger($"{id}/{ev.Id}", ev, encounter, laidTiles);

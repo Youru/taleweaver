@@ -9,9 +9,9 @@ describe('rulesReadByHand', () => {
       type: 'encounter',
       tokens: {},
       endConditions: [],
-      hiddenRules: [{ id: 'by-event' }, { id: 'by-choice' }, { id: 'by-hand' }, { id: 'by-hand-a', partOf: 'by-hand' }],
+      hiddenRules: [{ id: 'by-event' }, { id: 'by-choice' }, { id: 'both', byHand: true }, { id: 'by-hand' }, { id: 'by-hand-a', partOf: 'by-hand' }],
       events: [
-        { id: 'one', actions: [{ do: 'readHiddenRule', rule: 'by-event' }] },
+        { id: 'one', actions: [{ do: 'readHiddenRule', rule: 'by-event' }, { do: 'readHiddenRule', rule: 'both' }] },
         {
           id: 'two',
           actions: [{ do: 'askChoice', options: [{ actions: [{ do: 'readHiddenRule', rule: 'by-choice' }] }] }],
@@ -20,7 +20,7 @@ describe('rulesReadByHand', () => {
       ],
     } as unknown as ScenarioNode
 
-    expect(rulesReadByHand(node).map((r) => r.id)).toEqual(['by-hand'])
+    expect(rulesReadByHand(node).map((r) => r.id)).toEqual(['both', 'by-hand'])
     expect(rulesReadByHand(undefined)).toEqual([])
   })
 })

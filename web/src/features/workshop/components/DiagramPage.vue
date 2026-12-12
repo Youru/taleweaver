@@ -35,9 +35,12 @@ const outside = inject(OUTSIDE_RANGE, () => false)
 const header = computed(() => ({ backgroundImage: `url('${templateArt('top/red-header.png')}')` }))
 // A narrow box when the diagram lays few kinds of pieces, as in the books
 const columns = computed(() => setupColumns(props.setup, Math.min(3, Math.max(1, props.setup.length))))
-/** Long rules take a column of their own beside the board, as in the books: under it they left it no room. */
-const LONG_RULES = 1800
-const beside = computed(() => props.rules.reduce((n, r) => n + r.name.length + r.text.length, 0) > LONG_RULES)
+/**
+ * Long rules take a column of their own beside the board, as in the books: under it they left it no room.
+ * Sooner beside a wide Setup box, which leaves them half the width.
+ */
+const longRules = computed(() => (columns.value.length > 2 ? 900 : 1800))
+const beside = computed(() => props.rules.reduce((n, r) => n + r.name.length + r.text.length, 0) > longRules.value)
 const bullets = (text: string) => text.replace(/\s+◆/g, '\n◆')
 </script>
 

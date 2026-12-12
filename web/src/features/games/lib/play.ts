@@ -65,6 +65,7 @@ export function withAuthor(command: EncounterCommand, author: string | null): En
       break
     case 'activateToken':
     case 'endCondition':
+    case 'readHiddenRule':
       break
     default:
       return command

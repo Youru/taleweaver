@@ -458,6 +458,9 @@ internal static class InternalActions
     /// <summary>After what a fall triggered (it may bring the Adventurer back): the party all Defeated loses.</summary>
     public const string CheckParty = "checkParty";
 
+    /// <summary>After what a total of Damage triggered (it may take the figure away): Defeated if still there.</summary>
+    public const string CheckFigure = "checkFigure";
+
     /// <summary>After what the start of the round triggered, questions included: the first turn.</summary>
     public const string FirstTurn = "firstTurn";
 

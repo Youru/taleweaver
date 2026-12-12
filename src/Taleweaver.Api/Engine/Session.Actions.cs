@@ -40,6 +40,12 @@ internal sealed partial class Session
             case InternalActions.CheckParty:
                 LoseWhenAllDefeated();
                 break;
+            case InternalActions.CheckFigure
+                when State.Encounter is { Ended: false } && Find(action.Instance) is { Defeated: false } hurt && hurt.Damage >= MaxHealthOf(hurt):
+                DefeatFigure(hurt);
+                break;
+            case InternalActions.CheckFigure:
+                break;
             case InternalActions.FirstTurn:
                 Encounter.CurrentTurn = Math.Max(0, Encounter.CurrentTurn);
                 BeginTurn();
@@ -70,7 +76,7 @@ internal sealed partial class Session
                 AdvanceTurn();
                 break;
             case "setCounter" or "addCounter" or "removeCounter" or "drawAdventurers" or "splitParty" or "delay" or "cancelDelay"
-                or "dealInitiative" or "moveInitiative" or "addInitiativeCard" or "removeInitiativeCard" or "modifyFigure":
+                or "dealInitiative" or "moveInitiative" or "addInitiativeCard" or "removeInitiativeCard" or "modifyFigure" or "removeFigure":
                 DoMechanic(action);
                 break;
             case InternalActions.AskStatus:
