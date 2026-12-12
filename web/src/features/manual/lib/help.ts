@@ -3,6 +3,7 @@ const sectionOf: Record<string, string> = {
   home: 'overview',
   play: 'encounter',
   table: 'table',
+  gallery: 'table',
   crawl: 'crawl',
   company: 'crawl',
   rules: 'rules',

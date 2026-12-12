@@ -41,7 +41,7 @@ export function isHostDevice(hostname: string = window.location.hostname): boole
 export function screenHome(path: string, link: ScreenLink | undefined, host: boolean): string | undefined {
   if (host || !link) return undefined
   const game = `/games/${link.gameId}`
-  const hostOnly = path === '/' || path.startsWith('/workshop')
+  const hostOnly = path === '/' || path === '/gallery' || path.startsWith('/workshop')
   if (link.role === 'table') return hostOnly || path.startsWith('/games/') ? '/table' : undefined
   return hostOnly || (path.startsWith('/games/') && path !== game) ? game : undefined
 }

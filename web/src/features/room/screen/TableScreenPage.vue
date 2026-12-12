@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
 import { useQueryClient } from '@tanstack/vue-query'
 import Button from 'primevue/button'
 import Message from 'primevue/message'
 import ProgressSpinner from 'primevue/progressspinner'
+import { PictureWall } from '@/features/gallery'
 import { InitiativeTrack, PauseScreen, type EncounterState } from '@/features/games'
 import { BoardCanvas, boardLayout, useBoardPieces } from '@/features/table'
 import { assetUrl } from '@/shared/api/assets'
@@ -32,7 +33,7 @@ const token = link?.role === 'table' ? link.token : undefined
 const view = ref<TableScreenView>()
 const cut = ref<'closed' | 'unlinked' | undefined>(token ? undefined : 'unlinked')
 const offline = ref(false)
-const shown = ref<{ image: string; caption?: string | null } | null>(null)
+const shown = ref<{ image: string; caption?: string | null; rotation?: number } | null>(null)
 
 let asked = 0
 async function load() {
@@ -78,6 +79,14 @@ const layout = computed(() => {
   const board = encounter.value && asBoard(encounter.value)
   return board ? boardLayout(board.node, board.encounter, pieces.data.value) : undefined
 })
+/** The pictures left on show take the whole screen; the board is one touch away. */
+const displayed = computed(() => view.value?.display ?? [])
+const onBoard = ref(false)
+watch(
+  () => displayed.value.map((p) => p.image).join('|'),
+  () => (onBoard.value = false),
+)
+const onWall = computed(() => displayed.value.length > 0 && !onBoard.value)
 const party = computed(() => view.value?.party.filter((member) => member.active) ?? [])
 </script>
 
@@ -96,6 +105,14 @@ const party = computed(() => view.value?.party.filter((member) => member.active)
           {{ t('room.player.urgency', { urgency: encounter.urgency }) }}
         </p>
         <Button
+          v-if="displayed.length"
+          :label="t(onWall ? 'gallery.toBoard' : 'gallery.toPictures')"
+          :icon="onWall ? 'pi pi-map' : 'pi pi-images'"
+          severity="secondary"
+          text
+          @click="onBoard = !onBoard"
+        />
+        <Button
           :label="language === 'fr' ? 'EN' : 'FR'"
           :aria-label="t('app.language')"
           severity="secondary"
@@ -104,17 +121,18 @@ const party = computed(() => view.value?.party.filter((member) => member.active)
         />
       </header>
       <Message v-if="offline" severity="warn" :closable="false">{{ t('screens.offline') }}</Message>
-      <InitiativeTrack v-if="encounter && encounter.round > 0" :encounter="track" large />
+      <PictureWall v-if="onWall" class="board" :pictures="displayed" @select="shown = $event" />
+      <InitiativeTrack v-if="!onWall && encounter && encounter.round > 0" :encounter="track" large />
       <BoardCanvas
-        v-if="layout"
+        v-if="!onWall && layout"
         class="board"
         :layout="layout"
         :selected="null"
         :label="t('room.player.boardTab')"
         readonly
       />
-      <p v-else class="center">{{ t(encounter ? 'room.player.noBoard' : 'screens.noEncounter') }}</p>
-      <ul v-if="party.length" class="party">
+      <p v-else-if="!onWall" class="center">{{ t(encounter ? 'room.player.noBoard' : 'screens.noEncounter') }}</p>
+      <ul v-if="party.length && !onWall" class="party">
         <li v-for="member in party" :key="member.name" :class="{ down: member.defeated }">
           <strong>{{ member.name }}</strong>
           <span
@@ -130,7 +148,11 @@ const party = computed(() => view.value?.party.filter((member) => member.active)
       <ProgressSpinner v-else :aria-label="t('common.loading')" />
     </div>
     <button v-if="shown" type="button" class="shown" @click="shown = null">
-      <img :src="assetUrl(shown.image, 1280)" :alt="shown.caption ?? ''" />
+      <img
+        :src="assetUrl(shown.image, 1280)"
+        :alt="shown.caption ?? ''"
+        :style="shown.rotation ? { transform: `rotate(${shown.rotation}deg)` } : undefined"
+      />
       <strong v-if="shown.caption">{{ shown.caption }}</strong>
       <small>{{ t('room.player.tapToClose') }}</small>
     </button>

@@ -18,7 +18,8 @@ public sealed record ScreensView(bool Gm, int Tables, IReadOnlyList<string> Wait
 
 /// <summary>
 /// The table's screen, by white list: what everybody around it sees. No seat, no item, no prompt, no journal, and
-/// no combatant card (its AI is on it): the board draws standees.
+/// no combatant card (its AI is on it): the board draws standees. <see cref="Display"/>: the pictures the GM chose to
+/// leave on show, combatant cards included.
 /// </summary>
 public sealed record TableScreenView(
     long Version,
@@ -27,7 +28,8 @@ public sealed record TableScreenView(
     IReadOnlyList<PartyMemberView> Party,
     PlayerEncounter? Encounter,
     string? Cards,
-    bool Paused)
+    bool Paused,
+    IReadOnlyList<DisplayedPicture>? Display = null)
 {
     public static TableScreenView Of(PlayerView view) => new(
         view.Version,
@@ -43,5 +45,6 @@ public sealed record TableScreenView(
                 AllyOptions = [],
             },
         view.Cards,
-        view.Paused);
+        view.Paused,
+        view.Display);
 }

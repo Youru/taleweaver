@@ -27,7 +27,8 @@ public sealed record PlayerView(
     IReadOnlyList<UpgradeOffer> Upgrades,
     PartyPreparation? Preparation,
     string? Cards = null,
-    bool Paused = false);
+    bool Paused = false,
+    IReadOnlyList<DisplayedPicture>? Display = null);
 
 /// <summary>The seat as its phone knows it.</summary>
 public sealed record PlayerSeat(string Id, string DisplayName, string Color, string? Followed);

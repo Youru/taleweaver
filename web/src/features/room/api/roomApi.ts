@@ -10,6 +10,7 @@ import type {
   TableScreenView,
 } from './types'
 import type { ScreenLink } from '@/shared/lib/screen'
+import type { DisplayedPicture } from '@/shared/lib/showToPlayers'
 
 const e = encodeURIComponent
 const seat = (token: string) => ({ Authorization: `Seat ${token}` })
@@ -38,6 +39,8 @@ export const roomGmApi = {
     http<RoomView>(`/api/games/${e(gameId)}/room/settings`, { method: 'PUT', body: { autonomy } }),
   show: (gameId: string, image: string, caption?: string, seat?: string) =>
     http<void>(`/api/games/${e(gameId)}/room/show`, { method: 'POST', body: { image, caption, seat } }),
+  display: (gameId: string, pictures: DisplayedPicture[]) =>
+    http<RoomView>(`/api/games/${e(gameId)}/room/display`, { method: 'PUT', body: { pictures } }),
   createScreen: (gameId: string, role: ScreenRole) =>
     http<{ token: string }>(`/api/games/${e(gameId)}/room/screens/${role}`, { method: 'POST' }),
   revokeScreens: (gameId: string, role: ScreenRole) =>

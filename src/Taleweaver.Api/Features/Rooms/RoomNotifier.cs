@@ -106,7 +106,7 @@ public sealed class RoomNotifier : IGameObserver
         }
 
         var view = PlayerViewProjector.Project(game.Id, game.UpdatedAt.ToUnixTimeMilliseconds(), game.State, scenario?.Title, adventurers, room, seat, catalog, scenario, played);
-        return view with { Cards = await _cards.FingerprintAsync(game, cancellationToken), Paused = game.Table.Paused };
+        return view with { Cards = await _cards.FingerprintAsync(game, cancellationToken), Paused = game.Table.Paused, Display = room?.Display };
     }
 
     private async Task RoomChangedAsync(Room room)

@@ -19,7 +19,8 @@ import { DuelDialog } from '@/features/duel'
 import { RoomPanel, roomGmApi } from '@/features/room'
 import { ApiError } from '@/shared/api/http'
 import { isHostDevice } from '@/shared/lib/screen'
-import { showToPlayersKey, type ShowToPlayers } from '@/shared/lib/showToPlayers'
+import { showToPlayersKey, type DisplayedPicture, type ShowToPlayers } from '@/shared/lib/showToPlayers'
+import { GamePicturesDialog } from '@/features/gallery'
 import { InventoryDialog } from '@/features/inventory'
 import { useScenario } from '@/features/scenarios'
 import { boardLayout, TableSelection, TableView, useBoardPieces, type Selection } from '@/features/table'
@@ -264,6 +265,9 @@ const pendingRequests = ref(0)
 /** While the room is open, the cards of the page can be shown on the phones (room-spec §7.5). */
 const roomIsOpen = ref(false)
 const players = ref<{ id: string; name: string }[]>([])
+/** The pictures left on the players' screens. */
+const display = ref<DisplayedPicture[]>([])
+const picturesOpen = ref(false)
 const sheetOpen = ref(false)
 /** The scenario being read: the Bounty's, during one. */
 const readScenario = computed(() => state.value?.bounty?.scenario ?? game.data.value?.scenario ?? '')
@@ -273,7 +277,14 @@ provide(
   showToPlayersKey,
   computed<ShowToPlayers | null>(() =>
     roomIsOpen.value
-      ? { players: players.value, show: (image, caption, player) => roomGmApi.show(props.id, image, caption, player) }
+      ? {
+          players: players.value,
+          show: (image, caption, player) => roomGmApi.show(props.id, image, caption, player),
+          display: display.value,
+          setDisplay: async (pictures) => {
+            display.value = (await roomGmApi.display(props.id, pictures)).display
+          },
+        }
       : null,
   ),
 )
@@ -391,6 +402,7 @@ function moveFigure(figure: string, to: Cell) {
           :preparing="!!state.preparation"
           :to-hand-out="toHandOut"
           :requests="pendingRequests"
+          :on-show="roomIsOpen ? display.length : 0"
           :revealed="state.campaign.revealedHiddenCards.length"
           :can-undo="game.data.value.canUndo && !command.isPending.value"
           :undo-blocked="!!game.data.value.undoBlocked"
@@ -399,6 +411,7 @@ function moveFigure(figure: string, to: Cell) {
           @inventory="inventoryOpen = true"
           @room="roomOpen = true"
           @screens="screensOpen = true"
+          @pictures="picturesOpen = true"
           @sheet="sheetOpen = true"
         />
       </Teleport>
@@ -501,6 +514,13 @@ function moveFigure(figure: string, to: Cell) {
         @pending="(count) => (pendingRequests = count)"
         @players="(list) => (players = list)"
         @open="(open) => (roomIsOpen = open)"
+        @display="(pictures) => (display = pictures)"
+      />
+      <GamePicturesDialog
+        v-model:open="picturesOpen"
+        :game-id="id"
+        :version="game.dataUpdatedAt.value"
+        @room="roomOpen = true"
       />
       <InventoryDialog
         v-model:open="inventoryOpen"

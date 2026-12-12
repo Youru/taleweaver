@@ -13,6 +13,9 @@ public sealed partial class RoomService(RoomStore store, TimeProvider time)
 {
     public const int MaxSeats = 8;
 
+    /// <summary>More cards than this on one screen can no longer be read.</summary>
+    public const int MaxDisplayed = 12;
+
     /// <summary>No 0/O/1/I/L: nothing to mistake when read aloud or typed on a phone.</summary>
     private const string CodeAlphabet = "ABCDEFGHJKMNPQRSTUVWXYZ";
 
@@ -51,6 +54,10 @@ public sealed partial class RoomService(RoomStore store, TimeProvider time)
         public static readonly Error TooManyTables = Error.Conflict("Rooms.TooManyTables", $"The room already has {MaxTables} table screens.");
 
         public static readonly Error OfficeRoom = Error.Conflict("Rooms.Office", "This room is a company's office: join it to vote for a contract.");
+
+        public static readonly Error InvalidImage = Error.Validation("Rooms.InvalidImage", "Only a picture of the game (assets/…) can be shown.");
+
+        public static readonly Error TooManyDisplayed = Error.Validation("Rooms.TooManyDisplayed", $"At most {MaxDisplayed} pictures can stay on show.");
 
         public static readonly Error InvalidName = Error.Validation("Rooms.InvalidName", "A name of 1 to 24 characters is needed.");
     }
@@ -274,6 +281,43 @@ public sealed partial class RoomService(RoomStore store, TimeProvider time)
         return outcome;
     }
 
+    /// <summary>The pictures left on show to the players (an empty list clears the screens); kept with the room.</summary>
+    public async Task<Result<Room>> DisplayAsync(string gameId, IReadOnlyList<DisplayedPicture> pictures, CancellationToken cancellationToken)
+    {
+        if (pictures.Any(p => !IsPicture(p.Image)))
+        {
+            return Errors.InvalidImage;
+        }
+
+        var shown = pictures.DistinctBy(p => p.Image).ToList();
+        if (shown.Count > MaxDisplayed)
+        {
+            return Errors.TooManyDisplayed;
+        }
+
+        var room = await Locked(rooms =>
+        {
+            if (rooms.GetValueOrDefault(gameId) is not { IsOpen: true } room)
+            {
+                return null;
+            }
+
+            room.Display = shown;
+            return room;
+        });
+        if (room is null)
+        {
+            return Errors.NoRoom(gameId);
+        }
+
+        await SaveAndNotify(room, cancellationToken);
+        return room;
+    }
+
+    /// <summary>A path of the assets folder, and nothing outside it.</summary>
+    public static bool IsPicture(string? image) =>
+        image is not null && image.StartsWith("assets/", StringComparison.Ordinal) && !image.Contains("..", StringComparison.Ordinal);
+
     public async Task<Result<Room>> RemoveSeatAsync(string gameId, string seatId, CancellationToken cancellationToken)
     {
         var outcome = await Locked<Result<Room>>(rooms =>
@@ -373,7 +417,8 @@ public sealed partial class RoomService(RoomStore store, TimeProvider time)
         // Every pending request, then the last answered ones, newest first
         room.Requests.Where(r => r.Status == RequestStatus.Pending)
             .Concat(room.Requests.Where(r => r.Status != RequestStatus.Pending).TakeLast(15).Reverse())
-            .ToList());
+            .ToList(),
+        room.Display);
 
     /// <summary>Lets the hub tell the GM a phone came or went.</summary>
     public Task NotifyAsync(Room room) => Changed?.Invoke(room) ?? Task.CompletedTask;

@@ -30,6 +30,9 @@ public sealed class Room
     /// <summary>What players may do without the GM (room-spec §6.3).</summary>
     public string Autonomy { get; set; } = RoomAutonomy.ValidateAll;
 
+    /// <summary>The pictures left on show on the phones and the table screens. Replaced, never edited in place.</summary>
+    public List<DisplayedPicture> Display { get; set; } = [];
+
     /// <summary>The players' requests, pending first in the GM's queue, then the last answered ones.</summary>
     public List<PlayerRequest> Requests { get; set; } = [];
 
@@ -47,6 +50,9 @@ public sealed class Room
     /// <summary>The key of a company's office room: never a game id (those are 32 hex digits).</summary>
     public static string OfficeKey(string companyId) => "office" + companyId;
 }
+
+/// <summary>A picture the GM leaves on show ("assets/…"), turned by <see cref="Rotation"/> degrees to be read.</summary>
+public sealed record DisplayedPicture(string Image, string? Caption = null, int Rotation = 0);
 
 public static class RoomStatus
 {
@@ -86,7 +92,8 @@ public sealed record RoomView(
     IReadOnlyList<string> LanAddresses,
     ScreensView Screens,
     string Autonomy,
-    IReadOnlyList<PlayerRequest> Requests);
+    IReadOnlyList<PlayerRequest> Requests,
+    IReadOnlyList<DisplayedPicture> Display);
 
 public sealed record SeatView(string Id, string DisplayName, string Color, IReadOnlyList<string> Adventurers, string? Followed, DateTimeOffset LastSeen, bool Connected, IReadOnlyList<string> Trusted);
 

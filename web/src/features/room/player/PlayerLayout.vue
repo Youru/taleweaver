@@ -6,6 +6,7 @@ import Message from 'primevue/message'
 import { useAdventurers, useItems } from '@/features/catalog'
 import { formatLog, GameJournal, PauseScreen } from '@/features/games'
 import { RulesBrowser } from '@/features/reference'
+import Badge from 'primevue/badge'
 import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
 import SelectButton from 'primevue/selectbutton'
@@ -46,6 +47,15 @@ if (!props.view.impersonated) useWakeLock(settings)
 const settingsOpen = ref(false)
 // The rules, any time: before the departure, waiting, in play (rules-spec §4)
 const rulesOpen = ref(false)
+// The pictures the GM leaves on show, read at one's own pace
+const displayOpen = ref(false)
+const displayed = computed(() => props.view.display ?? [])
+watch(
+  () => displayed.value.length,
+  (count) => {
+    if (!count) displayOpen.value = false
+  },
+)
 const ruleTyped = ref('')
 const ruleSection = ref('')
 const languages = [
@@ -96,9 +106,7 @@ watch([() => current.value?.name, healthLeft], ([name, left], [before, previous]
 // The GM's answer to a request (room-spec §6.2): a short line that fades, longer when refused.
 // In an encounter one takes from an adjacent ally, and never gives (rulebook p. 46)
 const others = computed(() =>
-  props.view.encounter && !props.view.encounter.ended
-    ? []
-    : props.view.party.filter((p) => !p.mine).map((p) => p.name),
+  props.view.encounter && !props.view.encounter.ended ? [] : props.view.party.filter((p) => !p.mine).map((p) => p.name),
 )
 const answer = ref<{ ok: boolean; text: string } | null>(null)
 let answerTimer: ReturnType<typeof setTimeout> | undefined
@@ -242,6 +250,17 @@ function touchEnd(event: TouchEvent) {
       <span class="who">
         <span class="dot" aria-hidden="true" />
         {{ view.impersonated ? t('room.player.gm') : view.seat?.displayName }}
+      </span>
+      <span v-if="displayed.length" class="on-show">
+        <Button
+          icon="pi pi-images"
+          text
+          rounded
+          :aria-label="t('gallery.shared', { n: displayed.length })"
+          :title="t('gallery.shared', { n: displayed.length })"
+          @click="displayOpen = true"
+        />
+        <Badge :value="displayed.length" aria-hidden="true" />
       </span>
       <Button
         icon="pi pi-question-circle"
@@ -424,6 +443,24 @@ function touchEnd(event: TouchEvent) {
     >
       <RulesBrowser v-model:typed="ruleTyped" v-model:section="ruleSection" player />
     </Dialog>
+    <Dialog
+      v-model:visible="displayOpen"
+      modal
+      :header="t('gallery.shared', { n: displayed.length })"
+      :style="{ width: '100vw', height: '100dvh', maxHeight: '100dvh', margin: 0 }"
+      :content-style="{ flex: 1, minHeight: 0, padding: '0 0.6rem 0.6rem' }"
+    >
+      <figure v-for="picture in displayed" :key="picture.image" class="displayed">
+        <figcaption>{{ picture.caption }}</figcaption>
+        <div :class="{ sideways: picture.rotation % 180 !== 0 }">
+          <img
+            :src="assetUrl(picture.image, 1280)"
+            :alt="picture.caption ?? ''"
+            :style="picture.rotation ? { transform: `rotate(${picture.rotation}deg)` } : undefined"
+          />
+        </div>
+      </figure>
+    </Dialog>
     <Dialog v-model:visible="settingsOpen" modal dismissable-mask :header="t('room.player.settings.title')">
       <div class="settings">
         <label><ToggleSwitch v-model="settings.vibrate" /> {{ t('room.player.settings.vibrate') }}</label>
@@ -458,6 +495,31 @@ function touchEnd(event: TouchEvent) {
 </template>
 
 <style scoped>
+.on-show {
+  position: relative;
+}
+.on-show .p-badge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  pointer-events: none;
+}
+.displayed {
+  margin: 0 0 1rem;
+  text-align: center;
+}
+.displayed img {
+  max-width: 100%;
+}
+/* A card stored on its side, turned in a square so that it keeps its place */
+.displayed .sideways {
+  aspect-ratio: 1;
+}
+.displayed .sideways img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
 .journal {
   padding: 0.5rem 0.75rem 1rem;
 }

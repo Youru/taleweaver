@@ -10,6 +10,7 @@ import type {
 } from '@/features/games'
 import type { BoardMap, MapTile } from '@/features/scenarios'
 import type { LocalizedText } from '@/shared/lib/localized'
+import type { DisplayedPicture } from '@/shared/lib/showToPlayers'
 
 /** The room as the GM sees it (GET /api/games/{id}/room). */
 export interface RoomView {
@@ -23,6 +24,8 @@ export interface RoomView {
   autonomy: Autonomy
   /** Every pending request, then the last answered ones, newest first. */
   requests: PlayerRequest[]
+  /** The pictures left on the players' screens. */
+  display: DisplayedPicture[]
 }
 
 export type ScreenRole = 'gm' | 'table'
@@ -43,6 +46,8 @@ export interface TableScreenView {
   encounter?: PlayerEncounter | null
   cards?: string | null
   paused: boolean
+  /** The pictures the GM leaves on show. */
+  display?: DisplayedPicture[] | null
 }
 
 /** What players may do without the GM (room-spec §6.3). */
@@ -138,6 +143,8 @@ export interface PlayerView {
   preparation?: PartyPreparation | null
   /** The GM paused the game. */
   paused?: boolean
+  /** The pictures the GM leaves on show. */
+  display?: DisplayedPicture[] | null
 }
 
 /** The encounter as the table sees it: never the AI, the hidden rules nor the end conditions. */

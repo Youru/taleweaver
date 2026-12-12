@@ -241,6 +241,7 @@ public sealed class PhoneCards(RoomService rooms, IGameStore games, IContentStor
             }
 
             await AddAsync(sight, game, cancellationToken);
+            room.Display.ForEach(picture => sight.Show(picture.Image));
             foreach (var picture in _shown.TryGetValue(room.GameId, out var shown) ? shown.Keys : [])
             {
                 sight.Show(picture);

@@ -24,6 +24,9 @@ public static class RoomEndpoints
     /// <summary>A picture to show (an asset path, "assets/…"), with a line under it; to one seat or to all.</summary>
     public sealed record ShowRequest(string Image, string? Caption = null, string? Seat = null);
 
+    /// <summary>What stays on show, whole: it replaces what was there.</summary>
+    public sealed record DisplayRequest(IReadOnlyList<DisplayedPicture>? Pictures);
+
     public sealed record SettingsRequest(string Autonomy);
 
     public sealed record SeatUpdate(string? DisplayName, string? Color, string? Followed);
@@ -134,9 +137,9 @@ public static class RoomEndpoints
                     return RoomService.Errors.NoRoom(id).ToProblem();
                 }
 
-                if (!request.Image.StartsWith("assets/", StringComparison.Ordinal) || request.Image.Contains("..", StringComparison.Ordinal))
+                if (!RoomService.IsPicture(request.Image))
                 {
-                    return Error.Validation("Rooms.InvalidImage", "Only a picture of the game (assets/…) can be shown.").ToProblem();
+                    return RoomService.Errors.InvalidImage.ToProblem();
                 }
 
                 var seats = room.Seats.Where(s => request.Seat is null || s.Id == request.Seat).ToList();
@@ -149,6 +152,10 @@ public static class RoomEndpoints
                 return TypedResults.NoContent();
             })
             .WithName("ShowToPlayers");
+        // The pictures left on show: every phone and table screen keeps them until the GM changes them
+        group.MapPut("/display", async Task<Results<Ok<RoomView>, ProblemHttpResult>> (string id, DisplayRequest request, RoomService rooms, CancellationToken ct) =>
+                ToResponse(await rooms.DisplayAsync(id, request.Pictures ?? [], ct), rooms))
+            .WithName("SetRoomDisplay");
         // The GM plays an adventurer as a player, in a tab of their own (room-spec §7): no seat, no room needed.
         group.MapGet("/impersonate/{adventurer}", async Task<Results<Ok<PlayerView>, ProblemHttpResult>> (
                 string id, string adventurer, GameRunner runner, RoomService rooms, RoomNotifier notifier, CancellationToken ct) =>

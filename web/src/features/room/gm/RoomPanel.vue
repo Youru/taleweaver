@@ -14,6 +14,7 @@ import { useDisciplines, useItems } from '@/features/catalog'
 import { gameKeys, type AdventurerState, type HeldBy, type OwnedItem } from '@/features/games'
 import { pick } from '@/shared/lib/localized'
 import { usePreferences } from '@/shared/lib/preferences'
+import type { DisplayedPicture } from '@/shared/lib/showToPlayers'
 import { storeToRefs } from 'pinia'
 import { isHostDevice } from '@/shared/lib/screen'
 import ScreensDialog from './ScreensDialog.vue'
@@ -142,6 +143,7 @@ const emit = defineEmits<{
   players: [players: { id: string; name: string }[]]
   pending: [count: number]
   open: [open: boolean]
+  display: [pictures: DisplayedPicture[]]
 }>()
 watch(isOpen, (value) => emit('open', value), { immediate: true })
 
@@ -193,6 +195,7 @@ watch(
 watch(room, (value) => emit('players', value?.seats.map((seat) => ({ id: seat.id, name: seat.displayName })) ?? []), {
   immediate: true,
 })
+watch(room, (value) => emit('display', value?.display ?? []), { immediate: true })
 useRoomHub(
   `game=${encodeURIComponent(props.gameId)}`,
   {

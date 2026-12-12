@@ -63,6 +63,7 @@ export const router = createRouter({
       component: () => import('@/features/crawl/pages/CompanyPage.vue'),
       props: true,
     },
+    { path: '/gallery', name: 'gallery', component: () => import('@/features/gallery/pages/GalleryPage.vue') },
     { path: '/manual', name: 'manual', component: () => import('@/features/manual/pages/ManualPage.vue') },
     { path: '/rules', name: 'rules', component: () => import('@/features/reference/pages/RulesPage.vue') },
     {

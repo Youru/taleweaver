@@ -12,7 +12,7 @@ public static class ScreenAccess
     /// <summary>Under /api/games/{id}/: the groups that only hold commands of the game.</summary>
     private static readonly string[] PlayGroups = ["allies", "encounter", "items", "party", "play", "preparation", "session"];
 
-    private static readonly string[] PlayReads = ["", "hidden-cards", "room"];
+    private static readonly string[] PlayReads = ["", "hidden-cards", "pictures", "room"];
 
     private static readonly string[] PlayPosts = ["answer", "undo", "revert", "room/show", "room/requests/accept-all"];
 
@@ -71,7 +71,7 @@ public static class ScreenAccess
 
         return rest switch
         {
-            ["room", "settings"] => put,
+            ["room", "settings" or "display"] => put,
             ["room", "seats", _] => delete,
             ["room", "seats", _, "adventurers" or "trust"] => put,
             ["room", "requests", _, "accept" or "refuse"] => post,

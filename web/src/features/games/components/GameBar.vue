@@ -22,12 +22,14 @@ const props = defineProps<{
   preparing: boolean
   toHandOut: number
   requests: number
+  /** Pictures left on the players' screens. */
+  onShow: number
   revealed: number
   canUndo: boolean
   undoBlocked: boolean
   tools: MenuItem[]
 }>()
-const emit = defineEmits<{ undo: []; inventory: []; room: []; screens: []; sheet: [] }>()
+const emit = defineEmits<{ undo: []; inventory: []; room: []; screens: []; pictures: []; sheet: [] }>()
 const host = isHostDevice()
 
 const { t } = useI18n()
@@ -37,7 +39,9 @@ const menu = useTemplateRef<{ toggle: (event: Event) => void }>('menu')
 const items = computed<MenuItem[]>(() => [
   ...props.tools,
   { separator: true },
-  ...(host ? [{ label: t('app.workshop'), icon: 'pi pi-map', command: () => void router.push({ name: 'workshop' }) }] : []),
+  ...(host
+    ? [{ label: t('app.workshop'), icon: 'pi pi-map', command: () => void router.push({ name: 'workshop' }) }]
+    : []),
   // Help, in another tab: the game stays where it is
   {
     label: t('help.thisPage'),
@@ -104,6 +108,15 @@ const inventoryLabel = computed(() =>
       >
         <i class="pi pi-tablet" aria-hidden="true" />
         <span aria-hidden="true">{{ t('screens.short') }}</span>
+      </button>
+      <button
+        v-tooltip.bottom="t('gallery.gameTitle')"
+        type="button"
+        :aria-label="t('gallery.gameTitle')"
+        @click="emit('pictures')"
+      >
+        <i class="pi pi-images" aria-hidden="true" />
+        <Badge v-if="onShow" class="count" :value="onShow" severity="secondary" />
       </button>
       <button v-tooltip.bottom="t('sheet.open')" type="button" :aria-label="t('sheet.open')" @click="emit('sheet')">
         <i class="pi pi-file" aria-hidden="true" />

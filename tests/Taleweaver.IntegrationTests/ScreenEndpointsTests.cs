@@ -177,7 +177,7 @@ public class ScreenEndpointsTests(HomebrewFactory factory) : IClassFixture<Homeb
 
         using var document = JsonDocument.Parse(json);
         document.RootElement.EnumerateObject().Select(p => p.Name).Should()
-            .BeSubsetOf(["version", "gameId", "scenarioTitle", "party", "encounter", "cards", "paused"]);
+            .BeSubsetOf(["version", "gameId", "scenarioTitle", "party", "encounter", "cards", "paused", "display"]);
         json.Should().NotContain("\"prompt\"").And.NotContain("hiddenText").And.NotContain("aiSteps").And.NotContain("\"stash\"").And.NotContain("\"log\"");
     }
 
