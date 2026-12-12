@@ -617,6 +617,10 @@ public sealed record EventTrigger
 
     public string? Family { get; init; }
 
+    /// <summary>combatantDefeated: not these families ("when a figure other than… is Defeated").</summary>
+    [JsonConverter(typeof(SingleOrArrayConverter<string>))]
+    public IReadOnlyList<string>? Except { get; init; }
+
     /// <summary>roundStart / roundEnd: only that round.</summary>
     public int? Round { get; init; }
 

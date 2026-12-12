@@ -241,6 +241,15 @@ internal sealed partial class Session
             // An adventurer's are told apart by their number
             card = Copy(AdventurerCard + member.Name);
         }
+        else if (named is null && action.Instance is null && action.Family is { } copied)
+        {
+            // "It uses 2 Initiative Cards", whatever its number (a board kept from the encounter before counts on)
+            if (Alive().FirstOrDefault(f => IsOfFamily(f, copied)) is { } one)
+            {
+                card = Copy((one.InitiativeCards.FirstOrDefault() ?? "card:" + one.Instance).Split('#')[0]);
+                one.InitiativeCards.Add(card);
+            }
+        }
         else if (named is not null && action.Family is { } family)
         {
             // "It counts as a second Initiative Card for…": every figure of the family takes it

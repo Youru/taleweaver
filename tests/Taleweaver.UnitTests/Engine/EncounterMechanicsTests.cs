@@ -354,6 +354,68 @@ public class EncounterMechanicsTests
 
     // ---- A total of Damage reached, a figure taken off the board ----
 
+    [Fact]
+    public void DamageReached_AtItsHealth_HealedInsteadOfDefeated()
+    {
+        var game = Game(Fight(Imps, events: """
+            {"id":"not-yet","trigger":{"on":"damageReached","family":"imp","value":3},"once":true,"actions":[{"do":"modifyFigure","instance":"imp-1","damage":0}]}
+            """));
+
+        game.Do(GameCommand.Damage("imp-1", 99));
+        var imp = game.Encounter.Combatants.Single(c => c.Instance == "imp-1");
+        (imp.Damage, imp.Defeated).Should().Be((0, false));
+
+        game.Do(GameCommand.Damage("imp-1", 99));
+        game.Encounter.Combatants.Single(c => c.Instance == "imp-1").Defeated.Should().BeTrue();
+        SameWhenReplayed(game);
+    }
+
+    [Fact]
+    public void AddInitiativeCard_OfAFamily_CopiesItsCard()
+    {
+        var game = Game(Fight(Imps, start: """{"do":"addInitiativeCard","family":"imp"}"""));
+
+        var cards = game.Encounter.Combatants.Single(c => c.Family == "imp").InitiativeCards;
+        cards.Should().HaveCount(2);
+        game.Encounter.InitiativeTrack.Should().Contain(cards);
+        game.Codes.Should().NotContain("manualAction");
+    }
+
+    [Fact]
+    public void ModifyFigure_TakesItsDamageFromAVariable()
+    {
+        var game = Game(Fight(Imps, start: """{"do":"setCounter","id":"noted","amount":2},{"do":"modifyFigure","instance":"imp-1","damageFrom":"counter.noted"}"""));
+
+        game.Encounter.Combatants.Single(c => c.Instance == "imp-1").Damage.Should().Be(2);
+    }
+
+    [Theory]
+    [InlineData("imp", 0)]
+    [InlineData("other", 5)]
+    public void CombatantDefeated_LeavesOutTheExceptedFamilies(string except, int gold)
+    {
+        var game = Game(Fight(Imps, events: $$"""
+            {"id":"fallen","trigger":{"on":"combatantDefeated","except":["{{except}}"]},"actions":[{"do":"gainGold","amount":5}]}
+            """));
+
+        game.Do(GameCommand.Damage("imp-1", 99));
+
+        game.State.Campaign.Gold.Should().Be(gold);
+    }
+
+    [Fact]
+    public void DamageReached_OfTwoFamilies_CountsBoth()
+    {
+        var game = Game(Fight("""{"family":"imp"},{"family":"imp"}""", events: """
+            {"id":"retreat","trigger":{"on":"damageReached","family":"imp+other","value":3},"once":true,"actions":[{"do":"gainGold","amount":5}]}
+            """));
+
+        game.Do(GameCommand.Damage("imp-1", 2));
+        game.State.Campaign.Gold.Should().Be(0);
+        game.Do(GameCommand.Damage("imp-2", 1));
+        game.State.Campaign.Gold.Should().Be(5);
+    }
+
     private const string AtItsTurnWithTwo = """
         {"id":"enraged","trigger":{"on":"turnStart","family":"imp"},"once":true,"conditions":[{"var":"damage.imp","op":">=","value":2}],"actions":[{"do":"gainGold","amount":5}]}
         """;

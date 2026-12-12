@@ -145,15 +145,20 @@ internal sealed partial class Session
             return;
         }
 
-        // A rule about a family holds for those still to come
-        Encounter.Modifiers.Add(action);
+        // A rule about a family holds for those still to come; Damage is dealt now
+        if (action.Damage is null && ExtraString(action, "damageFrom") is null)
+        {
+            Encounter.Modifiers.Add(action);
+        }
+
         foreach (var figure in Alive().Where(f => IsOfFamily(f, family)).ToList())
         {
             Modify(figure, action);
         }
     }
 
-    private bool IsOfFamily(CombatantState figure, string family) => figure.Family == family || BaseFamilyOf(figure) == family;
+    /// <summary>"a+b": one family or the other ("Alpha and Beta have a combined total of…").</summary>
+    private bool IsOfFamily(CombatantState figure, string family) => family.Split('+').Any(f => figure.Family == f || BaseFamilyOf(figure) == f);
 
     private void Modify(CombatantState figure, ScenarioAction action)
     {
@@ -199,6 +204,15 @@ internal sealed partial class Session
         }
 
         Log("figureModified", action.Text, Args(("instance", figure.Instance)));
+
+        // "Heal all Damage", "deal it again the Damage noted": the total it must have, with what that sets off
+        var total = ExtraString(action, "damageFrom") is { } from
+            ? Variable(from) is { ValueKind: JsonValueKind.Number } noted ? noted.GetInt32() : 0
+            : action.Damage is { ValueKind: JsonValueKind.Number } given ? given.GetInt32() : (int?)null;
+        if (total is { } damage && damage != figure.Damage)
+        {
+            ApplyDamage(figure.Instance, damage - figure.Damage, targeted: false);
+        }
         if (MaxHealthOf(figure) is { } max && figure.Damage > 0 && figure.Damage >= max)
         {
             DefeatFigure(figure);

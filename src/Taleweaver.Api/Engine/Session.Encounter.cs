@@ -880,7 +880,14 @@ internal sealed partial class Session
         Log("damage", args: Args(("instance", figure.Instance), ("amount", Number(amount)), ("damage", Number(figure.Damage)), ("health", Number(health))));
         // Read before a Defeat by the same blow, which waits for what it triggers
         var waiting = State.PendingActions.Count;
-        Fire(e => e.Trigger.On == "damageReached" && e.Trigger.Value is { } at && before < at && at <= figure.Damage
+        bool Crosses(EventTrigger trigger, int at)
+        {
+            // "a+b": the combined total of both families
+            var now = trigger.Family?.Contains('+') == true ? Alive().Where(c => IsOfFamily(c, trigger.Family)).Sum(c => c.Damage) : figure.Damage;
+            return now - (figure.Damage - before) < at && at <= now;
+        }
+
+        Fire(e => e.Trigger.On == "damageReached" && e.Trigger.Value is { } at && Crosses(e.Trigger, at)
                   && (e.Trigger.Instance is null || e.Trigger.Instance == figure.Instance)
                   && (e.Trigger.Family is null || IsOfFamily(figure, e.Trigger.Family)));
         if (health is { } max && figure.Damage >= max)
@@ -1030,7 +1037,8 @@ internal sealed partial class Session
         RemoveUnusedCards();
         Fire(e => e.Trigger.On == "combatantDefeated"
                   && (e.Trigger.Instance is null || e.Trigger.Instance == figure.Instance)
-                  && (e.Trigger.Family is null || e.Trigger.Family == figure.Family || e.Trigger.Family == BaseFamilyOf(figure)));
+                  && (e.Trigger.Family is null || e.Trigger.Family == figure.Family || e.Trigger.Family == BaseFamilyOf(figure))
+                  && e.Trigger.Except?.Any(f => IsOfFamily(figure, f)) != true);
     }
 
     /// <summary>removeFigure: "remove it from the board": not Defeated (no loot, no event), it is only gone.</summary>
