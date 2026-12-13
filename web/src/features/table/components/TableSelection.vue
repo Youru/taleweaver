@@ -510,6 +510,20 @@ function pickEffect(event: SelectChangeEvent) {
         @click="emit('command', { type: 'activateToken', token: token.key })"
       />
       <p v-else class="hint">{{ t('table.notActivatable') }}</p>
+      <p v-if="token.area" class="hint">
+        <i class="pi pi-arrows-alt" aria-hidden="true" /> {{ t('table.moveTokenHint') }}
+      </p>
+      <Button
+        class="start"
+        :label="t('table.removeToken')"
+        :title="t('table.removeTokenHint')"
+        icon="pi pi-trash"
+        size="small"
+        severity="secondary"
+        outlined
+        :disabled="locked"
+        @click="emit('command', { type: 'correct', field: 'token', item: token.id, active: false })"
+      />
     </template>
 
     <template v-if="area">

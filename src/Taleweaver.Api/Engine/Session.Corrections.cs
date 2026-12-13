@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Taleweaver.Api.Common;
+using Taleweaver.Api.Content;
 
 namespace Taleweaver.Api.Engine;
 
@@ -91,6 +92,30 @@ internal sealed partial class Session
                 // The spawn's own events come before the AI question, asked again after
                 State.Prompt = null;
                 Spawn(new() { Do = "spawn", Family = command.Item, Count = count }, fromSetup: false);
+                break;
+            case Corrections.Token when fighting:
+                if (Encounter.Tokens.FirstOrDefault(t => t.Id == command.Item && !t.Removed) is not { } token)
+                {
+                    return GameEngine.Errors.UnknownToken(command.Item);
+                }
+
+                // A rock taken away or pushed, somebody saved who runs: the paths and the AI read the table
+                about = token.Key;
+                if (command.Active == false)
+                {
+                    token.Removed = true;
+                    to = "false";
+                    break;
+                }
+
+                if (command.To is not { X: >= 0, Y: >= 0 } square)
+                {
+                    return CorrectionErrors.Invalid(field);
+                }
+
+                from = token.Area is { } at ? $"{at.X + 1}, {at.Y + 1}" : null;
+                to = $"{square.X + 1}, {square.Y + 1}";
+                token.Area = token.Area is { } area ? area with { X = square.X, Y = square.Y } : new Rect(square.X, square.Y);
                 break;
             case Corrections.Node:
                 return CorrectStep(command.Item);
@@ -217,4 +242,7 @@ public static class Corrections
     public const string Track = "track";
     public const string Spawn = "spawn";
     public const string Node = "node";
+
+    /// <summary>A token moved to a square, or taken off the board (Active false).</summary>
+    public const string Token = "token";
 }

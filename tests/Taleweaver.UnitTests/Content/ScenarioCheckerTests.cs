@@ -490,6 +490,30 @@ public class ScenarioCheckerTests
     }
 
     [Fact]
+    public void Check_AnEncounterWithoutPage_IsTold_OnlyWhenTheOthersHaveOne()
+    {
+        var encounter = Encounter();
+        var scenario = Scenario(encounter);
+        ScenarioChecker.Check(scenario, Catalog).Warnings.Select(w => w.Code).Should().NotContain("Scenarios.NoPage");
+
+        scenario = scenario with { Nodes = [.. scenario.Nodes, new Node { Id = "paged", Type = "scene", Page = 4, Next = "@end" }] };
+
+        ScenarioChecker.Check(scenario, Catalog).Warnings.Should().ContainSingle(w => w.Code == "Scenarios.NoPage").Which.Where.Should().Be(encounter.Id);
+    }
+
+    [Fact]
+    public void Check_TotemBehindAWall_IsSeen_NotReached()
+    {
+        var crossing = Crossing("hb:tile/wall", 0);
+        crossing = crossing with
+        {
+            Map = crossing.Map! with { Tokens = [new MapToken { Id = "seen", Type = "hb:token/totem", Color = "blue", X = 5, Y = 0 }] },
+        };
+
+        ScenarioChecker.Check(Scenario(crossing), Catalog).Warnings.Select(w => w.Code).Should().NotContain("Scenarios.NoWayThrough");
+    }
+
+    [Fact]
     public void Check_PrintedWallTurnedAside_ReportsNothing()
     {
         // Turned a quarter, the wall runs across row 3: the top row stays open

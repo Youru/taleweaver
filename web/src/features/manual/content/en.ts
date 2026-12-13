@@ -369,6 +369,7 @@ export const en: Manual = {
             {
               list: [
                 'Drag a figure, or touch it then touch a square. It is optional, but the AI suggestions depend on it.',
+                'A token moves the same way once touched: a rock pushed, somebody to save. [[table.removeToken]] takes it away when a rule says so.',
                 '[[table.showTable]] shows the map full screen or opens it in another window, for a second monitor.',
                 'To run the game from a tablet: [[screens.title]], [[screens.gm.show]], then scan it with the tablet. The PC stays on and keeps its rights.',
                 'For a screen facing the players: [[screens.title]], [[screens.table.show]]. It shows, and allows nothing.',

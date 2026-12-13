@@ -15,7 +15,7 @@ import { cellAt, fitBox, panBox, zoomBox, type ViewBox } from '../lib/viewport'
 
 /**
  * Draws the board and turns pointer gestures into intentions: select something, move a figure
- * (drag it, or tap a square), pan (drag the background), zoom (wheel, buttons). No rules here.
+ * (drag it, or tap a square) or the selected token (drag it), pan (drag the background), zoom (wheel, buttons). No rules here.
  */
 const props = defineProps<{
   layout: BoardLayout
@@ -35,6 +35,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   select: [selection: Selection | null]
   move: [figure: string, to: Cell]
+  moveToken: [token: string, to: Cell]
   /** A tap on a square with nothing to select. */
   tap: [cell: Cell]
 }>()
@@ -114,6 +115,8 @@ function cellAtClient(clientX: number, clientY: number): Cell | null {
 defineExpose({ cellAtClient })
 /** Where the dragged figure is, in SVG units. */
 const drag = ref<{ id: string; x: number; y: number } | null>(null)
+/** How far the selected token was dragged, in SVG units. */
+const tokenDrag = ref<{ id: string; x: number; y: number } | null>(null)
 
 function targetOf(element: EventTarget | null): Selection | null {
   const found = (element as Element | null)?.closest?.('[data-figure],[data-token],[data-area]')
@@ -135,6 +138,7 @@ function onPointerDown(event: PointerEvent) {
     pinch = { distance: two.distance, startBox: box.value, center: toSvg(two.middle) }
     gesture = null
     drag.value = null
+    tokenDrag.value = null
     return
   }
   if (pinch) return
@@ -164,6 +168,9 @@ function onPointerMove(event: PointerEvent) {
   gesture.moved = true
   if (gesture.target?.kind === 'figure' && !props.readonly) {
     drag.value = { id: gesture.target.id, ...toSvg(event) }
+  } else if (gesture.target?.kind === 'token' && !props.readonly && isSelected('token', gesture.target.id)) {
+    // Only once picked: tokens cover the board, and a drag on them pans it
+    tokenDrag.value = { id: gesture.target.id, x: dx / gesture.scale, y: dy / gesture.scale }
   } else {
     box.value = panBox(gesture.startBox, dx / gesture.scale, dy / gesture.scale)
   }
@@ -182,11 +189,16 @@ function onPointerUp(event: PointerEvent) {
     emit('move', target.id, cellAt(drag.value, S))
     // A dragged figure stays selected (a second tap on it lets it go)
     if (!isSelected(target.kind, target.id)) emit('select', target)
+  } else if (moved && tokenDrag.value) {
+    const token = props.layout.tokens.find((tk) => tk.id === tokenDrag.value?.id)
+    const by = { x: Math.round(tokenDrag.value.x / S), y: Math.round(tokenDrag.value.y / S) }
+    if (token && (by.x || by.y)) emit('moveToken', token.id, { x: token.x + by.x, y: token.y + by.y })
   } else if (!moved) {
     if (target) emit('select', target)
     else emit('tap', cellAt(toSvg(event), S))
   }
   drag.value = null
+  tokenDrag.value = null
 }
 
 function onPointerCancel(event: PointerEvent) {
@@ -194,6 +206,7 @@ function onPointerCancel(event: PointerEvent) {
   if (pointers.size === 0) pinch = null
   gesture = null
   drag.value = null
+  tokenDrag.value = null
 }
 
 function isSelected(kind: Selection['kind'], id: string) {
@@ -345,6 +358,7 @@ function select(selection: Selection) {
         class="token"
         :class="{ selected: isSelected('token', token.id) }"
         :data-token="token.id"
+        :transform="tokenDrag?.id === token.id ? `translate(${tokenDrag.x} ${tokenDrag.y})` : undefined"
         role="button"
         tabindex="0"
         :aria-label="t('table.token', { token: token.key })"

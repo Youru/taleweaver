@@ -226,6 +226,7 @@ export function formatLog(
     const field = `log.correctedField.${args.field}`
     if (hasMessage(field)) args.field = translate(field, {})
     const about = args.about ? ` (${shortId(args.about)})` : ''
+    if (entry.args?.field === 'token' && args.to === 'false') args.to = translate('log.tokenTaken', {})
     args.change = `${about}${args.from !== undefined ? ` ${args.from} →` : ''} ${args.to ?? '–'}`
   }
   const code =

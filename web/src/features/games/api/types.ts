@@ -445,6 +445,8 @@ export type EncounterCommand =
       text?: string
       card?: string
       active?: boolean
+      /** A token's new square. */
+      to?: Cell
     }
   | { type: 'ready' }
   | { type: 'several'; figures: string[]; amount?: number; effect?: string; active?: boolean }

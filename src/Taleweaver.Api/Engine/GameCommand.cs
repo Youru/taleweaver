@@ -210,8 +210,8 @@ public sealed record GameCommand
     public IReadOnlyList<string>? Figures { get; init; }
 
     /// <summary>One of <see cref="Corrections"/>: what it is about (adventurer, flag, card, step) and what it becomes.</summary>
-    public static GameCommand Correct(string field, int? value = null, string? instance = null, string? item = null, string? option = null, string? card = null, bool? active = null) =>
-        new() { Type = GameCommands.Correct, Effect = field, Value = value, Instance = instance, Item = item, Option = option, Card = card, Active = active };
+    public static GameCommand Correct(string field, int? value = null, string? instance = null, string? item = null, string? option = null, string? card = null, bool? active = null, Cell? to = null) =>
+        new() { Type = GameCommands.Correct, Effect = field, Value = value, Instance = instance, Item = item, Option = option, Card = card, Active = active, To = to };
 
     public static GameCommand Ready() => new() { Type = GameCommands.Ready };
 

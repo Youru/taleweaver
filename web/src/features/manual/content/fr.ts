@@ -369,6 +369,7 @@ export const fr: Manual = {
             {
               list: [
                 'Glissez une figurine, ou touchez-la puis touchez une case. C’est facultatif, mais les suggestions de l’IA en dépendent.',
+                'Un jeton se déplace de même, une fois touché : rocher poussé, personnage à sauver. [[table.removeToken]] l’enlève quand une règle le dit.',
                 '[[table.showTable]] met la carte en plein écran ou l’ouvre dans une autre fenêtre, pour un second moniteur.',
                 'Pour mener depuis une tablette : [[screens.title]], [[screens.gm.show]], puis scannez-le avec elle. Le PC reste allumé et garde ses droits.',
                 'Pour un écran tourné vers les joueurs : [[screens.title]], [[screens.table.show]]. Il montre sans rien permettre.',

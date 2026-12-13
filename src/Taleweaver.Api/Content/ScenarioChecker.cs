@@ -206,9 +206,15 @@ public static partial class ScenarioChecker
                     Error("UnknownNext", node.Id, $"unknown next node '{target}'");
                 }
 
+                // A game started midway finds its step by the page of the book (midway-start-spec §3.1)
+                if ((node.IsEncounter || node.IsStoryRound) && node.Page is null && scenario.Nodes.Any(n => n.Page is not null))
+                {
+                    Warn("NoPage", node.Id, "the other steps have a 'page', this one does not: a game resumed midway will not find it by its page");
+                }
+
                 if (node.IsEncounter)
                 {
-                    CheckEncounter(node);
+                    CheckEncounter(node, scenario);
                 }
 
                 if (node.IsStoryRound)
@@ -564,7 +570,7 @@ public static partial class ScenarioChecker
             }
         }
 
-        private void CheckEncounter(Node encounter)
+        private void CheckEncounter(Node encounter, Scenario scenario)
         {
             var id = encounter.Id;
             var boards = new List<(string Name, BoardMap Map, Setup Setup, bool ReplacesTerrain)>
@@ -666,7 +672,11 @@ public static partial class ScenarioChecker
 
             var knownKeys = placements.Where(a => a.Color is not null and not "random").Select(a => TokenKey(a.Type!, a.Color!)).ToHashSet();
             knownKeys.UnionWith(tokenKeys);
-            var randomLoot = placements.Any(a => a.Color == "random") || boards.Any(b => b.Map.Tokens.Any(t => t.Color == "random"));
+            // Tokens drawn face down (laid here, or left by the encounter whose board is kept): any colour of their type may show
+            var keptTokens = scenario.Nodes.FirstOrDefault(n => n.Id == encounter.KeepBoardFrom)?.Map?.Tokens ?? [];
+            var randomTypes = placements.Where(a => a.Color == "random").Select(a => TokenKey(a.Type!, null))
+                .Concat(boards.SelectMany(b => b.Map.Tokens).Concat(keptTokens).Where(t => t.Color == "random").Select(t => TokenKey(t.Type, null)))
+                .ToHashSet();
 
             foreach (var (key, rule) in encounter.Tokens)
             {
@@ -706,7 +716,7 @@ public static partial class ScenarioChecker
 
             foreach (var (key, rule) in encounter.Tokens)
             {
-                if (!knownKeys.Contains(key) && !(randomLoot && key.StartsWith("loot:", StringComparison.Ordinal)))
+                if (!knownKeys.Contains(key) && !randomTypes.Contains(key.Split(':')[0]))
                 {
                     Warn("TokenNeverPlaced", id, $"token '{key}' is described but never placed");
                 }
@@ -757,9 +767,10 @@ public static partial class ScenarioChecker
                 var removed = group.SelectMany(b => b.Map.RemoveTiles).ToHashSet();
                 CheckTiles(
                     id,
+                    encounter.SpecialRules.Any(r => r.Id == "dual-encounters"),
                     group.SelectMany(b => b.Map.RemoveTiles.Count > 0 ? b.Map.Tiles : b.Map.Tiles.Where(t => !removed.Contains(t.Ref))).ToList(),
                     Bridges(group.Select(b => b.Map)));
-                CheckGeometry(id, group.Select(b => (b.Name, b.Map, b.Setup, b.ReplacesTerrain)).ToList());
+                CheckGeometry(id, encounter.Tokens, group.Select(b => (b.Name, b.Map, b.Setup, b.ReplacesTerrain)).ToList());
             }
         }
 
@@ -969,7 +980,7 @@ public static partial class ScenarioChecker
         /// The tiles of an encounter (map and diagrams): each one is in the box once, front or back; their
         /// sceneries should meet; and they hold together, or some figures could never reach the others.
         /// </summary>
-        private void CheckTiles(string id, List<MapTile> laid, HashSet<Cell> bridges)
+        private void CheckTiles(string id, bool dual, List<MapTile> laid, HashSet<Cell> bridges)
         {
             var tiles = catalog.Packs.SelectMany(p => p.Tiles).ToDictionary(t => t.Id);
             foreach (var twice in laid.GroupBy(t => t.Ref).Where(g => g.Count() > 1))
@@ -1014,7 +1025,8 @@ public static partial class ScenarioChecker
                 }
 
                 var alone = laid.Select(t => (t.X, t.Y)).Distinct().Where(c => !reached.Contains(new Cell(c.X, c.Y))).ToList();
-                if (alone.Count > 0)
+                // A Dual Encounter is two setups the rules keep apart
+                if (alone.Count > 0 && !dual)
                 {
                     Warn("TilesApart", id, $"tiles apart from the rest of the board at {string.Join(", ", alone.Select(c => $"({c.X}, {c.Y})"))}: no way through");
                 }
@@ -1033,7 +1045,7 @@ public static partial class ScenarioChecker
         private static bool IsTerrain(MapToken token) => token.Type.Split('/') is { Length: > 2 } kind && kind[^2] == "terrain";
 
         /// <summary>The map and every diagram add up on the board: pieces must be on a tile, figures not on blocking terrain.</summary>
-        private void CheckGeometry(string id, List<(string Name, BoardMap Map, Setup Setup, bool ReplacesTerrain)> boards)
+        private void CheckGeometry(string id, IReadOnlyDictionary<string, TokenRule> rules, List<(string Name, BoardMap Map, Setup Setup, bool ReplacesTerrain)> boards)
         {
             var tiles = catalog.Packs.SelectMany(p => p.Tiles).ToDictionary(t => t.Id);
             var board = boards
@@ -1109,7 +1121,7 @@ public static partial class ScenarioChecker
                 }
             }
 
-            CheckPassages(id, boards[0], board, cell => Under(cell)?.Kind);
+            CheckPassages(id, rules, boards[0], board, cell => Under(cell)?.Kind);
         }
 
         /// <summary>
@@ -1117,7 +1129,7 @@ public static partial class ScenarioChecker
         /// laid) from their starting zone to every token, figure and spawn zone of the map. Only the
         /// printed terrain that was surveyed counts: an unsurveyed tile looks open.
         /// </summary>
-        private void CheckPassages(string id, (string Name, BoardMap Map, Setup Setup, bool ReplacesTerrain) main, HashSet<Cell> board, Func<Cell, string?> kindAt)
+        private void CheckPassages(string id, IReadOnlyDictionary<string, TokenRule> rules, (string Name, BoardMap Map, Setup Setup, bool ReplacesTerrain) main, HashSet<Cell> board, Func<Cell, string?> kindAt)
         {
             bool Open(Cell c) => board.Contains(c) && !(kindAt(c) is { } kind && BlockingTerrain.Contains(kind));
             bool Pit(Cell c) => board.Contains(c) && kindAt(c) == "dangerous";
@@ -1167,6 +1179,9 @@ public static partial class ScenarioChecker
             bool Reached(HashSet<Cell> reached, IEnumerable<Cell> cells) => cells.Any(c => reached.Contains(c) || Around(c).Any(reached.Contains));
             var targets = main.Map.Tokens
                 .Where(t => t.Type.Split('/') is not { Length: > 2 } kind || kind[^2] != "terrain")
+                // A Totem is seen, not reached (rulebook ch. 5)
+                .Where(t => !t.Type.EndsWith("/totem", StringComparison.Ordinal)
+                    || rules.GetValueOrDefault(TokenKey(t.Type, t.Color))?.Mode is { Count: > 0 } modes && !modes.Contains("lineOfSight"))
                 .Select(t => (Name: $"token '{t.Id}'", Cells: t.Footprint.Cells().ToList()))
                 .Concat(main.Map.Zones.Where(z => z.Kind is "spawn" or "exit").Select(z => (Name: $"zone '{z.Id}'", Cells: z.Rect.Cells().ToList())))
                 .Concat(main.Setup.Combatants.Select((c, i) => (c, i)).Where(p => p.c.At is not null)

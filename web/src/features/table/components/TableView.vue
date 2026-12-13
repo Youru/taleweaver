@@ -173,6 +173,10 @@ function move(figure: string, to: Cell) {
   emit('command', { type: 'move', figure, to })
 }
 
+function moveToken(token: string, to: Cell) {
+  if (to.x >= 0 && to.y >= 0) emit('command', { type: 'correct', field: 'token', item: token, to })
+}
+
 /** A second tap on the selected piece lets it go, and with it the movement range. */
 function select(selection: Selection | null) {
   const s = selected.value
@@ -215,6 +219,7 @@ function tap(cell: Cell) {
         :label="t('table.title', { name: pick(node?.name, language) })"
         @select="select"
         @move="move"
+        @move-token="moveToken"
         @tap="tap"
       >
         <template #tools>

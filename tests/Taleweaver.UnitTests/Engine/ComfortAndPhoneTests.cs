@@ -45,6 +45,26 @@ public class ComfortAndPhoneTests
     }
 
     [Fact]
+    public void M3_AToken_IsMoved_ThenTakenOffTheBoard()
+    {
+        var game = Game();
+        var token = new BoardToken { Id = "rock", Key = "obstructing-long", Type = "hb:token/terrain/obstructing-long", Area = new Rect(1, 1, 2, 1) };
+        game.State.Encounter!.Tokens.Add(token);
+
+        game.Do(Correct("""{"effect":"token","item":"rock","to":{"x":4,"y":2}}"""));
+
+        game.Encounter.Tokens.Single().Area.Should().Be(new Rect(4, 2, 2, 1));
+        Refused(game, Correct("""{"effect":"token","item":"rock","to":{"x":-1,"y":2}}"""));
+        Refused(game, Correct("""{"effect":"token","item":"none","active":false}"""));
+
+        game.Do(Correct("""{"effect":"token","item":"rock","active":false}"""));
+
+        game.Encounter.Tokens.Single().Removed.Should().BeTrue();
+        game.State.Log.Last().Args.Should().Contain("about", "obstructing-long").And.Contain("to", "false");
+        Refused(game, Correct("""{"effect":"token","item":"rock","active":false}"""));
+    }
+
+    [Fact]
     public void M3_ASpawn_PutsTheFigureAndItsCard()
     {
         var game = Game();
