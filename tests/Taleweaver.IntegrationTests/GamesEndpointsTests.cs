@@ -316,6 +316,18 @@ public class GamesEndpointsTests(HomebrewFactory factory) : IClassFixture<Homebr
         var export = await _client.GetStringAsync($"/api/games/{game.Id}/act-export", Token);
         export.Should().Contain(ExportAct.Format).And.Contain("Nightingale");
 
+        // The Act's export, then the save itself, start a game midway (midway-start-spec §3.5)
+        var save = await _client.GetStringAsync($"/api/games/{game.Id}/export", Token);
+        foreach (var file in new[] { export, save })
+        {
+            var midway = await Read(await _client.PostAsJsonAsync("/api/games", new { scenario = game.Scenario, party = Array.Empty<string>(), options = new { midway = true } }, Token));
+            var imported = await Read(await _client.PutAsync($"/api/games/{midway.Id}/preparation/import", new StringContent(file, System.Text.Encoding.UTF8, "application/json"), Token));
+            imported.State.Campaign.Party.Select(a => a.Name).Should().Contain("Nightingale");
+            imported.State.Campaign.Gold.Should().Be(game.State.Campaign.Gold);
+            (await _client.PutAsync($"/api/games/{midway.Id}/preparation/import", new StringContent("{}", System.Text.Encoding.UTF8, "application/json"), Token))
+                .StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        }
+
         var retry = await Read(await _client.PostAsJsonAsync($"/api/games/{game.Id}/restart", new RestartGame.Request(RestartGame.FromLastEncounter), JsonDefaults.Options, Token));
         retry.Id.Should().NotBe(game.Id);
         retry.State.Encounter!.Ended.Should().BeFalse();

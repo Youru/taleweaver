@@ -227,6 +227,14 @@ export const fr: Manual = {
               ],
               note: '[[preparation.showHidden]] révèle des surprises de l’histoire, aussi sur les téléphones.',
             },
+            {
+              title: 'Reprendre en cours de route',
+              list: [
+                'Pour une partie commencée sur papier, ou perdue : cochez [[start.midway]] au lancement.',
+                'Recopiez la feuille d’aventure et le groupe, puis donnez la page du livre où vous en êtes : on repart toujours du début d’une étape.',
+                '[[midway.import]] remplit tout depuis une sauvegarde exportée ou un export de fin d’acte. Vérifiez, corrigez, puis [[midway.setOut]].',
+              ],
+            },
           ],
         },
         {

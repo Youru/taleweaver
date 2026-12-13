@@ -20,6 +20,11 @@ public static class PreparationEndpoints
     /// <summary>A game started midway: the step to enter, or the encounter played before it (null: none).</summary>
     public sealed record NodeRequest(string? Node);
 
+    /// <summary>A save of Taleweaver (its state), or the export of an Act's end (its campaign): the rest of the file is not read.</summary>
+    public sealed record FileRequest(string? Scenario, CampaignState? Campaign = null, FileState? State = null);
+
+    public sealed record FileState(CampaignState? Campaign);
+
     public sealed class ChoiceValidator : AbstractValidator<ChoiceRequest>
     {
         public ChoiceValidator()
@@ -66,6 +71,12 @@ public static class PreparationEndpoints
                 string id, AdventurerSheet request, GameRunner runner, CancellationToken cancellationToken) =>
                 (await runner.ExecuteAsync(id, GameCommand.SetAdventurerSheet(request), cancellationToken)).ToResponse())
             .WithName("SetAdventurerSheet");
+        group.MapPut("/import", async Task<Results<Ok<GameView>, ProblemHttpResult>> (
+                string id, FileRequest request, GameRunner runner, CancellationToken cancellationToken) =>
+                MidwayImport.From(request.Scenario, request.Campaign ?? request.State?.Campaign) is { } import
+                    ? (await runner.ExecuteAsync(id, GameCommand.ImportSheet(import), cancellationToken)).ToResponse()
+                    : Error.Validation("Midway.NothingToImport", "This file holds no party to start from.").ToProblem())
+            .WithName("ImportSheet");
         return app;
     }
 }

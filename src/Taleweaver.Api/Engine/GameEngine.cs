@@ -35,8 +35,9 @@ public static class GameEngine
     /// 26: a game started midway (a copied Adventure Sheet, the step chosen by the GM).
     /// 27: the tiles a diagram takes away leave the table with the tokens on them; the rotation of a large token;
     /// reviveAdventurer, "fallen.Name", the defeat of the whole party read after what the last fall triggers.
+    /// 28: a sheet imported midway; a copied adventurer's cards that stay keep their upgrades.
     /// </summary>
-    public const int Version = 27;
+    public const int Version = 28;
 
     public static class Errors
     {

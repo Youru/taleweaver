@@ -227,6 +227,14 @@ export const en: Manual = {
               ],
               note: '[[preparation.showHidden]] reveals surprises of the story, on the phones too.',
             },
+            {
+              title: 'Resuming a game in progress',
+              list: [
+                'For a game begun on paper, or lost: tick [[start.midway]] when you launch.',
+                'Copy the Adventure Sheet and the party, then give the page of the book you reached: play always resumes at the start of a step.',
+                '[[midway.import]] fills everything from an exported save or the export of an Act’s end. Check, correct, then [[midway.setOut]].',
+              ],
+            },
           ],
         },
         {

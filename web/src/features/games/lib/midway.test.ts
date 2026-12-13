@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ScenarioNode } from '@/features/scenarios'
-import { cardsBefore, hiddenCardsByChapter, itemIds, stepName, stepsByChapter, stepsOnPage, unspentXp } from './midway'
+import { cardsBefore, hiddenCardsByChapter, itemIds, sheetFile, stepName, stepsByChapter, stepsOnPage, unspentXp } from './midway'
 
 const node = (id: string, extra: Partial<ScenarioNode> = {}): ScenarioNode =>
   ({ id, type: 'scene', tokens: {}, endConditions: [], ...extra }) as ScenarioNode
@@ -32,6 +32,21 @@ describe('midway', () => {
       ['c2', ['c']],
       ['', ['loose']],
     ])
+  })
+
+  it('takes the sheet out of a save or an export, and nothing out of another file', () => {
+    const campaign = { gold: 3 }
+    expect(sheetFile(JSON.stringify({ scenario: 's', commands: [1], state: { campaign, log: [] } }))).toEqual({
+      scenario: 's',
+      campaign,
+    })
+    expect(sheetFile(JSON.stringify({ format: 'taleweaver.actExport', scenario: 's', campaign }))).toEqual({
+      scenario: 's',
+      campaign,
+    })
+    expect(sheetFile('{"scenario":"s"}')).toBeNull()
+    expect(sheetFile('null')).toBeNull()
+    expect(sheetFile('not json')).toBeNull()
   })
 
   it('reads the XP left once the Disciplines are paid', () => {

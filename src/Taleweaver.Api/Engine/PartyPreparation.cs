@@ -51,11 +51,34 @@ public sealed class PartyPreparation
     /// <summary>Midway: the encounter played before the entry, as "lastEncounter" reads it.</summary>
     public string? LastEncounter { get; set; }
 
+    /// <summary>Midway: the scenario of the file imported; null for a sheet copied from paper.</summary>
+    public string? ImportedFrom { get; set; }
+
+    /// <summary>Midway: the steps a game imported went through, in order; empty for a sheet copied from paper.</summary>
+    public List<string> Path { get; set; } = [];
+
+    /// <summary>Midway: what the imported file held and this game does not know (catalogue ids, names): left out.</summary>
+    public List<string> LeftOut { get; set; } = [];
+
     /// <summary>Midway: what the GM is told without being stopped (<see cref="MidwayCodes"/>).</summary>
     public List<string> Notices { get; set; } = [];
 
     /// <summary>Error code of what still prevents the departure; null: the GM may set out.</summary>
     public string? Missing { get; set; }
+
+    /// <summary>
+    /// What the phones read. Midway, the step, the path and the adventurers still to unlock stay with the GM: the latter
+    /// are offered to copy a sheet, nobody asked to show them.
+    /// </summary>
+    public PartyPreparation ForPhones() => !Midway ? this : new PartyPreparation
+    {
+        Midway = true,
+        Choices = Choices,
+        Min = Min,
+        Max = Max,
+        Custom = Custom,
+        Adventurers = Adventurers.Where(a => !a.Hidden || Choices.Exists(c => c.Adventurer == a.Name)).ToList(),
+    };
 }
 
 /// <summary>One adventurer's choices: a kit, and what is bought.</summary>

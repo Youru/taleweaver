@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
 import Button from 'primevue/button'
@@ -20,6 +20,10 @@ const { t } = useI18n()
 const { language } = storeToRefs(usePreferences())
 const entry = computed(() => props.scenario.nodes.find((n) => n.id === props.preparation.entryNode))
 const page = ref<number | null>(entry.value?.page ?? null)
+/** An imported game brings its step: its page with it. */
+watch(entry, (node) => {
+  if (node) page.value = node.page ?? null
+})
 const hasPages = computed(() => props.scenario.nodes.some((n) => n.page != null))
 const onPage = computed(() => stepsOnPage(props.scenario.nodes, page.value))
 /** The whole list shows the steps' titles: folded until asked, as a spoiler. */

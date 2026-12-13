@@ -1,5 +1,6 @@
 import type { Scenario, ScenarioNode } from '@/features/scenarios'
 import { pick, type Language, type LocalizedText } from '@/shared/lib/localized'
+import type { SheetFile } from '../api/preparation'
 import type { AdventurerState, OwnedItem } from '../api/types'
 
 /** A step as the book names it: its title, an encounter's name, else its id. */
@@ -30,6 +31,17 @@ export function stepsByChapter(scenario: Pick<Scenario, 'nodes' | 'chapters'>): 
   const rest = scenario.nodes.filter((n) => !chapters.some((c) => c.id === n.chapter)).sort(byPage)
   if (rest.length) groups.push({ id: '', steps: rest })
   return groups.filter((g) => g.steps.length)
+}
+
+/** The sheet in the text of a save or of an Act's export, the history left out; null: another kind of file. */
+export function sheetFile(text: string): SheetFile | null {
+  try {
+    const file = JSON.parse(text) as { scenario?: unknown; campaign?: unknown; state?: { campaign?: unknown } } | null
+    const campaign = file?.campaign ?? file?.state?.campaign
+    return typeof file?.scenario === 'string' && campaign ? { scenario: file.scenario, campaign } : null
+  } catch {
+    return null
+  }
 }
 
 /** The XP left on the sheet: the engine keeps what was earned, the Disciplines cost the rest. */

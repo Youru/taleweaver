@@ -222,6 +222,8 @@ export const gamesApi = {
         return http<GameView>(`${base}/sheet`, { method: 'PUT', body: command.sheet })
       case 'adventurerSheet':
         return http<GameView>(`${base}/adventurer-sheet`, { method: 'PUT', body: command.sheet })
+      case 'import':
+        return http<GameView>(`${base}/import`, { method: 'PUT', body: command.file })
       case 'activeGroup':
         return http<GameView>(`${games}/${e(id)}/party/active-group`, {
           method: 'PUT',

@@ -22,6 +22,8 @@ internal sealed partial class Session
 
         public static Error UnknownUpgrade(string id) => Error.NotFound("Midway.UnknownUpgrade", $"No Item Upgrade '{id}' in the packs of this game.");
 
+        public static Error NothingToImport => Error.Validation("Midway.NothingToImport", "This file holds no party to start from.");
+
         public static Error NoSheet => Error.Validation("Midway.NoSheet", "Nothing to write on the sheet.");
 
         public static Error NegativeXp => Error.Validation("Midway.NegativeXp", "XP cannot be negative.");
@@ -49,6 +51,7 @@ internal sealed partial class Session
         GameCommands.SetLastEncounter => SetLastEncounter(command.Node),
         GameCommands.SetSheet => SetSheet(command.Sheet),
         GameCommands.SetAdventurerSheet => SetAdventurerSheet(command.AdventurerSheet),
+        GameCommands.ImportSheet => ImportSheet(command.Import),
         GameCommands.RemoveAdventurer => RemoveSheetAdventurer(command.Instance),
         GameCommands.SetActiveGroup => Checked(SetActiveGroup(command.Adventurers)),
         GameCommands.SetOut => SetOutMidway(),
@@ -166,10 +169,131 @@ internal sealed partial class Session
         if (sheet.Stash is { } stash)
         {
             Forget(campaign.Stash);
-            campaign.Stash = stash.Select(OwnedFromSheet).ToList();
+            campaign.Stash = Kept(campaign.Stash, stash);
         }
 
         return Checked(Result.Success());
+    }
+
+    private string? LastEncounterOf(IEnumerable<string> path) =>
+        path.LastOrDefault(id => Campaign.Nodes.FirstOrDefault(n => n.Id == id)?.IsEncounter == true);
+
+    /// <summary>
+    /// The sheet of another game takes the place of the one being copied (midway-start-spec §3.5), to be corrected like
+    /// any other. What this game does not know is left out and named, never a reason to refuse the file.
+    /// </summary>
+    private Result ImportSheet(MidwayImport? import)
+    {
+        if (MidwayImport.From(import?.Scenario, import?.Campaign) is not { Campaign: var from, Scenario: var origin })
+        {
+            return MidwayErrors.NothingToImport;
+        }
+
+        // What it changes of the preparation is only written once the file is known to hold somebody
+        var preparation = State.Preparation!;
+        var leftOut = new List<string>();
+        var members = new List<AdventurerState>();
+        foreach (var member in from.Party)
+        {
+            var named = PartyRules.NameIn(preparation, Catalog, member.Name);
+            if (!named.IsSuccess || members.Count >= preparation.Max || members.Exists(m => m.Name == named.Value))
+            {
+                leftOut.Add(member.Name);
+                continue;
+            }
+
+            member.Name = named.Value;
+            members.Add(member);
+        }
+
+        if (members.Count == 0)
+        {
+            return MidwayErrors.NothingToImport;
+        }
+
+        var sameScenario = origin == Scenario.Id;
+        var campaign = new CampaignState
+        {
+            Gold = from.Gold,
+            Party = members,
+            AttemptedScenarios = from.AttemptedScenarios,
+            BountiesCompleted = from.BountiesCompleted,
+            BountiesAttempted = from.BountiesAttempted,
+            RevealedHiddenCards = from.RevealedHiddenCards.Distinct().ToList(),
+            UnlockedUpgrades = Known(from.UnlockedUpgrades, id => Catalog.FindUpgrade(id) is not null),
+            UnlockedAdventurers = Known(from.UnlockedAdventurers, id => Catalog.FindAdventurer(id) is not null),
+            FreeRespecs = from.FreeRespecs.Where(IsMember).ToList(),
+            Achievements = from.Achievements,
+            ActiveGroup = from.ActiveGroup?.Where(n => members.Exists(m => m.Name == n && !m.Injured && !m.Unselectable)).ToList(),
+        };
+        State.Campaign = campaign;
+        foreach (var achievement in campaign.Achievements.Where(a => !IsMember(a.Adventurer)))
+        {
+            achievement.Adventurer = "";
+        }
+
+        // Another Act reads the flags it declares; the rest belonged to the story it came from
+        var declared = Campaign.Variables.Where(v => v.ValueKind == JsonValueKind.Object && v.TryGetProperty("id", out _))
+            .Select(v => v.GetProperty("id").ToString()).ToHashSet();
+        campaign.Variables = from.Variables.Where(v => sameScenario || declared.Contains(v.Key)).ToDictionary(v => v.Key, v => v.Value);
+        foreach (var member in members)
+        {
+            member.Disciplines = member.Disciplines.Where(d => Kept(d.Id, Catalog.FindDiscipline(d.Id) is not null)).ToList();
+            member.Conduits = Known(member.Conduits, id => Catalog.FindCombatant(id) is not null);
+            member.Equipped = Received(member.Equipped);
+            member.Pack = Received(member.Pack);
+        }
+
+        campaign.Stash = Received([.. from.Stash, .. from.Unassigned.Where(o => o.Item is not null)]);
+        campaign.Unassigned = Received(from.Unassigned.Where(o => o.Item is null));
+        preparation.EntryNode = null;
+        preparation.LastEncounter = null;
+        preparation.Path = [];
+        if (sameScenario)
+        {
+            campaign.StoreUniques = from.StoreUniques;
+            campaign.SideQuestsAttempted = from.SideQuestsAttempted;
+            campaign.StoryRoundsLeft = from.StoryRoundsLeft;
+            campaign.BountyStoryRounds = from.BountyStoryRounds;
+            preparation.EntryNode = Campaign.Nodes.FirstOrDefault(n => n.Id == from.CurrentNode)?.Id;
+            preparation.Path = from.VisitedNodes.Where(id => Campaign.Nodes.Any(n => n.Id == id)).ToList();
+            var current = preparation.EntryNode is { } entry ? preparation.Path.LastIndexOf(entry) : -1;
+            preparation.LastEncounter = LastEncounterOf(current < 0 ? preparation.Path : preparation.Path.Take(current));
+        }
+
+        preparation.ImportedFrom = origin;
+        preparation.LeftOut = leftOut.Distinct().ToList();
+        return Checked(Result.Success());
+
+        bool IsMember(string name) => members.Exists(m => m.Name == name);
+
+        bool Kept(string id, bool known)
+        {
+            if (!known)
+            {
+                leftOut.Add(id);
+            }
+
+            return known;
+        }
+
+        List<string> Known(IEnumerable<string> ids, Func<string, bool> exists) => ids.Distinct().Where(id => Kept(id, exists(id))).ToList();
+
+        // New numbers: two files imported one after the other must not share any
+        List<OwnedItem> Received(IEnumerable<OwnedItem> items) => items.Where(o => o.Item is null || Kept(o.Item, Catalog.FindItem(o.Item) is not null))
+            .Select(o =>
+            {
+                if (o.Item is { } item)
+                {
+                    campaign.Items.Add(item);
+                }
+
+                return new OwnedItem
+                {
+                    Id = NewItemId(), Item = o.Item, Tiers = o.Tiers, Type = o.Type, Source = o.Source, Flipped = o.Flipped,
+                    Upgrades = Known(o.Upgrades ?? [], id => Catalog.FindUpgrade(id) is not null),
+                };
+            }).ToList();
     }
 
     private Result SetAdventurerSheet(AdventurerSheet? sheet)
@@ -229,13 +353,13 @@ internal sealed partial class Session
         if (sheet.Equipped is { } equipped)
         {
             Forget(member.Equipped);
-            member.Equipped = equipped.Select(OwnedFromSheet).ToList();
+            member.Equipped = Kept(member.Equipped, equipped);
         }
 
         if (sheet.Pack is { } pack)
         {
             Forget(member.Pack);
-            member.Pack = pack.Select(OwnedFromSheet).ToList();
+            member.Pack = Kept(member.Pack, pack);
         }
 
         member.Injured = sheet.Injured ?? member.Injured;
@@ -266,6 +390,23 @@ internal sealed partial class Session
         }
 
         return Checked(Result.Success());
+    }
+
+    /// <summary>The cards of a corrected list: one already there stays itself, with its Item Upgrades.</summary>
+    private List<OwnedItem> Kept(List<OwnedItem> before, IReadOnlyList<string> ids)
+    {
+        var left = before.ToList();
+        return ids.Select(id =>
+        {
+            if (left.Find(o => o.Item == id) is not { } same)
+            {
+                return OwnedFromSheet(id);
+            }
+
+            left.Remove(same);
+            State.Campaign.Items.Add(id);
+            return same;
+        }).ToList();
     }
 
     private OwnedItem OwnedFromSheet(string id)
@@ -305,7 +446,29 @@ internal sealed partial class Session
             notices.Add(MidwayCodes.KeptBoard);
         }
 
+        if (preparation.ImportedFrom is { } from)
+        {
+            notices.Add(MidwayCodes.Imported);
+            if (from != Scenario.Id)
+            {
+                notices.Add(MidwayCodes.OtherScenario);
+            }
+        }
+
         preparation.Notices = notices;
+    }
+
+    /// <summary>What was played before the entry: the imported game's path up to it, ending on the encounter the GM gave.</summary>
+    private List<string> PathTo(string entry, PartyPreparation preparation)
+    {
+        if (preparation.LastEncounter is not { } last)
+        {
+            return [];
+        }
+
+        var again = preparation.Path.LastIndexOf(entry);
+        var path = again < 0 ? preparation.Path.ToList() : preparation.Path.Take(again).ToList();
+        return LastEncounterOf(path) == last ? path : [.. path, last];
     }
 
     private Result SetOutMidway()
@@ -319,7 +482,7 @@ internal sealed partial class Session
 
         var entry = preparation.EntryNode!;
         var campaign = State.Campaign;
-        campaign.VisitedNodes = preparation.LastEncounter is { } last ? [last] : [];
+        campaign.VisitedNodes = PathTo(entry, preparation);
         State.Preparation = null;
         UpdateAdventurerStats();
         Log("midwayStart", args: Args(("node", entry), ("adventurers", string.Join(", ", campaign.Party.Select(a => a.Name)))));

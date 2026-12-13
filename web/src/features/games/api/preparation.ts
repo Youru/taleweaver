@@ -26,6 +26,16 @@ export interface PartyPreparation {
   lastEncounter?: string | null
   /** Codes of what the GM is told without being stopped (Midway.ChooseActiveGroup…). */
   notices?: string[]
+  /** The scenario of the file the sheet was imported from. */
+  importedFrom?: string | null
+  /** What the imported file held and this game does not know: catalogue ids, names. */
+  leftOut?: string[]
+}
+
+/** The part of a save, or of an Act's export, a game can start from. */
+export interface SheetFile {
+  scenario: string
+  campaign: unknown
 }
 
 /** The Adventure Sheet copied midway: what is left out is kept, a list given replaces the sheet's. */
@@ -91,4 +101,5 @@ export type PreparationCommand =
   | { type: 'lastEncounter'; node: string | null }
   | { type: 'sheet'; sheet: MidwaySheet }
   | { type: 'adventurerSheet'; sheet: AdventurerSheet }
+  | { type: 'import'; file: SheetFile }
   | { type: 'activeGroup'; adventurers: string[] }

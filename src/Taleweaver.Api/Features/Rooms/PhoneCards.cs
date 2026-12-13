@@ -52,7 +52,7 @@ public sealed class CardSight
 
         SeeAll(table.Stash.Concat(table.Unassigned).Select(i => i.Item));
         SeeAll(table.Shop?.Select(s => s.Item) ?? []);
-        if (table.Preparation is { } preparation)
+        if (table.Preparation?.ForPhones() is { } preparation)
         {
             _names.UnionWith(preparation.Adventurers.Select(a => a.Name));
             SeeAll(preparation.Items.Select(i => i.Item));

@@ -64,4 +64,10 @@ public static class MidwayCodes
 
     /// <summary>The entry node inherits a board from the one before (a kept board): to be set up by hand.</summary>
     public const string KeptBoard = "Midway.KeptBoard";
+
+    /// <summary>The sheet comes from a file: to be checked against the table before setting out.</summary>
+    public const string Imported = "Midway.Imported";
+
+    /// <summary>The imported file came from another scenario: the step is still to be chosen, its own values were left.</summary>
+    public const string OtherScenario = "Midway.OtherScenario";
 }

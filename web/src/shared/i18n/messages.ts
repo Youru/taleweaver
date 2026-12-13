@@ -193,6 +193,9 @@ export const messages = {
     midway: {
       title: 'Reprendre en cours de route',
       hint: 'Recopiez la feuille d’aventure et le groupe, puis choisissez l’étape où vous vous êtes arrêtés.',
+      import: 'Partir d’un fichier',
+      importHint: 'Une sauvegarde exportée, ou l’export de fin d’acte : remplace la feuille et le groupe saisis ici.',
+      leftOut: 'Inconnus des extensions activées, laissés de côté : {list}.',
       setOut: 'Reprendre à cette étape',
       tabs: { entry: 'Étape', sheet: 'Feuille d’aventure', party: 'Groupe ({n})' },
       page: 'Page du livre',
@@ -233,6 +236,9 @@ export const messages = {
       notices: {
         Midway_ChooseActiveGroup: 'Plus de 4 aventuriers disponibles : cochez le groupe actif.',
         Midway_KeptBoard: 'Cette étape garde le plateau de la précédente : installez-le à la main.',
+        Midway_Imported:
+          'Feuille reprise d’un fichier, telle qu’elle était à l’enregistrement : vérifiez l’or, les objets et l’étape. Une étape rejouée redonne ses récompenses.',
+        Midway_OtherScenario: 'Le fichier vient d’un autre scénario : seuls les drapeaux connus de celui-ci sont gardés.',
       },
     },
     allies: {
@@ -290,6 +296,7 @@ export const messages = {
       Midway_UnknownItem: 'Cet objet n’est pas dans les extensions activées.',
       Midway_UnknownDiscipline: 'Cette discipline n’est pas dans les extensions activées.',
       Midway_UnknownUpgrade: 'Cette amélioration n’est pas dans les extensions activées.',
+      Midway_NothingToImport: 'Ce fichier ne contient pas de groupe à reprendre : choisissez une sauvegarde ou un export de fin d’acte.',
       Midway_NegativeXp: 'L’XP ne peut pas être négative.',
       Party_Required: 'L’histoire impose cet aventurier.',
       Party_KitMissing: 'Un aventurier doit encore choisir son paquetage.',
@@ -2743,6 +2750,9 @@ export const messages = {
     midway: {
       title: 'Resume a game in progress',
       hint: 'Copy the Adventure Sheet and the party, then choose the step where you stopped.',
+      import: 'Start from a file',
+      importHint: 'An exported save, or the export of an Act’s end: replaces the sheet and the party entered here.',
+      leftOut: 'Not in the enabled packs, left out: {list}.',
       setOut: 'Resume at this step',
       tabs: { entry: 'Step', sheet: 'Adventure Sheet', party: 'Party ({n})' },
       page: 'Page of the book',
@@ -2783,6 +2793,9 @@ export const messages = {
       notices: {
         Midway_ChooseActiveGroup: 'More than 4 adventurers available: tick the Active Group.',
         Midway_KeptBoard: 'This step keeps the previous board: set it up by hand.',
+        Midway_Imported:
+          'Sheet taken from a file, as it stood when saved: check the gold, the items and the step. A step played again gives its rewards again.',
+        Midway_OtherScenario: 'The file comes from another scenario: only the flags this one knows are kept.',
       },
     },
     allies: {
@@ -2840,6 +2853,7 @@ export const messages = {
       Midway_UnknownItem: 'This item is not in the enabled packs.',
       Midway_UnknownDiscipline: 'This Discipline is not in the enabled packs.',
       Midway_UnknownUpgrade: 'This Item Upgrade is not in the enabled packs.',
+      Midway_NothingToImport: 'This file holds no party to resume with: choose a save or the export of an Act’s end.',
       Midway_NegativeXp: 'XP cannot be negative.',
       Party_Required: 'The story takes this adventurer along.',
       Party_KitMissing: 'An adventurer still has to choose a kit.',

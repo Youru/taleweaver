@@ -11,6 +11,7 @@ import Tabs from 'primevue/tabs'
 import type { Scenario } from '@/features/scenarios'
 import type { PartyPreparation, PreparationCommand } from '../../api/preparation'
 import type { CampaignState } from '../../api/types'
+import { sheetFile } from '../../lib/midway'
 import { useErrorText } from '../../lib/useErrorText'
 import MidwayEntry from './MidwayEntry.vue'
 import MidwayPartyTab from './MidwayPartyTab.vue'
@@ -38,6 +39,20 @@ const notices = computed(() =>
     return te(key) ? t(key) : code
   }),
 )
+/** "item/wooden-sword" says enough of a card this app does not know. */
+const leftOut = computed(() => (props.preparation.leftOut ?? []).map((id) => id.split('/').at(-1)).join(', '))
+
+const fileInput = ref<HTMLInputElement | null>(null)
+const unreadable = ref(false)
+async function importFile(event: Event) {
+  const input = event.target as HTMLInputElement
+  const chosen = input.files?.[0]
+  if (!chosen) return
+  const file = sheetFile(await chosen.text())
+  unreadable.value = !file
+  input.value = ''
+  if (file) emit('command', { type: 'import', file })
+}
 </script>
 
 <template>
@@ -47,15 +62,28 @@ const notices = computed(() =>
         <h2 id="midway-title">{{ t('midway.title') }}</h2>
         <p class="hint">{{ t('midway.hint') }}</p>
       </div>
-      <Button
-        icon="pi pi-flag"
-        :label="t('midway.setOut')"
-        :disabled="busy || !!preparation.missing"
-        @click="emit('command', { type: 'setOut' })"
-      />
+      <div class="actions">
+        <Button
+          icon="pi pi-upload"
+          outlined
+          :label="t('midway.import')"
+          :title="t('midway.importHint')"
+          :disabled="busy"
+          @click="fileInput?.click()"
+        />
+        <input ref="fileInput" type="file" accept="application/json,.json" hidden @change="importFile" />
+        <Button
+          icon="pi pi-flag"
+          :label="t('midway.setOut')"
+          :disabled="busy || !!preparation.missing"
+          @click="emit('command', { type: 'setOut' })"
+        />
+      </div>
     </header>
+    <Message v-if="unreadable" severity="error" size="small">{{ t('errors.Midway_NothingToImport') }}</Message>
     <Message v-if="missing" severity="info" size="small">{{ missing }}</Message>
     <Message v-for="notice in notices" :key="notice" severity="warn" size="small">{{ notice }}</Message>
+    <Message v-if="leftOut" severity="warn" size="small">{{ t('midway.leftOut', { list: leftOut }) }}</Message>
 
     <Tabs v-model:value="tab">
       <TabList>
@@ -113,6 +141,11 @@ header {
   align-items: flex-start;
   flex-wrap: wrap;
   gap: 0.75rem;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 h2 {
   margin: 0;

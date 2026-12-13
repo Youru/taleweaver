@@ -77,7 +77,8 @@ internal sealed partial class Session
         GameCommands.RemoveAdventurer => RemoveAdventurer(command.Instance),
         GameCommands.ShowHiddenAdventurers => ShowHiddenAdventurers(command.Active ?? true),
         GameCommands.SetOut => SetOut(),
-        GameCommands.ChooseEntryNode or GameCommands.SetLastEncounter or GameCommands.SetSheet or GameCommands.SetAdventurerSheet => MidwayErrors.NotMidway,
+        GameCommands.ChooseEntryNode or GameCommands.SetLastEncounter or GameCommands.SetSheet or GameCommands.SetAdventurerSheet
+            or GameCommands.ImportSheet => MidwayErrors.NotMidway,
         _ => PreparationErrors.Preparing,
     };
 

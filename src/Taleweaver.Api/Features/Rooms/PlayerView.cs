@@ -143,7 +143,7 @@ public static class PlayerViewProjector
             PlayerShop.Of(state, scenario, catalog),
             PlayerShop.UpgradesOf(state, catalog),
             // Only what the rules offer: nothing of the scenario's story
-            state.Preparation);
+            state.Preparation?.ForPhones());
     }
 
     /// <summary>

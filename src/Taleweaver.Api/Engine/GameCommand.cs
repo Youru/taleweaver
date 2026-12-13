@@ -78,6 +78,11 @@ public sealed record GameCommand
     /// <summary>Midway: one adventurer as their sheet says.</summary>
     public AdventurerSheet? AdventurerSheet { get; init; }
 
+    /// <summary>Midway: the Adventure Sheet of another game.</summary>
+    public MidwayImport? Import { get; init; }
+
+    public static GameCommand ImportSheet(MidwayImport import) => new() { Type = GameCommands.ImportSheet, Import = import };
+
     public static GameCommand ChooseEntryNode(string node) => new() { Type = GameCommands.ChooseEntryNode, Node = node };
 
     public static GameCommand SetLastEncounter(string? node) => new() { Type = GameCommands.SetLastEncounter, Node = node };
@@ -333,6 +338,7 @@ public static class GameCommands
     public const string SetLastEncounter = "setLastEncounter";
     public const string SetSheet = "setSheet";
     public const string SetAdventurerSheet = "setAdventurerSheet";
+    public const string ImportSheet = "importSheet";
     public const string Summon = "summon";
     public const string ExaltedSummon = "exaltedSummon";
     public const string AddAlly = "addAlly";
@@ -341,7 +347,7 @@ public static class GameCommands
     public const string ConduitForm = "conduitForm";
 
     public static bool IsPreparationCommand(string type) => type is ChooseAdventurer or RemoveAdventurer or ShowHiddenAdventurers or SetOut
-        or ChooseEntryNode or SetLastEncounter or SetSheet or SetAdventurerSheet;
+        or ChooseEntryNode or SetLastEncounter or SetSheet or SetAdventurerSheet or ImportSheet;
 
     public static bool IsAllyCommand(string type) => type is Summon or ExaltedSummon or AddAlly or DismissAlly or EarnConduit or ConduitForm;
 
