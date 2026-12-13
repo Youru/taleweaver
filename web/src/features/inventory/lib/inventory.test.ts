@@ -139,8 +139,10 @@ describe('cards', () => {
     ).toBeUndefined()
   })
 
-  it('discards Consumables and X DISCARD cards when used', () => {
+  it('discards Consumables and cards with a DISCARD condition when used', () => {
     expect(discardedOnUse(plank)).toBe(true)
+    expect(discardedOnUse(item('vial', 'Vial', 'relic', { text: { en: 'DISCARD\nHEAL 2.' } }))).toBe(true)
+    expect(discardedOnUse(item('rod', 'Rod', 'weapon', { text: { en: 'You may DISCARD a token.' } }))).toBe(false)
     expect(discardedOnUse(sword)).toBe(false)
   })
 })

@@ -232,10 +232,10 @@ export function suggestedToken(
     .sort(([a, x], [b, y]) => area(x.size) - area(y.size) || a.localeCompare(b))[0]?.[0]
 }
 
-/** A Consumable, or a card that says X DISCARD: used once, then discarded. */
+/** A Consumable, or a card with a DISCARD condition (the word alone on its line): used once, then discarded. */
 export function discardedOnUse(item: CatalogItem | undefined): boolean {
   if (!item) return false
-  return item.type === 'consumable' || item.tags.includes('X DISCARD') || /\bX DISCARD\b/.test(item.text?.en ?? '')
+  return item.type === 'consumable' || /^\W*(?:X )?DISCARD\s*$/m.test(item.text?.en ?? '')
 }
 
 function isItem(item: CatalogItem | undefined): item is CatalogItem {
