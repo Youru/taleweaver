@@ -75,6 +75,28 @@ export function useDeleteGame() {
   })
 }
 
+/** The copies of a game, read each time their window opens. */
+export function useBackups(id: MaybeRefOrGetter<string | null>) {
+  return useQuery({
+    queryKey: computed(() => [...gameKeys.all, 'backups', toValue(id)]),
+    queryFn: ({ signal }) => gamesApi.backups(toValue(id)!, signal),
+    enabled: computed(() => !!toValue(id)),
+    staleTime: 0,
+    gcTime: 0,
+  })
+}
+
+export function useRestoreBackup() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: ({ game, key }: { game: string; key: string }) => gamesApi.restoreBackup(game, key),
+    onSuccess: (game) => {
+      client.setQueryData(gameKeys.detail(game.id), game)
+      void client.invalidateQueries({ queryKey: gameKeys.list() })
+    },
+  })
+}
+
 export type GameCommand =
   /** `at`: the log's length when the question was shown; the answer is refused if the game went on since. */
   | { kind: 'answer'; answer: Answer; at?: number }

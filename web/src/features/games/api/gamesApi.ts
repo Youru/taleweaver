@@ -4,6 +4,7 @@ import type { PreparationCommand } from './preparation'
 import type {
   Answer,
   EncounterCommand,
+  GameBackup,
   GameOptions,
   GameSummary,
   GameView,
@@ -26,6 +27,9 @@ export const gamesApi = {
     http<GameView>(`${games}/${e(id)}/restart`, { method: 'POST', body: { from } }),
   hiddenCards: (id: string, signal?: AbortSignal) => http<HiddenCard[]>(`${games}/${e(id)}/hidden-cards`, { signal }),
   actExportUrl: (id: string) => `${games}/${e(id)}/act-export`,
+  backups: (id: string, signal?: AbortSignal) => http<GameBackup[]>(`${games}/${e(id)}/backups`, { signal }),
+  restoreBackup: (id: string, key: string) =>
+    http<GameView>(`${games}/${e(id)}/backups/${e(key)}/restore`, { method: 'POST' }),
   remove: (id: string) => http<void>(`${games}/${e(id)}`, { method: 'DELETE' }),
   answer: (id: string, answer: Answer, at?: number) =>
     http<GameView>(`${games}/${e(id)}/answer`, { method: 'POST', body: at === undefined ? answer : { ...answer, at } }),
@@ -187,7 +191,7 @@ export const gamesApi = {
       case 'note':
         return http<GameView>(`${base}/notes`, {
           method: 'POST',
-          body: { text: command.text, kind: command.kind, page: command.page },
+          body: { text: command.text, kind: command.kind, page: command.page, where: command.where },
         })
       case 'deleteNote':
         return http<GameView>(`${base}/notes/${e(command.id)}`, { method: 'DELETE' })

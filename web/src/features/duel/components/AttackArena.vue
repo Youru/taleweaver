@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { figureLabel } from '@/shared/lib/figureNames'
 import DiceText from '@/shared/components/DiceText.vue'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -177,7 +178,7 @@ watch(
 const confirmLabel = computed(() => {
   if (!outcome.value?.hit) return t('duel.confirmMiss')
   if (!amount.value) return t('duel.confirmBlocked')
-  const name = props.target.kind === 'combatant' ? props.target.id : props.target.name
+  const name = props.target.kind === 'combatant' ? figureLabel(props.target.id) : props.target.name
   return t('duel.confirmDamage', { n: amount.value, name }, amount.value)
 })
 /** The whole action at once: the SP of Dodge and Empower (p. 52), the target noted, its Damage. */

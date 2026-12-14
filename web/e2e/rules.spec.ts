@@ -5,13 +5,13 @@ test('a question in French opens the rule, and its references lead on', async ({
   await page.getByRole('link', { name: 'Règles' }).click()
   await page.getByRole('searchbox').fill('que se passe-t-il quand on meurt')
   const rule = page.getByRole('article')
-  await expect(rule.getByRole('heading', { level: 2 })).toHaveText('Being Defeated')
+  await expect(rule.getByRole('heading', { level: 2 })).toHaveText('Être Vaincu')
   await expect(rule.locator('.answer')).toBeVisible()
 
-  await rule.getByRole('button', { name: /Pg\. 14/ }).click()
-  await expect(rule.getByRole('heading', { level: 2 })).toHaveText(/Setting up/i)
+  await rule.getByRole('button', { name: /^p\.\s?14$/ }).click()
+  await expect(rule.getByRole('heading', { level: 2 })).toHaveText(/Mise en Place/i)
   await rule.getByRole('button', { name: 'Retour', exact: true }).click()
-  await expect(rule.getByRole('heading', { level: 2 })).toHaveText('Being Defeated')
+  await expect(rule.getByRole('heading', { level: 2 })).toHaveText('Être Vaincu')
 })
 
 test('the rules open over another screen and keep the last question', async ({ page }) => {
@@ -21,7 +21,7 @@ test('the rules open over another screen and keep the last question', async ({ p
   const panel = page.getByRole('dialog')
   await expect(panel.getByRole('searchbox')).toBeFocused()
   await page.keyboard.type('ligne de vue')
-  await expect(panel.getByRole('article').getByRole('heading', { level: 2 })).toHaveText('Line of Sight')
+  await expect(panel.getByRole('article').getByRole('heading', { level: 2 })).toHaveText('Ligne de Vue')
 
   await page.keyboard.press('Escape')
   await expect(panel).toBeHidden()

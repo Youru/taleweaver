@@ -23,7 +23,14 @@ export interface GameView {
 /** What is of the table rather than of the rules. */
 export interface GameTable {
   sessions: { at: string; line: number }[]
-  notes: { id: string; at: string; kind: 'note' | 'ruling'; text: string; page?: number | null }[]
+  notes: {
+    id: string
+    at: string
+    kind: 'note' | 'ruling' | 'snag'
+    text: string
+    page?: number | null
+    where?: string | null
+  }[]
   players: TablePlayer[]
   paused: boolean
 }
@@ -35,8 +42,18 @@ export interface TablePlayer {
   tonight?: string | null
 }
 
+/** A copy of the game the app kept: when, and where the game was. */
+export interface GameBackup {
+  key: string
+  at: string
+  currentNode?: string | null
+  round?: number | null
+  /** How many actions had been played. */
+  actions: number
+}
+
 export type TableCommand =
-  | { type: 'note'; text: string; kind: 'note' | 'ruling'; page?: number }
+  | { type: 'note'; text: string; kind: 'note' | 'ruling' | 'snag'; page?: number; where?: string }
   | { type: 'deleteNote'; id: string }
   | { type: 'players'; players: TablePlayer[] }
   | { type: 'pause'; paused: boolean }

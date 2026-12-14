@@ -28,6 +28,8 @@ withDefaults(
     heldBy?: Record<string, HeldBy>
     /** The Urgency token that loses (an option may make it 3 or 5). */
     urgencyMax?: number
+    /** The button is elsewhere (under the thumb, on a tablet). */
+    nextElsewhere?: boolean
   }>(),
   { urgencyMax: 4, heldBy: undefined },
 )
@@ -63,8 +65,10 @@ const { language } = storeToRefs(usePreferences())
     <!-- The GM's screen puts the party here -->
     <div v-if="$slots.default" class="extra"><slot /></div>
     <Button
-      v-if="!readonly"
+      v-if="!readonly && !nextElsewhere"
       class="next"
+      data-shortcut="next"
+      :title="t('play.nextTurnKey')"
       :label="encounter.round > 0 ? t('play.nextTurn') : t('play.startRound')"
       icon="pi pi-step-forward"
       :disabled="disabled || encounter.ended"

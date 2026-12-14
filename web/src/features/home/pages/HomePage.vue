@@ -8,9 +8,10 @@ import Card from 'primevue/card'
 import Message from 'primevue/message'
 import ProgressSpinner from 'primevue/progressspinner'
 import Tag from 'primevue/tag'
+import vTooltip from 'primevue/tooltip'
 import { useConfirm } from 'primevue/useconfirm'
 import { ContentPacksSection } from '@/features/contentPacks'
-import { StartGameDialog, useDeleteGame, useGames, type GameView } from '@/features/games'
+import { BackupsDialog, StartGameDialog, useDeleteGame, useGames, type GameView } from '@/features/games'
 import { useScenarios, type QuickStart } from '@/features/scenarios'
 import { pick } from '@/shared/lib/localized'
 import { usePreferences } from '@/shared/lib/preferences'
@@ -27,6 +28,8 @@ const bounties = computed(() =>
 )
 const games = useGames()
 const deleteGame = useDeleteGame()
+/** The game whose copies are shown. */
+const copiesOf = ref<string | null>(null)
 const starting = ref<{ id: string; title: string; quickStart?: QuickStart[] } | null>(null)
 
 function titleOf(id: string): string {
@@ -135,6 +138,15 @@ function remove(id: string) {
             @click="router.push({ name: 'play', params: { id: game.id } })"
           />
           <Button
+            v-tooltip.left="t('home.backups.title')"
+            icon="pi pi-history"
+            size="small"
+            severity="secondary"
+            text
+            :aria-label="t('home.backups.title')"
+            @click="copiesOf = game.id"
+          />
+          <Button
             icon="pi pi-trash"
             size="small"
             severity="danger"
@@ -148,6 +160,11 @@ function remove(id: string) {
 
     <ContentPacksSection />
 
+    <BackupsDialog
+      :game="copiesOf"
+      @close="copiesOf = null"
+      @restored="(id) => router.push({ name: 'play', params: { id } })"
+    />
     <StartGameDialog :scenario="starting" @close="starting = null" @started="started" />
   </main>
 </template>

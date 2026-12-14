@@ -38,12 +38,12 @@ describe('CombatantList', () => {
       new Set(['fragor-1']),
     )
     const names = wrapper.findAll('strong').map((n) => n.text())
-    expect(names).toEqual(['fragor-1'])
+    expect(names).toEqual(['Fragor 1'])
   })
 
   it('still lists the acting figure, marked as to place', () => {
     const wrapper = list([combatant('gevaudan-1', { position: undefined })], new Set(), 'gevaudan-1')
-    expect(wrapper.findAll('strong').map((n) => n.text())).toEqual(['gevaudan-1'])
+    expect(wrapper.findAll('strong').map((n) => n.text())).toEqual(['Gevaudan 1'])
     expect(wrapper.text()).toContain('à placer')
   })
 })

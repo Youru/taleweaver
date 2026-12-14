@@ -13,6 +13,7 @@ import { assetUrl } from '@/shared/api/assets'
 import { ApiError } from '@/shared/api/http'
 import { pick } from '@/shared/lib/localized'
 import { usePreferences } from '@/shared/lib/preferences'
+import { useWakeLock } from '@/shared/lib/wakeLock'
 import { storedScreen } from '@/shared/lib/screen'
 import { screenApi } from '../api/roomApi'
 import { useRoomHub } from '../api/roomHub'
@@ -24,6 +25,7 @@ import { asBoard } from '../lib/board'
  * and never acts. The hub only signals; a slow refresh catches up on whatever was missed.
  */
 const { t } = useI18n()
+useWakeLock()
 const { language } = storeToRefs(usePreferences())
 const queries = useQueryClient()
 const pieces = useBoardPieces()

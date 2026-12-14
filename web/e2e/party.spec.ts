@@ -1,9 +1,8 @@
 import { expect, test } from '@playwright/test'
+import { newBlight } from './blight'
 
 test('a player chooses on their phone, the GM sets out', async ({ page, browser }) => {
-  await page.goto('/')
-  await page.getByRole('button', { name: 'Jouer Blight of Rhamsted' }).click()
-  await page.getByRole('button', { name: 'Préparer le groupe' }).click()
+  await newBlight(page)
   await expect(page.getByRole('heading', { name: 'Préparer le groupe' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Partir à l’aventure' })).toBeDisabled()
 
@@ -34,7 +33,7 @@ test('a player chooses on their phone, the GM sets out', async ({ page, browser 
   await expect(rules.locator('.row.question')).toHaveCount(47)
   await rules.getByRole('searchbox').fill('que se passe-t-il quand on meurt')
   await rules.getByRole('searchbox').press('Enter')
-  await expect(rules.getByRole('article').getByRole('heading', { level: 2 })).toHaveText('Being Defeated')
+  await expect(rules.getByRole('article').getByRole('heading', { level: 2 })).toHaveText('Être Vaincu')
   await expect(rules.locator('.answer')).toBeInViewport()
   await context.close()
 })

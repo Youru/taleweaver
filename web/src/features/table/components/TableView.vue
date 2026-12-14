@@ -11,6 +11,7 @@ import type { TableHint } from '@/features/ai'
 import type { Combatant } from '@/features/catalog'
 import type { AdventurerState, Cell, EncounterCommand, EncounterState } from '@/features/games'
 import type { ScenarioNode } from '@/features/scenarios'
+import { figureLabel } from '@/shared/lib/figureNames'
 import { pick } from '@/shared/lib/localized'
 import { usePreferences } from '@/shared/lib/preferences'
 import { useBoardPieces } from '../api/queries'
@@ -39,6 +40,8 @@ const props = defineProps<{
   arrived?: Set<string>
   /** The party: an adventurer's Health and SP in the selection. */
   party?: AdventurerState[]
+  /** The board can take the whole width (the page folds its column away). */
+  foldable?: boolean
   /** Address of the table alone: offered beside the full screen, for a second screen. */
   windowUrl?: string
 }>()
@@ -96,6 +99,8 @@ const layout = computed(() => boardLayout(props.node, props.encounter, pieces.da
 
 /** What is selected on the table; shared with the page (e.g. a combatant picked in a list). */
 const selected = defineModel<Selection | null>('selected', { default: null })
+
+const wide = defineModel<boolean>('wide', { default: false })
 
 /** The GM's movement preview of the selected figure (never on the players' table). */
 const moves = useMovePreview({
@@ -215,6 +220,7 @@ function tap(cell: Cell) {
         :layout="layout"
         :selected="selected"
         :hint="hint"
+        :left-aligned="wide && !expanded"
         :reach="reach"
         :label="t('table.title', { name: pick(node?.name, language) })"
         @select="select"
@@ -223,6 +229,17 @@ function tap(cell: Cell) {
         @tap="tap"
       >
         <template #tools>
+          <Button
+            v-if="foldable && !expanded"
+            :icon="wide ? 'pi pi-angle-double-left' : 'pi pi-angle-double-right'"
+            :label="wide ? t('table.narrow') : t('table.wide')"
+            severity="secondary"
+            text
+            rounded
+            size="small"
+            :aria-pressed="wide"
+            @click="wide = !wide"
+          />
           <Button
             :icon="expanded ? 'pi pi-window-minimize' : 'pi pi-window-maximize'"
             :label="windowUrl || expanded ? tableOnlyLabel : undefined"
@@ -255,7 +272,9 @@ function tap(cell: Cell) {
     </div>
 
     <div class="below">
-      <p v-if="selectedUnplaced" class="hint">{{ t('table.tapToPlace', { name: selectedUnplaced.name }) }}</p>
+      <p v-if="selectedUnplaced" class="hint">
+        {{ t('table.tapToPlace', { name: figureLabel(selectedUnplaced.name) }) }}
+      </p>
       <div v-if="toPlace.length || (hiddenUnplaced.length && !playersWatch)" class="unplaced">
         <span v-if="toPlace.length">{{ t('table.unplacedFigures') }}</span>
         <!-- As on the board: its picture and the number on its base -->
@@ -265,8 +284,8 @@ function tap(cell: Cell) {
           type="button"
           class="to-place"
           :class="[figure.kind, { selected: selected?.id === figure.id }]"
-          :title="figure.name"
-          :aria-label="figure.name"
+          :title="figureLabel(figure.name)"
+          :aria-label="figureLabel(figure.name)"
           @pointerdown="startPlacing($event, figure)"
           @keydown.enter="selected = { kind: 'figure', id: figure.id }"
         >
@@ -295,7 +314,7 @@ function tap(cell: Cell) {
       :style="{ left: `${placing.x}px`, top: `${placing.y}px` }"
       aria-hidden="true"
     >
-      {{ placing.name }}
+      {{ figureLabel(placing.name) }}
     </div>
   </div>
 </template>

@@ -5,6 +5,7 @@ import type { Language } from './localized'
 const storageKey = 'taleweaver.language'
 const oddsKey = 'taleweaver.showOdds'
 const autoAiKey = 'taleweaver.autoAi'
+const wideBoardKey = 'taleweaver.wideBoard'
 
 function initialLanguage(): Language {
   try {
@@ -60,5 +61,14 @@ export const usePreferences = defineStore('preferences', () => {
       // not persisted: fine
     }
   })
-  return { language, showOdds, autoAi }
+  /** The GM's board over the whole width, the turn under it: the lists fold away. */
+  const wideBoard = ref(readFlag(wideBoardKey))
+  watch(wideBoard, (value) => {
+    try {
+      localStorage.setItem(wideBoardKey, String(value))
+    } catch {
+      // not persisted: fine
+    }
+  })
+  return { language, showOdds, autoAi, wideBoard }
 })

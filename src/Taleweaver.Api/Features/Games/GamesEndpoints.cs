@@ -27,6 +27,7 @@ public static class GamesEndpoints
         ExportGame.Map(group);
         ImportGame.Map(group);
         RestartGame.Map(group);
+        GameBackups.Map(group);
         ExportAct.Map(group);
         GetHiddenCards.Map(group);
         return app;

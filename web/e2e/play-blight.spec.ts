@@ -1,9 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
+import { newBlight } from './blight'
 
 async function startBlight(page: Page) {
-  await page.goto('/')
-  await page.getByRole('button', { name: 'Jouer Blight of Rhamsted' }).click()
-  await page.getByRole('button', { name: 'Préparer le groupe' }).click()
+  await newBlight(page)
   await page.getByRole('button', { name: 'Ajouter Nightingale' }).click()
   await page.getByRole('button', { name: 'Ajouter Rook' }).click()
   await page.getByRole('button', { name: 'Partir à l’aventure' }).click()
@@ -15,12 +14,12 @@ test('a GM starts Blight of Rhamsted, reads the intro and plays the first AI tur
   await expect(page.getByRole('heading', { name: 'Blight of Rhamsted' })).toBeVisible()
 
   await page.getByRole('button', { name: 'Continuer' }).click()
-  await expect(page.getByRole('heading', { name: 'Search for the Lair' })).toBeVisible()
-  await expect(page.getByText('fragor-3', { exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'À la recherche du repaire' })).toBeVisible()
+  await expect(page.getByText('Fragor 3', { exact: true })).toBeVisible()
 
   await page.getByRole('button', { name: 'Commencer le round 1' }).click()
   await expect(
-    page.getByRole('region', { name: 'Search for the Lair' }).getByText('Round 1', { exact: true }),
+    page.getByRole('region', { name: 'À la recherche du repaire' }).getByText('Round 1', { exact: true }),
   ).toBeVisible()
   // Next turns until a combatant's AI asks its first condition
   const yes = page.getByRole('button', { name: 'Oui' })
@@ -65,7 +64,16 @@ test('the AI helper answers from the table, then shows the target or the move', 
       button.click(),
     ])
   for (let step = 0; step < 40; step++) {
-    await expect(async () => expect((await yes.isVisible()) || (await next.isEnabled())).toBe(true)).toPass()
+    const finish = page.getByRole('button', { name: /^Fin du tour de / })
+    await expect(async () =>
+      expect((await yes.isVisible()) || (await finish.isVisible()) || (await next.isEnabled())).toBe(true),
+    ).toPass()
+    if (suggested && (await move.first().isVisible())) break
+    // A figure with an action left is over before the next one of its group asks its question
+    if (await finish.isVisible()) {
+      await finish.click()
+      continue
+    }
     if (await yes.isVisible()) {
       const hint = (await suggestion.isVisible()) ? await suggestion.textContent() : null
       suggested ||= !!hint
@@ -78,7 +86,7 @@ test('the AI helper answers from the table, then shows the target or the move', 
   }
   expect(suggested).toBe(true)
   await expect(move.first()).toBeVisible()
-  await expect(turn.getByText(/^Ligne de vue, terrain et élévation d’après les tuiles/)).toBeVisible()
+  await expect(turn.getByLabel(/^Ligne de vue, terrain et élévation d’après les tuiles/)).toBeVisible()
 
   // A suggested move is drawn on the table and played in one click
   await expect(page.locator('g.hint rect').first()).toBeVisible()
@@ -92,24 +100,24 @@ test('a GM deals damage, then undoes it', async ({ page }) => {
 
   // A combatant picked in the list opens its actions under the list
   await page
-    .getByRole('button', { name: /fragor-1/ })
+    .getByRole('button', { name: /Fragor 1/ })
     .first()
     .click()
-  await page.getByLabel('Dégâts fragor-1').fill('5')
-  await page.getByRole('button', { name: 'Infliger' }).click()
-  await expect(page.getByText('5 / 12 PV').first()).toBeVisible()
+  await page.getByLabel('Dégâts Fragor 1').fill('5')
+  await page.getByRole('button', { name: 'Infliger', exact: true }).click()
+  await expect(page.getByText('7 / 12 PV').first()).toBeVisible()
 
   await page.getByRole('button', { name: 'Annuler la dernière action' }).click()
-  await expect(page.getByText('0 / 12 PV').first()).toBeVisible()
-  await expect(page.getByText('5 / 12 PV')).toHaveCount(0)
+  await expect(page.getByText('12 / 12 PV').first()).toBeVisible()
+  await expect(page.getByText('7 / 12 PV')).toHaveCount(0)
 
   // An Effect from the rules' list, with its text; then one typed for the scenario
-  const selection = page.getByRole('region', { name: 'Sélection : fragor-1' })
+  const selection = page.getByRole('region', { name: 'Sélection : Fragor 1' })
   await selection.getByRole('combobox', { name: 'Effet' }).press('ArrowDown')
   await page.getByRole('option', { name: /Poison/ }).click()
   const poison = selection.getByLabel('Retirer poison')
   await expect(poison).toBeVisible()
-  await expect(poison).toHaveAttribute('title', /PURPLE/)
+  await expect(poison).toHaveAttribute('title', /VIOLET/)
   await expect(poison).toContainText('Poison')
   await selection.getByRole('combobox', { name: 'Effet' }).fill('Enraciné')
   await selection.getByRole('combobox', { name: 'Effet' }).press('Enter')
@@ -121,7 +129,7 @@ test('a GM sees the setup on the table and activates a totem from it', async ({ 
   await startBlight(page)
   await page.getByRole('button', { name: 'Continuer' }).click()
 
-  const board = page.getByRole('img', { name: 'Plateau : Search for the Lair' })
+  const board = page.getByRole('img', { name: 'Plateau : À la recherche du repaire' })
   await expect(board).toBeVisible()
   // The 5 tiles are drawn from the local images
   const tiles = board.locator('g.tile image')
@@ -137,19 +145,19 @@ test('a GM sees the setup on the table and activates a totem from it', async ({ 
   await board.getByRole('button', { name: 'Jeton totem:blue' }).click()
   await page.getByRole('button', { name: 'Activer' }).click()
   // The Earth Loa spawns on the totem; the 2 Gevaudan are for the GM to place
-  await expect(page.getByText('earth-loa-2', { exact: true })).toBeVisible()
+  await expect(page.getByText('Loa de terre 2', { exact: true })).toBeVisible()
   await expect(board.locator('g.figure.combatant')).toHaveCount(7)
   // Those that just appeared are never kept secret: listed, and offered to place at once
-  await expect(page.getByRole('button', { name: 'gevaudan-1', exact: true })).toBeVisible()
-  await expect(page.getByRole('tabpanel', { name: 'Combattants' })).toContainText('gevaudan')
+  await expect(page.getByRole('button', { name: 'Gevaudan grisonnant 1', exact: true })).toBeVisible()
+  await expect(page.getByRole('tabpanel', { name: 'Combattants' })).toContainText('Gevaudan')
   await expect(board.getByRole('button', { name: 'Jeton totem:blue' })).toHaveCount(0)
 })
 
 test('a GM moves figures on the table, by dragging or by tapping a square', async ({ page }) => {
   await startBlight(page)
   await page.getByRole('button', { name: 'Continuer' }).click()
-  const board = page.getByRole('img', { name: 'Plateau : Search for the Lair' })
-  const fragor = board.getByRole('button', { name: 'Figurine fragor-1' })
+  const board = page.getByRole('img', { name: 'Plateau : À la recherche du repaire' })
+  const fragor = board.getByRole('button', { name: 'Figurine Fragor 1' })
   await expect(fragor).toBeVisible()
   const before = await fragor.boundingBox()
 
@@ -186,10 +194,10 @@ test('a GM moves figures on the table, by dragging or by tapping a square', asyn
 test('a GM drags a figure from "to place" onto the board', async ({ page }) => {
   await startBlight(page)
   await page.getByRole('button', { name: 'Continuer' }).click()
-  const board = page.getByRole('img', { name: 'Plateau : Search for the Lair' })
+  const board = page.getByRole('img', { name: 'Plateau : À la recherche du repaire' })
   await board.getByRole('button', { name: 'Jeton totem:blue' }).click()
   await page.getByRole('button', { name: 'Activer' }).click()
-  const toPlace = page.getByRole('button', { name: 'gevaudan-1', exact: true })
+  const toPlace = page.getByRole('button', { name: 'Gevaudan grisonnant 1', exact: true })
   await expect(toPlace).toBeVisible()
 
   const from = (await toPlace.boundingBox())!
@@ -199,19 +207,19 @@ test('a GM drags a figure from "to place" onto the board', async ({ page }) => {
   await page.mouse.move(tile.x + tile.width / 2, tile.y + tile.height / 2, { steps: 10 })
   await page.mouse.up()
 
-  await expect(board.getByRole('button', { name: 'Figurine gevaudan-1' })).toBeVisible()
+  await expect(board.getByRole('button', { name: 'Figurine Gevaudan grisonnant 1' })).toBeVisible()
   await expect(toPlace).toHaveCount(0)
 })
 
 test('a GM resolves an attack in the duel window by tapping the dice faces, then a spell', async ({ page }) => {
   await startBlight(page)
   await page.getByRole('button', { name: 'Continuer' }).click()
-  const board = page.getByRole('img', { name: 'Plateau : Search for the Lair' })
+  const board = page.getByRole('img', { name: 'Plateau : À la recherche du repaire' })
 
-  // fragor-3 is dropped off the tiles (the empty corner of the board): it is no longer a target
+  // Fragor 3 is dropped off the tiles (the empty corner of the board): it is no longer a target
   const tile = (await board.locator('g.tile image').first().boundingBox())!
   const square = tile.width / 6
-  await board.getByRole('button', { name: 'Figurine fragor-3' }).click()
+  await board.getByRole('button', { name: 'Figurine Fragor 3' }).click()
   await page.mouse.click(tile.x + square * 15.5, tile.y + square * 9.5)
 
   // Rook attacks from the table: unarmed (2 purple dice) against the nearest fragor (Defense 11)
@@ -219,23 +227,23 @@ test('a GM resolves an attack in the duel window by tapping the dice faces, then
   await page.getByRole('button', { name: 'Attaquer', exact: true }).click()
   const duel = page.getByRole('dialog')
   await expect(duel.getByRole('combobox', { name: 'Attaquant' })).toHaveText('Rook')
-  await expect(duel.getByRole('combobox', { name: 'Cible' })).toHaveText(/^fragor-2 · Fragor/)
+  await expect(duel.getByRole('combobox', { name: 'Cible' })).toHaveText(/^Fragor 2 · /)
   await duel.getByRole('combobox', { name: 'Cible' }).click()
-  await expect(page.getByRole('option', { name: /^fragor-1/ })).toBeVisible()
-  await expect(page.getByRole('option', { name: /^fragor-3/ })).toHaveCount(0)
-  await page.getByRole('option', { name: /^fragor-2/ }).click()
+  await expect(page.getByRole('option', { name: /^Fragor 1/ })).toBeVisible()
+  await expect(page.getByRole('option', { name: /^Fragor 3/ })).toHaveCount(0)
+  await page.getByRole('option', { name: /^Fragor 2/ }).click()
   await expect(duel.getByRole('status', { name: 'Chances' })).toContainText('22')
 
   // The window hides the table, so it shows the board around the duel: a figure tapped there is the new target
-  const minimap = duel.getByRole('img', { name: /^Plateau autour de l’affrontement, cible : fragor-2/ })
+  const minimap = duel.getByRole('img', { name: /^Plateau autour de l’affrontement, cible : Fragor 2/ })
   await expect(minimap).toBeVisible()
-  await minimap.getByRole('button', { name: 'Figurine fragor-1' }).click()
-  await expect(duel.getByRole('combobox', { name: 'Cible' })).toHaveText(/^fragor-1 · Fragor/)
+  await minimap.getByRole('button', { name: 'Figurine Fragor 1' }).click()
+  await expect(duel.getByRole('combobox', { name: 'Cible' })).toHaveText(/^Fragor 1 · /)
   await duel
-    .getByRole('img', { name: /cible : fragor-1/ })
-    .getByRole('button', { name: 'Figurine fragor-2' })
+    .getByRole('img', { name: /cible : Fragor 1/ })
+    .getByRole('button', { name: 'Figurine Fragor 2' })
     .click()
-  await expect(duel.getByRole('combobox', { name: 'Cible' })).toHaveText(/^fragor-2 · Fragor/)
+  await expect(duel.getByRole('combobox', { name: 'Cible' })).toHaveText(/^Fragor 2 · /)
 
   // The odds can be hidden for tables that prefer to roll blind
   await duel.getByRole('switch').click()
@@ -245,12 +253,13 @@ test('a GM resolves an attack in the duel window by tapping the dice faces, then
   await duel.getByRole('radiogroup', { name: 'Dé 1 · Violet' }).getByRole('radio', { name: /^7,/ }).click()
   await duel.getByRole('radiogroup', { name: 'Dé 2 · Violet' }).getByRole('radio', { name: /^7,/ }).click()
   await expect(duel.getByText('Jet 14 contre Défense 11 : touché, écart de 3.')).toBeVisible()
-  await duel.getByRole('button', { name: 'Valider : 3 dégâts à fragor-2' }).click()
+  await duel.getByRole('button', { name: 'Valider : 3 dégâts à Fragor 2' }).click()
   await expect(duel).toBeHidden()
-  await expect(page.getByText('3 / 12 PV').first()).toBeVisible()
+  await board.getByRole('button', { name: 'Figurine Fragor 2' }).click()
+  await expect(page.getByText('9 / 12 PV').first()).toBeVisible()
 
   // A Spell-Like Ability of the fragor (Force 6) against Nightingale's Conviction: 2 + 3 = 5, she fails
-  await board.getByRole('button', { name: 'Figurine fragor-1' }).click()
+  await board.getByRole('button', { name: 'Figurine Fragor 1' }).click()
   await page.getByRole('button', { name: 'Attaquer', exact: true }).click()
   await duel.getByRole('button', { name: 'Sort' }).click()
   await duel.getByRole('radiogroup', { name: /dé 1/ }).getByRole('radio', { name: '2', exact: true }).click()
@@ -260,7 +269,7 @@ test('a GM resolves an attack in the duel window by tapping the dice faces, then
   await duel.getByRole('spinbutton', { name: 'Dégâts à appliquer' }).press('Tab')
   await duel.getByRole('button', { name: 'Valider : 2 dégâts à Nightingale' }).click()
   await expect(duel).toBeHidden()
-  await expect(page.getByRole('button', { name: /^Nightingale · 2\// })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Nightingale · 10\// })).toBeVisible()
 })
 
 test('the table alone follows the game', async ({ page, context }) => {
@@ -274,7 +283,7 @@ test('the table alone follows the game', async ({ page, context }) => {
       .then(() => page.getByRole('menuitem', { name: 'Dans une autre fenêtre' }).click()),
   ])
 
-  await expect(table.getByRole('img', { name: 'Plateau : Search for the Lair' })).toBeVisible()
+  await expect(table.getByRole('img', { name: 'Plateau : À la recherche du repaire' })).toBeVisible()
   await page.getByRole('button', { name: 'Commencer le round 1' }).click()
   await expect(table.getByText('Round 1', { exact: true })).toBeVisible()
 })
@@ -282,13 +291,13 @@ test('the table alone follows the game', async ({ page, context }) => {
 test('a GM puts the table in full screen, then leaves it', async ({ page }) => {
   await startBlight(page)
   await page.getByRole('button', { name: 'Continuer' }).click()
-  await expect(page.getByRole('img', { name: 'Plateau : Search for the Lair' })).toBeVisible()
+  await expect(page.getByRole('img', { name: 'Plateau : À la recherche du repaire' })).toBeVisible()
 
   await page.getByRole('button', { name: 'Table seule' }).click()
   await page.getByRole('menuitem', { name: 'En plein écran ici' }).click()
   await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(true)
   await expect(page.getByRole('button', { name: 'Combattants à placer' })).toHaveCount(0)
-  await expect(page.getByRole('img', { name: 'Plateau : Search for the Lair' })).toBeVisible()
+  await expect(page.getByRole('img', { name: 'Plateau : À la recherche du repaire' })).toBeVisible()
 
   await page.getByRole('button', { name: 'Quitter le plein écran' }).click()
   await expect.poll(() => page.evaluate(() => document.fullscreenElement)).toBeNull()

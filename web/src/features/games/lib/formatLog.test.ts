@@ -89,10 +89,10 @@ describe('formatLog', () => {
     expect(line.title).toBe('Tour : Rook · à résoudre d’abord : poison')
   })
 
-  it('shortens the initiative card of a combatant turn', () => {
+  it('spells out the initiative card of a combatant turn', () => {
     const line = formatLog({ code: 'turn', args: { card: 'um1:initiative/cave-sickle-1-3' } }, 'fr', translate, has)
 
-    expect(line.title).toBe('Tour : cave-sickle-1-3')
+    expect(line.title).toBe('Tour : Cave sickle 1 3')
   })
 
   it('describes an item gained by tier and type', () => {

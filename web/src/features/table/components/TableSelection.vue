@@ -20,6 +20,7 @@ import {
 } from '@/features/games'
 import { ruleOfToken, useReference } from '@/features/reference'
 import type { ScenarioNode } from '@/features/scenarios'
+import { figureLabel } from '@/shared/lib/figureNames'
 import { pick } from '@/shared/lib/localized'
 import { usePreferences } from '@/shared/lib/preferences'
 import type { BoardLayout, Selection } from '../lib/layout'
@@ -98,7 +99,7 @@ const area = computed(() =>
 const title = computed(() => {
   if (adventurer.value) return adventurer.value
   if (ally.value) return pick(ally.value.name, language.value) || ally.value.id
-  if (combatant.value) return combatant.value.instance
+  if (combatant.value) return figureLabel(combatant.value.instance)
   if (token.value) return token.value.key
   if (area.value) return pick(area.value.name, language.value) || area.value.id
   return ''
@@ -233,7 +234,7 @@ function pickEffect(event: SelectChangeEvent) {
           {{ ally.owner ? t('allies.of', { name: ally.owner }) : t('allies.ofParty') }}
           <template v-if="ally.force"> · {{ t('allies.force', { n: ally.force }) }}</template>
         </small>
-        <small v-else-if="card">{{ pick(card.name, language) }}</small>
+        <small v-else-if="card && !combatant">{{ pick(card.name, language) }}</small>
         <CardButton v-if="card && combatant" :image="card.image" :name="pick(card.name, language)" />
         <small v-else-if="adventurer">{{ t('table.adventurer') }}</small>
       </span>
@@ -353,7 +354,7 @@ function pickEffect(event: SelectChangeEvent) {
       <div v-if="ally && summoner && !ally.defeated" class="esper">
         <label>
           <Checkbox v-model="fromOpponent" binary />
-          {{ t('allies.fromOpponent', { name: summoner.name }) }}
+          {{ t('allies.fromOpponent', { name: figureLabel(summoner.name) }) }}
         </label>
         <label v-if="summoner.summonTokens">
           <Checkbox v-model="useToken" binary />

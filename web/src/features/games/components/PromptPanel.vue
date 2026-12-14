@@ -6,14 +6,18 @@ import { storeToRefs } from 'pinia'
 import Button from 'primevue/button'
 import InputNumber from 'primevue/inputnumber'
 import Select from 'primevue/select'
+import { figureLabel } from '@/shared/lib/figureNames'
 import { pick } from '@/shared/lib/localized'
 import { usePreferences } from '@/shared/lib/preferences'
 import type { Answer, Prompt } from '../api/types'
+import { isYesNo } from '../lib/prompts'
 import SpecialAnswer from './SpecialAnswer.vue'
 
 const props = defineProps<{
   prompt: Prompt
   pending: boolean
+  /** Yes and no are under the thumb (ThumbBar): not twice on the screen. */
+  answeredBelow?: boolean
   /** What the board suggests for a yes/no question, and why. */
   suggestion?: { option: string; reason: string }
 }>()
@@ -24,7 +28,7 @@ const { language } = storeToRefs(usePreferences())
 
 const heading = computed(() =>
   props.prompt.kind === 'aiCondition'
-    ? t('prompt.aiCondition', { instance: props.prompt.instance ?? '' })
+    ? t('prompt.aiCondition', { instance: figureLabel(props.prompt.instance ?? '') })
     : props.prompt.kind === 'spawnPossible'
       ? t('prompt.spawnPossible')
       : '',
@@ -56,6 +60,10 @@ function label(option: Prompt['options'][number]): string {
 }
 
 const value = ref<number | null>(0)
+
+/** The key that gives each answer (lib/shortcuts): O and N, the arrow to go on, else its rank. */
+const shortcut = (id: string, index: number) =>
+  id === 'yes' || id === 'no' ? id : id === 'continue' ? 'next' : `option-${index + 1}`
 
 /** The suggested option stands out; without a suggestion, the first one gets the focus. */
 const focused = computed(() => {
@@ -93,13 +101,14 @@ function severity(option: Prompt['options'][number]) {
       />
       <Button type="submit" :label="t('prompt.number')" :disabled="pending || !picked" />
     </form>
-    <div v-else class="options">
+    <div v-else-if="!(answeredBelow && isYesNo(prompt))" class="options">
       <Button
         v-for="(option, index) in buttons"
         :key="option.id"
         :label="label(option)"
         :severity="severity(option)"
         :outlined="!!suggestion && option.id !== suggestion.option"
+        :data-shortcut="shortcut(option.id, index)"
         :autofocus="index === focused"
         :disabled="pending"
         @click="emit('answer', { option: option.id })"
@@ -139,5 +148,10 @@ function severity(option: Prompt['options'][number]) {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+}
+@media (pointer: coarse) {
+  .options :deep(.p-button) {
+    min-height: 3rem;
+  }
 }
 </style>

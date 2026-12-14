@@ -12,7 +12,7 @@ public static class TableEndpoints
 {
     public sealed record RevertRequest(int Actions, int OutOf);
 
-    public sealed record NoteRequest(string Text, string Kind = TableNote.Note, int? Page = null);
+    public sealed record NoteRequest(string Text, string Kind = TableNote.Note, int? Page = null, string? Where = null);
 
     public sealed record PlayersRequest(IReadOnlyList<TablePlayer> Players);
 
@@ -22,8 +22,10 @@ public static class TableEndpoints
     {
         public NoteValidator()
         {
-            RuleFor(r => r.Text).NotEmpty().MaximumLength(2000);
-            RuleFor(r => r.Kind).Must(k => k is TableNote.Note or TableNote.Ruling).WithMessage("A note or a ruling.");
+            RuleFor(r => r.Text).NotNull().MaximumLength(2000);
+            RuleFor(r => r.Text).NotEmpty().When(r => r.Kind != TableNote.Snag);
+            RuleFor(r => r.Where).MaximumLength(400);
+            RuleFor(r => r.Kind).Must(k => k is TableNote.Note or TableNote.Ruling or TableNote.Snag).WithMessage("A note, a ruling or a snag.");
             RuleFor(r => r.Page).InclusiveBetween(1, 200);
         }
     }
@@ -48,7 +50,7 @@ public static class TableEndpoints
             (await runner.RevertAsync(id, r.Actions, r.OutOf, ct)).ToResponse()).WithName("RevertGame");
         group.MapPost("/{id}/session/notes", async (string id, NoteRequest r, GameRunner runner, CancellationToken ct) =>
             (await runner.ChangeTableAsync(id, (table, now) =>
-                table with { Notes = [.. table.Notes, new TableNote(Guid.NewGuid().ToString("N"), now, r.Kind, r.Text.Trim(), r.Page)] }, ct)).ToResponse())
+                table with { Notes = [.. table.Notes, new TableNote(Guid.NewGuid().ToString("N"), now, r.Kind, r.Text.Trim(), r.Page, r.Where)] }, ct)).ToResponse())
             .WithValidation<NoteRequest>().WithName("AddNote");
         group.MapDelete("/{id}/session/notes/{note}", async (string id, string note, GameRunner runner, CancellationToken ct) =>
             (await runner.ChangeTableAsync(id, (table, _) =>

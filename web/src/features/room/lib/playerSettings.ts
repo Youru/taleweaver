@@ -1,4 +1,4 @@
-import { onBeforeUnmount, reactive, watch } from 'vue'
+import { reactive, watch } from 'vue'
 
 /** A phone's own settings (room-spec §5.2-5.3, ⚙): kept on the phone only. */
 export interface PlayerSettings {
@@ -35,38 +35,4 @@ export function usePlayerSettings(): PlayerSettings {
     })
   }
   return settings
-}
-
-/** The screen stays on while the page is shown and the setting is on; released otherwise. */
-export function useWakeLock(settings: PlayerSettings) {
-  let lock: { release: () => Promise<void> } | undefined
-  async function update() {
-    const wakeLock = (navigator as Navigator & { wakeLock?: { request: (type: 'screen') => Promise<typeof lock> } })
-      .wakeLock
-    if (settings.keepAwake && document.visibilityState === 'visible' && wakeLock && !lock) {
-      try {
-        lock = await wakeLock.request('screen')
-      } catch {
-        lock = undefined
-      }
-    } else if (!settings.keepAwake && lock) {
-      await lock.release().catch(() => undefined)
-      lock = undefined
-    }
-  }
-  // The browser drops the lock when the page is hidden: taken again when it comes back
-  const onVisibility = () => {
-    if (document.visibilityState === 'hidden') lock = undefined
-    void update()
-  }
-  document.addEventListener('visibilitychange', onVisibility)
-  watch(
-    () => settings.keepAwake,
-    () => void update(),
-    { immediate: true },
-  )
-  onBeforeUnmount(() => {
-    document.removeEventListener('visibilitychange', onVisibility)
-    void lock?.release().catch(() => undefined)
-  })
 }

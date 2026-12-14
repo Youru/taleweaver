@@ -7,6 +7,7 @@ import Tag from 'primevue/tag'
 import type { Combatant } from '@/features/catalog'
 import { figureArt, type BoardPieces } from '@/features/table'
 import { assetUrl } from '@/shared/api/assets'
+import { figureLabel } from '@/shared/lib/figureNames'
 import { pick } from '@/shared/lib/localized'
 import { usePreferences } from '@/shared/lib/preferences'
 import type { CombatantState, EncounterState } from '../../api/types'
@@ -90,8 +91,7 @@ const left = (figure: CombatantState) => healthLeft(figure.damage, health(figure
             <b>{{ figure.number || '·' }}</b>
           </span>
           <span class="who">
-            <strong>{{ figure.instance }}</strong>
-            <small>{{ name(figure) }}</small>
+            <strong>{{ figureLabel(figure.instance) }}</strong>
           </span>
           <span class="tags">
             <Tag v-if="figure.aggro" :value="t('play.aggro')" severity="danger" />
@@ -114,7 +114,7 @@ const left = (figure: CombatantState) => healthLeft(figure.damage, health(figure
       </li>
     </ul>
     <p v-if="defeated.length" class="defeated">
-      {{ t('play.defeatedCombatants') }} : {{ defeated.map((c) => c.instance).join(', ') }}
+      {{ t('play.defeatedCombatants') }} : {{ defeated.map((c) => figureLabel(c.instance)).join(', ') }}
     </p>
   </div>
 </template>

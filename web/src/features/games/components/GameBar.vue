@@ -29,7 +29,7 @@ const props = defineProps<{
   undoBlocked: boolean
   tools: MenuItem[]
 }>()
-const emit = defineEmits<{ undo: []; inventory: []; room: []; screens: []; pictures: []; sheet: [] }>()
+const emit = defineEmits<{ undo: []; inventory: []; room: []; screens: []; pictures: []; sheet: []; snag: [] }>()
 const host = isHostDevice()
 
 const { t } = useI18n()
@@ -72,6 +72,7 @@ const inventoryLabel = computed(() =>
           v-tooltip.bottom="t('play.undo')"
           type="button"
           :aria-label="t('play.undo')"
+          data-shortcut="undo"
           :disabled="!canUndo"
           @click="emit('undo')"
         >
@@ -129,6 +130,15 @@ const inventoryLabel = computed(() =>
         @click="openRules"
       >
         <i class="pi pi-question-circle" aria-hidden="true" />
+      </button>
+      <button
+        v-if="!preparing"
+        v-tooltip.bottom="t('comfort.snag.title')"
+        type="button"
+        :aria-label="t('comfort.snag.title')"
+        @click="emit('snag')"
+      >
+        <i class="pi pi-flag" aria-hidden="true" />
       </button>
       <span class="divider" />
       <button

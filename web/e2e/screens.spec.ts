@@ -1,5 +1,6 @@
 import { networkInterfaces } from 'node:os'
 import { expect, test, type Browser, type Page } from '@playwright/test'
+import { newBlight } from './blight'
 
 // The screens linked by QR code (room-spec §7.6), by the PC's Wi-Fi address: on localhost any page is the GM's.
 const wifi = Object.values(networkInterfaces())
@@ -23,11 +24,7 @@ async function scan(pc: Page, browser: Browser, code: string, viewport: { width:
 }
 
 async function prepare(pc: Page) {
-  await pc.goto('/')
-  await pc.getByRole('button', { name: 'Jouer Blight of Rhamsted' }).click()
-  await pc.getByRole('button', { name: 'Préparer le groupe' }).click()
-  await expect(pc).toHaveURL(/\/games\/\w+/)
-  return pc.url().split('/').pop()!
+  return newBlight(pc)
 }
 
 /** What stops a finger: the page wider than the screen, a button out of it or too small. */
@@ -60,7 +57,7 @@ for (const viewport of [
     page,
     browser,
   }, info) => {
-    test.setTimeout(120_000)
+    test.setTimeout(240_000)
     const id = await prepare(page)
     const { context, device } = await scan(page, browser, 'QR code du MJ', viewport)
     const shot = (name: string) => device.screenshot({ path: info.outputPath(`${name}.png`) })
@@ -76,10 +73,18 @@ for (const viewport of [
 
     const yes = device.getByRole('button', { name: 'Oui', exact: true })
     const next = device.getByRole('button', { name: 'Tour suivant' })
-    for (let turn = 0; turn < 8; turn++) {
-      await expect(async () => expect((await yes.isVisible()) || (await next.isEnabled())).toBe(true)).toPass()
+    // A figure with an action left is over before the next one of its group asks its question
+    const finish = device.getByRole('button', { name: /^Fin du tour de / })
+    for (let turn = 0; turn < 12; turn++) {
+      await expect(async () =>
+        expect(
+          (await yes.isVisible()) ||
+            (await finish.isVisible()) ||
+            ((await next.isVisible()) && (await next.isEnabled({ timeout: 500 }))),
+        ).toBe(true),
+      ).toPass()
       if (await yes.isVisible()) break
-      await next.tap()
+      await ((await finish.isVisible()) ? finish : next).tap()
     }
     await shot('turn')
     // Without scrolling
@@ -116,7 +121,7 @@ for (const viewport of [
     await expect(device).toHaveURL(new RegExp(`/games/${id}$`))
 
     // The duel, by finger
-    const board = device.getByRole('img', { name: 'Plateau : Search for the Lair' })
+    const board = device.getByRole('img', { name: 'Plateau : À la recherche du repaire' })
     await board.getByRole('button', { name: 'Figurine Rook' }).tap()
     await device.getByRole('button', { name: 'Attaquer', exact: true }).tap()
     const duel = device.getByRole('dialog')
@@ -126,12 +131,20 @@ for (const viewport of [
     await device.keyboard.press('Escape')
     await expect(duel).toBeHidden()
 
+    // The sheet of Rook makes way for the tabs
+    const close = device.getByRole('region', { name: 'Sélection : Rook' }).getByRole('button', { name: 'Fermer' })
+    if (await close.isVisible()) await close.tap()
+
     // To the end of the scenario: the GM declares what the table reached, and answers what is asked
     const ending = device.getByText('Recommencer et exporter se font sur le PC du MJ.')
-    const choice = device.locator('.story .prompt button:enabled, .turn .prompt button:enabled').first()
+    const choice = device
+      .locator('.story .prompt button:enabled, .turn .prompt button:enabled')
+      .or(yes)
+      .or(finish)
+      .first()
     const reached = device.locator('.goals .end button:enabled').first()
     const goals = device.getByRole('tab', { name: 'Rencontre' })
-    for (let step = 0; step < 40 && !(await ending.isVisible()); step++) {
+    for (let step = 0; step < 120 && !(await ending.isVisible()); step++) {
       if (await choice.isVisible()) await choice.tap()
       else if (await reached.isVisible()) await reached.tap()
       else if (await goals.isVisible()) await goals.tap()

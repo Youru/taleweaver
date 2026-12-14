@@ -72,7 +72,9 @@ export function proposals(encounter: EncounterState, node: ScenarioNode | undefi
       /exit|escape/.test(token.key) &&
       encounter.adventurers.some(({ defeated, position: p }) => {
         const area = token.area
-        return !defeated && p && area && p.x >= area.x && p.x < area.x + area.w && p.y >= area.y && p.y < area.y + area.h
+        return (
+          !defeated && p && area && p.x >= area.x && p.x < area.x + area.w && p.y >= area.y && p.y < area.y + area.h
+        )
       }),
   )
   const met = (words: string | undefined) => {
@@ -80,7 +82,8 @@ export function proposals(encounter: EncounterState, node: ScenarioNode | undefi
     if (onExit && /exit|escape/.test(text)) return true
     if (!opponents.length || !/defeat|kill|slay|destroy/.test(text)) return false
     const named = opponents.filter((c) => text.includes(c.family.replaceAll('-', ' ').toLowerCase()))
-    if (!named.length && !/(all|every|each)( of)?( the)?( \w+)? (opponent|combatant|enem|figure)/.test(text)) return false
+    if (!named.length && !/(all|every|each)( of)?( the)?( \w+)? (opponent|combatant|enem|figure)/.test(text))
+      return false
     return !waiting && (named.length ? named : opponents).every((c) => c.defeated)
   }
   const ends = (node.endConditions ?? [])
@@ -144,11 +147,14 @@ function counted(ids: (string | null | undefined)[]) {
   return [...counts].map(([id, count]) => ({ id, count }))
 }
 
+/** "um1:token/totem:red": a type of the catalogue and its colour. */
+const tokenId = (type: string | null | undefined, color: string | null | undefined) =>
+  type ? [type, color].filter(Boolean).join(':') : undefined
+
 /** M8, M5: what to take out of the box; without an encounter, what the scenario places at the start. */
 export function materialOf(node: ScenarioNode | undefined, encounter?: EncounterState): Material {
   const setup = node?.setup as
-    | { combatants?: { family?: string; ref?: string; figure?: string; initiativeCard?: string }[] }
-    | undefined
+    { combatants?: { family?: string; ref?: string; figure?: string; initiativeCard?: string }[] } | undefined
   const standing = encounter?.combatants.filter((c) => !c.defeated)
   const placed = setup?.combatants ?? []
   const diagrams = (node?.diagrams ?? []).filter((d) => encounter?.placedDiagrams?.includes(d.id))
@@ -158,8 +164,8 @@ export function materialOf(node: ScenarioNode | undefined, encounter?: Encounter
     ),
     tokens: counted(
       encounter
-        ? (encounter.tokens ?? []).filter((t) => !t.removed).map((t) => t.key)
-        : (node?.map?.tokens ?? []).map((t) => [t.type, t.color].filter(Boolean).join(':')),
+        ? (encounter.tokens ?? []).filter((t) => !t.removed).map((t) => tokenId(t.type, t.color) ?? t.key)
+        : (node?.map?.tokens ?? []).map((t) => tokenId(t.type, t.color)),
     ),
     figures: counted([
       ...(standing?.map((c) => c.figure ?? c.family) ?? placed.map((c) => c.figure ?? c.family ?? c.ref)),
@@ -212,6 +218,7 @@ export function speeches(paragraph: string, names: readonly string[]): ReadPart[
     if (name && !/^(He|She|They|It|I|We|You|Il|Elle|On|Ils|Elles|The|Le|La)$/.test(name)) speakers.add(name)
   }
   const mentioned = names.filter((name) => outside.includes(name))
-  const only = speakers.size === 1 ? [...speakers][0] : !speakers.size && mentioned.length === 1 ? mentioned[0] : undefined
+  const only =
+    speakers.size === 1 ? [...speakers][0] : !speakers.size && mentioned.length === 1 ? mentioned[0] : undefined
   return parts.map((part) => (part.speech && only ? { ...part, who: only } : part))
 }

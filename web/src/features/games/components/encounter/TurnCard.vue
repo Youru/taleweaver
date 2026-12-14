@@ -14,6 +14,7 @@ import {
   type Suggestion,
 } from '@/features/ai'
 import type { Combatant } from '@/features/catalog'
+import { figureLabel, namedIn as named } from '@/shared/lib/figureNames'
 import { pick } from '@/shared/lib/localized'
 import { usePreferences } from '@/shared/lib/preferences'
 import type { Answer, Cell, EncounterState, LogEntry, Prompt } from '../../api/types'
@@ -34,6 +35,8 @@ const props = defineProps<{
   prompt: Prompt | undefined
   cards: Map<string, Combatant>
   pending: boolean
+  /** Yes and no are in the thumb bar. */
+  answeredBelow?: boolean
   /** The board's answer to the pending AI condition. */
   suggestion?: Suggestion
   /** What the board suggests for each AI instruction (targets, moves). */
@@ -63,7 +66,7 @@ const skippedLines = computed(() =>
   (props.skipped ?? []).map((s) => ({
     key: s.key,
     question: pick(s.question, language.value),
-    reason: t(`ai.reason.${s.suggestion.reason.key}`, s.suggestion.reason.args),
+    reason: named(t(`ai.reason.${s.suggestion.reason.key}`, s.suggestion.reason.args)),
   })),
 )
 
@@ -88,9 +91,9 @@ const heading = computed(() => {
       return t('play.turnAlly', { name: value.who ?? '' }) + by
     }
     case 'combatants':
-      return t('play.turnCombatants', { name: value.acting ?? '', card: actingCard.value })
+      return t('play.turnCombatants', { name: figureLabel(value.acting ?? '') })
     case 'idle':
-      return t('play.turnIdle', { card: shortId(value.who ?? '') })
+      return t('play.turnIdle', { card: figureLabel(shortId(value.who ?? '')) })
   }
   return ''
 })
@@ -111,7 +114,9 @@ function suggestedTarget(strike: Strike) {
 }
 const promptSuggestion = computed(() => {
   const s = props.suggestion
-  return s ? { option: s.answer ? 'yes' : 'no', reason: t(`ai.reason.${s.reason.key}`, s.reason.args) } : undefined
+  return s
+    ? { option: s.answer ? 'yes' : 'no', reason: named(t(`ai.reason.${s.reason.key}`, s.reason.args)) }
+    : undefined
 })
 const hasAdvice = computed(
   () => !!promptSuggestion.value || turn.value.entries.some((e) => props.advice?.get(e)?.length),
@@ -220,7 +225,7 @@ const lines = computed(() =>
             <Button
               v-if="!settled(strike) && strike.figure !== turn.acting"
               class="duel"
-              :label="t('duel.openTurn', { name: strike.figure })"
+              :label="t('duel.openTurn', { name: figureName(strike.figure) })"
               size="small"
               text
               @click="emit('duel', strike.figure, undefined, strike.spell, strike.id)"
@@ -241,7 +246,7 @@ const lines = computed(() =>
     <Button
       v-if="toResolve && turn.acting"
       class="duel"
-      :label="t('duel.openTurn', { name: turn.acting })"
+      :label="t('duel.openTurn', { name: figureName(turn.acting) })"
       icon="pi pi-bolt"
       size="small"
       severity="contrast"
@@ -249,9 +254,9 @@ const lines = computed(() =>
       @click="emit('duel', turn.acting, suggestedTarget(toResolve), toResolve.spell, toResolve.id)"
     />
     <div v-if="prompt && waiting?.length" class="waiting">
-      <p>{{ t('ai.waiting', { name: waiting[0] }) }}</p>
+      <p>{{ t('ai.waiting', { name: figureName(waiting[0]) }) }}</p>
       <Button
-        :label="t('ai.finishFigure', { name: waiting[0] })"
+        :label="t('ai.finishFigure', { name: figureName(waiting[0]) })"
         icon="pi pi-step-forward"
         size="small"
         severity="secondary"
@@ -264,6 +269,7 @@ const lines = computed(() =>
         :prompt="prompt"
         :pending="pending"
         :suggestion="promptSuggestion"
+        :answered-below="answeredBelow"
         @answer="emit('answer', $event)"
       />
     </div>

@@ -69,10 +69,14 @@ public sealed record GameTable
 /// <summary>An evening, and the line of the journal it began at.</summary>
 public sealed record PlaySession(DateTimeOffset At, int Line);
 
-public sealed record TableNote(string Id, DateTimeOffset At, string Kind, string Text, int? Page = null)
+/// <param name="Where">A snag: the step, the round and the turn it was noted at.</param>
+public sealed record TableNote(string Id, DateTimeOffset At, string Kind, string Text, int? Page = null, string? Where = null)
 {
     public const string Note = "note";
     public const string Ruling = "ruling";
+
+    /// <summary>Something of the app that got in the way, to look at after the evening; its text may be empty.</summary>
+    public const string Snag = "snag";
 }
 
 /// <summary>An adventurer's player, absent or not, and who plays them tonight when someone else does.</summary>

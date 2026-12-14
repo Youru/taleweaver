@@ -92,6 +92,18 @@ function addRuling() {
   rulingPage.value = null
 }
 
+// What got in the way, to look at after the evening
+const snags = computed(() => props.table.notes.filter((kept) => kept.kind === 'snag'))
+const copied = ref(false)
+const canCopy = !!navigator.clipboard
+async function copySnags() {
+  const lines = snags.value.map(
+    (s) => `- ${new Date(s.at).toLocaleString(language.value)} · ${s.where ?? ''}\n  ${s.text}`,
+  )
+  await navigator.clipboard.writeText(lines.join('\n'))
+  copied.value = true
+}
+
 // M6
 const players = ref<TablePlayer[]>([])
 function readPlayers() {
@@ -179,7 +191,11 @@ const shared = computed(
   <Dialog v-model:visible="open" modal :header="t('comfort.session.title')" :style="{ width: 'min(52rem, 96vw)' }">
     <Tabs v-model:value="tab" scrollable>
       <TabList>
-        <Tab v-for="name in ['summary', 'players', 'material', 'next', 'rulings', 'storage']" :key="name" :value="name">
+        <Tab
+          v-for="name in ['summary', 'players', 'material', 'next', 'rulings', 'storage', 'snags']"
+          :key="name"
+          :value="name"
+        >
           {{ t(`comfort.session.tab.${name}`) }}
         </Tab>
       </TabList>
@@ -194,9 +210,7 @@ const shared = computed(
           </p>
           <p>
             {{
-              campaign.party
-                .map((a) => `${a.name} ${(a.health ?? 0) - (a.damage ?? 0)}/${a.health ?? '?'}`)
-                .join(' · ')
+              campaign.party.map((a) => `${a.name} ${(a.health ?? 0) - (a.damage ?? 0)}/${a.health ?? '?'}`).join(' · ')
             }}
           </p>
           <p v-if="state.prompt?.question">
@@ -227,7 +241,12 @@ const shared = computed(
             </li>
           </ul>
           <Textarea v-model="note" rows="2" :placeholder="t('comfort.session.notePlaceholder')" class="wide" />
-          <Button :label="t('comfort.session.addNote')" size="small" :disabled="busy || !note.trim()" @click="addNote" />
+          <Button
+            :label="t('comfort.session.addNote')"
+            size="small"
+            :disabled="busy || !note.trim()"
+            @click="addNote"
+          />
         </TabPanel>
 
         <TabPanel value="players">
@@ -295,6 +314,34 @@ const shared = computed(
             size="small"
             :disabled="busy || !ruling.trim()"
             @click="addRuling"
+          />
+        </TabPanel>
+
+        <TabPanel value="snags">
+          <p class="muted">{{ t('comfort.snag.intro') }}</p>
+          <ul>
+            <li v-for="kept in snags" :key="kept.id">
+              <span class="text">
+                {{ kept.text || t('comfort.snag.noWords') }}
+                <small>{{ new Date(kept.at).toLocaleString(language) }} · {{ kept.where }}</small>
+              </span>
+              <Button
+                icon="pi pi-times"
+                text
+                size="small"
+                :aria-label="t('comfort.session.deleteNote')"
+                :disabled="busy"
+                @click="emit('command', { type: 'deleteNote', id: kept.id })"
+              />
+            </li>
+          </ul>
+          <Button
+            v-if="snags.length && canCopy"
+            :label="copied ? t('comfort.snag.copied') : t('comfort.snag.copy')"
+            icon="pi pi-copy"
+            size="small"
+            severity="secondary"
+            @click="copySnags"
           />
         </TabPanel>
 

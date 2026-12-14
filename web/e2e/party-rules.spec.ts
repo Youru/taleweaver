@@ -9,7 +9,7 @@ test('a GM writes the rules of departure in the workshop, and they apply', async
   await page.getByRole('button', { name: 'Ajouter un paquetage' }).click()
   await page.getByLabel('Nom du paquetage').fill('Duelliste')
   await page.getByText('Ajouter un objet', { exact: true }).click()
-  await page.getByRole('option', { name: 'Long Sword', exact: true }).click()
+  await page.getByRole('option', { name: 'Épée longue', exact: true }).click()
   await page.getByRole('button', { name: 'Enregistrer' }).click()
   await expect(page.getByRole('button', { name: 'Enregistré' })).toBeDisabled()
 
@@ -18,5 +18,5 @@ test('a GM writes the rules of departure in the workshop, and they apply', async
   await page.getByRole('button', { name: 'Ajouter Rook' }).click()
 
   await expect(page.getByText('Duelliste')).toBeVisible()
-  await expect(page.getByRole('img', { name: 'Long Sword' })).toBeVisible()
+  await expect(page.getByRole('img', { name: 'Épée longue' })).toBeVisible()
 })

@@ -6,6 +6,7 @@ import { storeToRefs } from 'pinia'
 import Button from 'primevue/button'
 import type { TableHint } from '@/features/ai'
 import type { Cell } from '@/features/games'
+import { figureLabel } from '@/shared/lib/figureNames'
 import { pick } from '@/shared/lib/localized'
 import { usePreferences } from '@/shared/lib/preferences'
 import type { BoardLayout, FigureShape, Selection } from '../lib/layout'
@@ -27,6 +28,8 @@ const props = defineProps<{
   focus?: { x: number; y: number; w: number; h: number }
   /** Figures stay put: dragging only pans (a board to look at, as in the duel window). */
   readonly?: boolean
+  /** The board stays on the left: something floats over the right. */
+  leftAligned?: boolean
   /** A duel: its attacker and target stand out, the other figures fade. */
   marks?: { attacker?: string; target?: string }
   /** The movement preview of the selected figure: the squares it may end on. */
@@ -269,7 +272,7 @@ function select(selection: Selection) {
     <svg
       ref="svg"
       :viewBox="`${box.x} ${box.y} ${box.w} ${box.h}`"
-      preserveAspectRatio="xMidYMid meet"
+      :preserveAspectRatio="leftAligned ? 'xMinYMid meet' : 'xMidYMid meet'"
       role="img"
       :aria-label="label"
       @wheel.prevent="onWheel"
@@ -452,7 +455,7 @@ function select(selection: Selection) {
         :transform="figureTransform(figure)"
         role="button"
         tabindex="0"
-        :aria-label="t('table.figure', { name: figure.name })"
+        :aria-label="t('table.figure', { name: figureLabel(figure.name) })"
         @keydown.enter="select({ kind: 'figure', id: figure.id })"
       >
         <circle
@@ -511,7 +514,7 @@ svg {
   flex: 1;
   min-height: 0;
   width: 100%;
-  background: #1b1b1b;
+  background: var(--board-ground, #1b1b1b);
   border-radius: var(--p-content-border-radius);
   touch-action: none;
   user-select: none;

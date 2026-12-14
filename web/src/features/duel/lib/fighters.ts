@@ -1,3 +1,4 @@
+import { figureLabel } from '@/shared/lib/figureNames'
 import type { Combatant } from '@/features/catalog'
 import type { AdventurerState, Cell, EncounterState } from '@/features/games'
 import type { BoardPieces } from '@/features/table'
@@ -108,11 +109,10 @@ export function fighters(
         ...symbolAbilities(card?.symbolAbilities, language),
         ...symbolAbilities(summoner ? cards.get(summoner.card)?.symbolAbilities : undefined, language),
       ]
-      const named = pick(card?.name ?? c.name, language)
       const casting = c.stats?.castingDie
       return {
         id: c.instance,
-        name: named ? `${c.instance} · ${named}` : c.instance,
+        name: figureLabel(c.instance),
         kind: 'combatant',
         side: sideOf(c),
         pool: c.stats?.combatDice ?? stats?.combatDice ?? [],

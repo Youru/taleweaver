@@ -1,3 +1,4 @@
+import { figureLabel } from '@/shared/lib/figureNames'
 import type { EncounterCommand, EncounterState } from '../api/types'
 
 /** The actions and abilities every adventurer has, with their SP (rulebook p. 38). */
@@ -17,9 +18,9 @@ export const reactionKinds = ['counter', 'counterDodged', 'break', 'redirect'] a
 export const adventurerOf = (id: string | undefined) =>
   id?.startsWith('adventurer:') ? id.slice('adventurer:'.length).split('#')[0] : undefined
 
-/** "adventurer:Rook" → "Rook", "ally:wisp" → "wisp", a combatant as it is. */
+/** "adventurer:Rook" → "Rook", "ally:wisp" → "wisp", a combatant by its name. */
 export const figureName = (id: string | undefined | null) =>
-  !id ? '' : (adventurerOf(id) ?? (id.startsWith('ally:') ? id.slice('ally:'.length) : id))
+  !id ? '' : (adventurerOf(id) ?? figureLabel(id.startsWith('ally:') ? id.slice('ally:'.length) : id))
 
 /** Every figure in play, by id. */
 export function figuresInPlay(encounter: EncounterState | undefined): string[] {

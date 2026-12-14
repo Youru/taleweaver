@@ -45,6 +45,36 @@ public class ComfortEndpointsTests(HomebrewFactory factory) : IClassFixture<Home
     }
 
     [Fact]
+    public async Task ASnag_IsKeptWithWhereItHappened_EvenWithoutAWord()
+    {
+        var id = await StartAsync();
+
+        var kept = await Send(HttpMethod.Post, $"/api/games/{id}/session/notes", new { text = "", kind = "snag", where = "Meadow · round 2" });
+        var emptyNote = await Raw(HttpMethod.Post, $"/api/games/{id}/session/notes", new { text = "", kind = "note" });
+
+        kept.GetProperty("table").GetProperty("notes")[0].GetProperty("where").GetString().Should().Be("Meadow · round 2");
+        emptyNote.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task ACopyOfTheGame_IsRestored_AndWhatWasReplacedIsKeptToo()
+    {
+        var id = await StartAsync();
+        var before = await Send(HttpMethod.Get, $"/api/games/{id}");
+        await Send(HttpMethod.Post, $"/api/games/{id}/answer", new { option = "continue" });
+
+        var copies = await Send(HttpMethod.Get, $"/api/games/{id}/backups");
+        var restored = await Send(HttpMethod.Post, $"/api/games/{id}/backups/{copies[0].GetProperty("key").GetString()}/restore");
+        var after = await Send(HttpMethod.Get, $"/api/games/{id}/backups");
+        var unknown = await Raw(HttpMethod.Post, $"/api/games/{id}/backups/20200101000000/restore");
+
+        copies.GetArrayLength().Should().Be(1);
+        restored.GetProperty("state").GetRawText().Should().Be(before.GetProperty("state").GetRawText());
+        after.EnumerateArray().Select(c => c.GetProperty("actions").GetInt32()).Should().BeEquivalentTo([1, 0]);
+        unknown.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
     public async Task M16_Pause_TellsThePhone_AndResumesTheSameGame()
     {
         var id = await StartAsync();

@@ -24,8 +24,11 @@ import { GamePicturesDialog } from '@/features/gallery'
 import { InventoryDialog } from '@/features/inventory'
 import { useScenario } from '@/features/scenarios'
 import { boardLayout, TableSelection, TableView, useBoardPieces, type Selection } from '@/features/table'
+import { figureLabel } from '@/shared/lib/figureNames'
 import { pick } from '@/shared/lib/localized'
 import { usePreferences } from '@/shared/lib/preferences'
+import { useTouch } from '@/shared/lib/touch'
+import { useWakeLock } from '@/shared/lib/wakeLock'
 import { useGame, useGameCommand } from '../api/queries'
 import type { PreparationCommand } from '../api/preparation'
 import type { Answer, Cell, EncounterCommand, ItemCommand, PartyCommand, TableCommand } from '../api/types'
@@ -39,8 +42,12 @@ import ArrivalPanel from '../components/ArrivalPanel.vue'
 import ReequipNotice from '../components/ReequipNotice.vue'
 import CountersBar from '../components/encounter/CountersBar.vue'
 import EncounterTrackers from '../components/encounter/EncounterTrackers.vue'
+import ThumbBar from '../components/encounter/ThumbBar.vue'
 import TurnTools from '../components/encounter/TurnTools.vue'
 import { currentTurn } from '../lib/currentTurn'
+import { shortId } from '../lib/ids'
+import { useShortcuts } from '../lib/shortcuts'
+import { useFigureNames } from '../lib/useFigureNames'
 import { proposedAuthor, withAuthor } from '../lib/play'
 import AlliesPanel from '../components/encounter/AlliesPanel.vue'
 import PreparationPanel from '../components/preparation/PreparationPanel.vue'
@@ -66,6 +73,7 @@ import PauseScreen from '../components/comfort/PauseScreen.vue'
 import ReadingDialog from '../components/comfort/ReadingDialog.vue'
 import RevertDialog from '../components/comfort/RevertDialog.vue'
 import SessionDialog from '../components/comfort/SessionDialog.vue'
+import SnagDialog from '../components/comfort/SnagDialog.vue'
 import SeveralDialog from '../components/comfort/SeveralDialog.vue'
 import { consumablesAtRisk, waitingFor } from '../lib/comfort'
 
@@ -79,6 +87,10 @@ const props = defineProps<{ id: string }>()
 const { t } = useI18n()
 const { language } = storeToRefs(usePreferences())
 const host = isHostDevice()
+useWakeLock()
+/** A tablet: no keyboard, the frequent buttons go under the thumb. */
+const touch = useTouch()
+const { wideBoard } = storeToRefs(usePreferences())
 // A tablet sleeps and loses the hub's pushes: it reads the game again by itself
 const game = useGame(() => props.id, host ? {} : { refreshEvery: 10_000 })
 /**
@@ -124,6 +136,8 @@ const contractTerms = computed(() => {
 const cards = useCombatants(() =>
   encounter.value ? cardsInPlay(encounter.value, state.value?.campaign.party ?? []) : [],
 )
+
+useFigureNames(encounter, cards)
 
 const command = useGameCommand(() => props.id)
 
@@ -326,7 +340,35 @@ const correctOpen = ref(false)
 const severalOpen = ref(false)
 const sessionOpen = ref(false)
 const readingOpen = ref(false)
+const snagOpen = ref(false)
 const revertLine = ref<number | null>(null)
+useShortcuts(() => !game.data.value?.table.paused)
+/** Where a snag is noted: enough to find the moment again, the ids included. */
+const whereNow = computed(() => {
+  const s = state.value
+  if (!s) return ''
+  const at = s.encounter?.node ?? s.campaign.currentNode
+  const step = scenario.data.value?.nodes.find((n) => n.id === at)
+  const e = inFight.value ? s.encounter : undefined
+  return [
+    pick(step?.name ?? step?.title, language.value),
+    at,
+    e && (e.round ? t('play.round', { round: e.round }) : t('play.notStarted')),
+    e?.round
+      ? s.prompt?.instance
+        ? figureLabel(s.prompt.instance)
+        : waitedName.value || figureLabel(shortId(e.initiativeTrack[e.currentTurn] ?? ''))
+      : undefined,
+    pick(s.prompt?.question, language.value),
+  ]
+    .filter(Boolean)
+    .join(' · ')
+    .slice(0, 400)
+})
+/** The question the turn card shows now (none while a reaction interrupts the turn). */
+const shownPrompt = computed(() =>
+  encounter.value?.reactions?.length && state.value?.prompt?.kind === 'aiCondition' ? undefined : state.value?.prompt,
+)
 const inFight = computed(() => !!encounter.value && !encounterOver.value)
 // The last blow may end the encounter before the duel closes
 watch(inFight, (fighting) => {
@@ -413,6 +455,7 @@ function moveFigure(figure: string, to: Cell) {
           @screens="screensOpen = true"
           @pictures="picturesOpen = true"
           @sheet="sheetOpen = true"
+          @snag="snagOpen = true"
         />
       </Teleport>
       <Message v-if="game.isError.value" severity="warn" :closable="false">{{ t('screens.offline') }}</Message>
@@ -474,6 +517,12 @@ function moveFigure(figure: string, to: Cell) {
         :seats="seatNames"
         :busy="command.isPending.value"
         @command="tableCommand"
+      />
+      <SnagDialog
+        v-model:open="snagOpen"
+        :where="whereNow"
+        :busy="command.isPending.value"
+        @keep="(text) => tableCommand({ type: 'note', kind: 'snag', text, where: whereNow })"
       />
       <ReadingDialog v-model:open="readingOpen" :page="page" :names="state.campaign.party.map((a) => a.name)" />
       <SeveralDialog
@@ -558,6 +607,7 @@ function moveFigure(figure: string, to: Cell) {
           :node="node"
           :disabled="!!state.prompt || !!encounter.reactions?.length || command.isPending.value"
           movable
+          :next-elsewhere="touch"
           :held-by="heldBy"
           :urgency-max="urgencyMax(state.options)"
           :busy="command.isPending.value"
@@ -586,9 +636,11 @@ function moveFigure(figure: string, to: Cell) {
             }}</template>
           </span>
         </EncounterBar>
-        <div class="encounter">
+        <div class="encounter" :class="{ wide: wideBoard && !selected }">
           <TableView
             v-model:selected="selected"
+            v-model:wide="wideBoard"
+            foldable
             class="table"
             :node="node"
             :encounter="encounter"
@@ -622,10 +674,11 @@ function moveFigure(figure: string, to: Cell) {
               class="turn"
               :encounter="encounter"
               :log="state.log"
-              :prompt="encounter.reactions?.length && state.prompt?.kind === 'aiCondition' ? undefined : state.prompt"
+              :prompt="shownPrompt"
               :cards="cards"
               :pending="command.isPending.value"
               :suggestion="ai.condition.value"
+              :answered-below="touch && !waiting.length"
               :advice="ai.advice.value"
               :skipped="auto.skipped.value"
               :correctable="auto.correctable.value && !command.isPending.value"
@@ -656,7 +709,7 @@ function moveFigure(figure: string, to: Cell) {
             />
             <CountersBar :counters="state.campaign.counters" />
             <Message v-for="token in ai.seen.value" :key="token.key" severity="warn" size="small" class="unplaced seen">
-              <span>{{ t('table.totemSeen', { who: token.by, token: tokenLabel(token.key) }) }}</span>
+              <span>{{ t('table.totemSeen', { who: figureLabel(token.by), token: tokenLabel(token.key) }) }}</span>
               <Button
                 :label="t('table.activateTotem', { token: tokenLabel(token.key) })"
                 icon="pi pi-bolt"
@@ -683,7 +736,7 @@ function moveFigure(figure: string, to: Cell) {
               @duel="openDuel"
               @close="selected = null"
             />
-            <Tabs v-else v-model:value="tab" class="tabs">
+            <Tabs v-else-if="!wideBoard" v-model:value="tab" class="tabs">
               <TabList>
                 <Tab value="combatants">{{ t('play.tabCombatants') }}</Tab>
                 <Tab value="journal">{{ t('play.journal') }}</Tab>
@@ -733,6 +786,19 @@ function moveFigure(figure: string, to: Cell) {
                 </TabPanel>
               </TabPanels>
             </Tabs>
+            <ThumbBar
+              v-if="touch"
+              class="thumb-bar"
+              :prompt="waiting.length ? undefined : shownPrompt"
+              :suggested="ai.condition.value ? (ai.condition.value.answer ? 'yes' : 'no') : undefined"
+              :started="encounter.round > 0"
+              :can-undo="game.data.value.canUndo && !command.isPending.value"
+              :blocked="!!state.prompt || !!encounter.reactions?.length || encounter.ended || command.isPending.value"
+              :pending="command.isPending.value"
+              @undo="command.mutate({ kind: 'undo' })"
+              @answer="answer({ option: $event })"
+              @next="encounterCommand({ type: 'nextTurn' })"
+            />
           </aside>
         </div>
         <DuelDialog
@@ -827,12 +893,41 @@ function moveFigure(figure: string, to: Cell) {
 }
 .encounter {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(22rem, 28rem);
+  grid-template-columns: minmax(0, 1fr) clamp(20rem, 31vw, 28rem);
   gap: 1rem;
   flex: 1;
   min-height: 0;
 }
+/* The board takes all the room, the turn floats over its right side */
+.encounter.wide {
+  position: relative;
+  grid-template-columns: minmax(0, 1fr);
+}
+.wide .side {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  width: clamp(19rem, 28vw, 25rem);
+  max-height: calc(100% - 3.5rem);
+  padding: 0.4rem;
+  border-radius: var(--p-content-border-radius);
+  background: #e6d6b4;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 45%);
+}
+.wide .turn,
+.wide .turn:has(.prompt) {
+  max-height: none;
+}
+.thumb-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin-top: auto;
+  padding-top: 0.4rem;
+  background: #e6d6b4;
+}
 .table {
+  --board-ground: rgb(60 42 24 / 22%);
   min-height: 0;
 }
 .contract {
@@ -956,6 +1051,15 @@ function moveFigure(figure: string, to: Cell) {
   }
   .encounter {
     grid-template-columns: 1fr;
+  }
+  /* The page scrolls, not the column: the thumb bar sticks to the bottom of the screen */
+  .side {
+    overflow: visible;
+  }
+  .wide .side {
+    position: static;
+    width: auto;
+    max-height: none;
   }
   .table {
     /* Boards are wider than tall: no more height than the width needs. */

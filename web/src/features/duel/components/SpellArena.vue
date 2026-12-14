@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
 import type { Resolution } from '@/features/games'
+import { figureLabel } from '@/shared/lib/figureNames'
 import { usePreferences } from '@/shared/lib/preferences'
 import type { Dice } from '../api/types'
 import { readFaces } from '../lib/dice'
@@ -109,7 +110,7 @@ const confirmLabel = computed(() => {
   if (result?.backfire) return t('duel.confirmBackfire', { name: props.attacker.name })
   if (!result?.affected) return t('duel.confirmResisted')
   if (!damage.value) return t('duel.confirmAffected')
-  const name = props.target.kind === 'combatant' ? props.target.id : props.target.name
+  const name = props.target.kind === 'combatant' ? figureLabel(props.target.id) : props.target.name
   return t('duel.confirmDamage', { n: damage.value, name }, damage.value)
 })
 function confirm() {

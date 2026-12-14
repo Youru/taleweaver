@@ -75,6 +75,8 @@ public sealed class GameRunner(IGameStore games, IContentStore content, CatalogP
 
         public static readonly Error QuestionChanged = Error.Conflict("Games.QuestionChanged", "The game went on meanwhile (another screen answered): the question shown is the current one.");
 
+        public static readonly Error BackupNotFound = Error.NotFound("Games.BackupNotFound", "This copy of the game is gone or unreadable.");
+
         public static Error NotFound(string id) => Error.NotFound("Games.NotFound", $"No game '{id}'.");
 
         public static Error ScenarioNotFound(string id) => Error.NotFound("Games.ScenarioNotFound", $"No scenario '{id}'.");
@@ -269,6 +271,19 @@ public sealed class GameRunner(IGameStore games, IContentStore content, CatalogP
             }
 
             return await ReplayAsync(game with { Commands = game.Commands.Take(actions).ToList() }, cancellationToken);
+        }, cancellationToken);
+
+    /// <summary>The game as one of its copies has it. What it was until now is kept as a copy too, even damaged.</summary>
+    public Task<Result<Game>> RestoreAsync(string id, string key, CancellationToken cancellationToken) =>
+        OneAtATimeAsync(id, async () =>
+        {
+            if (await games.GetBackupAsync(id, key, cancellationToken) is not { } backup)
+            {
+                return Errors.BackupNotFound;
+            }
+
+            await games.BackUpAsync(id, cancellationToken);
+            return await SaveAsync(Upgrade(backup), cancellationToken);
         }, cancellationToken);
 
     /// <summary>Notes, players, pause: no command, the state stays as it is.</summary>

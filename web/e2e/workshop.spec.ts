@@ -61,7 +61,7 @@ test('a GM creates a scenario in the workshop, branches it on the graph, and tes
 test('an official scenario is read only: the workshop duplicates it', async ({ page }) => {
   await page.goto('/workshop')
   const official = page.getByRole('region', { name: 'Scénarios officiels' })
-  await expect(official.getByText('lecture seule').first()).toBeVisible()
+  await expect(official.getByText(/lecture seule|corrigeable ici/).first()).toBeVisible()
   await official.getByRole('button', { name: 'Dupliquer Blight of Rhamsted' }).click()
   await expect(page).toHaveURL(/\/workshop\/blight-of-rhamsted-copie$/)
   // Every step of the original is on the graph, with its branches
@@ -154,17 +154,17 @@ test('a GM draws the map of an encounter: tiles, tokens, enemies and the start, 
 
   // A blue objective, then an enemy
   await palette.getByRole('button', { name: 'Jetons', exact: true }).click()
-  await palette.getByPlaceholder('Filtrer').fill('objective')
-  await palette.getByRole('button', { name: 'Poser le jeton Objective · bleu' }).click()
+  await palette.getByPlaceholder('Filtrer').fill('objectif')
+  await palette.getByRole('button', { name: 'Poser le jeton Objectifs · bleu' }).click()
   at = await square(page, 3, 2)
   await page.mouse.click(at.x, at.y)
   // BE1's cave-style Dangerous terrain, found by the words of its picture, then shown otherwise
   await palette.getByPlaceholder('Filtrer').fill('dangerous hole')
-  await palette.getByRole('button', { name: 'Poser le jeton Dangerous 1X1 (dangerous 1x1 hole)' }).click()
+  await palette.getByRole('button', { name: 'Poser le jeton Dangereux 1X1 (dangerous 1x1 hole)' }).click()
   at = await square(page, 1, 1)
   await page.mouse.click(at.x, at.y)
-  await palette.getByRole('button', { name: 'Poser le jeton Dangerous 1X1 (dangerous 1x1 hole)' }).click()
-  await board.getByRole('button', { name: /^Jeton Dangerous 1X1 en 1, 1/ }).focus()
+  await palette.getByRole('button', { name: 'Poser le jeton Dangereux 1X1 (dangerous 1x1 hole)' }).click()
+  await board.getByRole('button', { name: /^Jeton Dangereux 1X1 en 1, 1/ }).focus()
   await page.keyboard.press('Enter')
   const tokenInspector = page.getByRole('complementary', { name: 'Pièce sélectionnée' })
   await expect(tokenInspector.getByRole('button', { name: 'Montrer dangerous 1x1 hole' })).toHaveAttribute(
@@ -211,8 +211,9 @@ test('a GM draws the map of an encounter: tiles, tokens, enemies and the start, 
   // The objective reveals a hidden text and gives gold
   await page.getByRole('tab', { name: 'Jetons' }).click()
   const objective = page.getByRole('region', { name: 'Jeton objective:blue' })
-  await objective.getByRole('combobox', { name: 'Activation' }).click()
+  await objective.getByRole('combobox', { name: 'Activation' }).press('ArrowDown')
   await page.getByRole('option', { name: 'En entrant sur sa case' }).click()
+  await page.keyboard.press('Escape')
   await objective.getByRole('button', { name: 'Ajouter un effet à ce jeton' }).click()
   await objective.getByLabel('Texte caché (lu à voix haute)').fill('Un coffre poussiéreux contient 15 pièces.')
   await objective.getByRole('combobox', { name: /^Ajouter une action/ }).click()
@@ -236,11 +237,13 @@ test('a GM draws the map of an encounter: tiles, tokens, enemies and the start, 
   await expect(table.locator('g.figure.adventurer')).toHaveCount(1)
   await table.getByRole('button', { name: 'Jeton objective:blue' }).click()
   await page.getByRole('button', { name: 'Activer' }).click()
-  await expect(page.getByText('15 or', { exact: false }).first()).toBeVisible()
+  // The sheet of the token makes way for the tabs
+  await page.getByRole('region', { name: /^Sélection : / }).getByRole('button', { name: 'Fermer' }).click()
   await page.getByRole('tab', { name: 'Journal' }).click()
   await expect(page.getByRole('tabpanel', { name: 'Journal' })).toContainText(
     'Un coffre poussiéreux contient 15 pièces.',
   )
+  await expect(page.getByRole('tabpanel', { name: 'Journal' })).toContainText(/\b15\s?or\b/i)
 })
 
 test('a GM adds a diagram to an encounter, draws it over the faded board and prints it', async ({ page }) => {

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import Button from 'primevue/button'
+import { figureLabel } from '@/shared/lib/figureNames'
 import type { Cell } from '@/features/games'
 import type { Advice, Candidate } from '../lib/instructions'
 import { isOpen, type Strike } from '../lib/strikes'
@@ -21,7 +22,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 
-const list = (candidates: Candidate[]) => candidates.map((c) => `${c.name} (${c.range})`).join(', ')
+const list = (candidates: Candidate[]) => candidates.map((c) => `${figureLabel(c.name)} (${c.range})`).join(', ')
 const at = (a: Cell, b: Cell | undefined) => !!b && a.x === b.x && a.y === b.y
 /** The buttons of an Attack: its target, or every candidate when the GM settles it (at most four). */
 function choices(a: Extract<Advice, { kind: 'attack' }>): Candidate[] {
@@ -37,7 +38,7 @@ function finished(a: Extract<Advice, { kind: 'attack' }>): boolean {
   const strike = strikeOf(a)
   return !!strike?.done.length && (!isOpen(strike) || !choices(a).length)
 }
-const shortName = (id: string) => id.replace(/^(adventurer|ally):/, '')
+const shortName = (id: string) => figureLabel(id.replace(/^(adventurer|ally):/, ''))
 </script>
 
 <template>
@@ -52,7 +53,7 @@ const shortName = (id: string) => id.replace(/^(adventurer|ally):/, '')
         <template v-if="!finished(a)">
           <span v-if="!a.candidates.length">{{ t('ai.noTarget', { range: a.range }) }}</span>
           <span v-else-if="a.target">
-            {{ t('ai.target', { name: a.target.name, n: a.target.range }) }}
+            {{ t('ai.target', { name: figureLabel(a.target.name), n: a.target.range }) }}
             <strong v-if="a.target.penalty" class="penalty">{{ t('ai.penalty', { n: a.target.penalty }) }}</strong>
             <strong v-if="a.target.higher" class="higher">{{ t('ai.higher') }}</strong>
           </span>
@@ -64,7 +65,7 @@ const shortName = (id: string) => id.replace(/^(adventurer|ally):/, '')
             <Button
               v-for="c in choices(a)"
               :key="c.id"
-              :label="t('ai.resolve', { name: c.name })"
+              :label="t('ai.resolve', { name: figureLabel(c.name) })"
               size="small"
               text
               @click="emit('duel', c.id, a.spell, strikeOf(a)?.id)"
@@ -75,19 +76,19 @@ const shortName = (id: string) => id.replace(/^(adventurer|ally):/, '')
       <template v-else-if="a.kind === 'affect'">
         <i class="pi pi-users" aria-hidden="true" />
         <span v-if="!a.candidates.length">{{ t('ai.noTarget', { range: a.range }) }}</span>
-        <span v-else-if="a.target">{{ t('ai.target', { name: a.target.name, n: a.target.range }) }}</span>
+        <span v-else-if="a.target">{{ t('ai.target', { name: figureLabel(a.target.name), n: a.target.range }) }}</span>
         <span v-else>{{ t('ai.targetsEach', { list: list(a.candidates) }) }}</span>
       </template>
       <template v-else-if="a.kind === 'move'">
         <i class="pi pi-directions" aria-hidden="true" />
         <span>
-          {{ a.toward ? t('ai.moveToward', { n: a.cost, name: a.toward }) : t('ai.move', { n: a.cost }) }}
+          {{ a.toward ? t('ai.moveToward', { n: a.cost, name: figureLabel(a.toward) }) : t('ai.move', { n: a.cost }) }}
           <em v-if="a.criterion">· {{ t('ai.moveCriterion') }}</em>
         </span>
         <span class="buttons">
           <Button
             v-if="a.mover"
-            :label="t('ai.applyMove', { name: a.mover.name })"
+            :label="t('ai.applyMove', { name: figureLabel(a.mover.name) })"
             size="small"
             text
             @click="emit('move', a.to, a.mover.id)"

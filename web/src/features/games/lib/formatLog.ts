@@ -1,5 +1,6 @@
 import { pick, type Language } from '@/shared/lib/localized'
 import type { LogEntry } from '../api/types'
+import { figureLabel, namedIn } from '@/shared/lib/figureNames'
 import { shortId } from './ids'
 
 export type LogTone = 'narrative' | 'ai' | 'round' | 'alert' | 'reward' | 'info' | 'muted'
@@ -188,9 +189,14 @@ function readableArgs(entry: LogEntry, language: Language): Record<string, strin
   }
   for (const key of ['instance', 'figure', 'target', 'attacker']) {
     const value = args[key]
-    if (value?.startsWith('adventurer:') || value?.startsWith('ally:')) args[key] = value.slice(value.indexOf(':') + 1)
+    if (!value) continue
+    args[key] = /^(adventurer|ally):/.test(value)
+      ? value.slice(value.indexOf(':') + 1)
+      : value.includes(',')
+        ? namedIn(value)
+        : figureLabel(value)
   }
-  if (entry.code === 'turn') args.who = args.adventurer ?? args.ally ?? shortId(args.card ?? '')
+  if (entry.code === 'turn') args.who = args.adventurer ?? args.ally ?? figureLabel(shortId(args.card ?? ''))
   if (entry.code === 'gainItem' && !args.item) args.item = [args.count, args.tiers, args.type].filter(Boolean).join(' ')
   return args
 }

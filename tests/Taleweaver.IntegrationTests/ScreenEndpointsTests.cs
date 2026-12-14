@@ -63,7 +63,7 @@ public class ScreenEndpointsTests(HomebrewFactory factory) : IClassFixture<Homeb
             }
         }
 
-        refused.Should().BeEquivalentTo("DELETE", "DELETE room", "DELETE room/screens/x", "GET act-export", "GET export", "POST restart", "POST room", "POST room/screens/x");
+        refused.Should().BeEquivalentTo("DELETE", "DELETE room", "DELETE room/screens/x", "GET act-export", "GET backups", "GET export", "POST backups/x/restore", "POST restart", "POST room", "POST room/screens/x");
     }
 
     [Theory]
