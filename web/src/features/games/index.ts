@@ -20,11 +20,12 @@ export type {
   GameView,
 } from './api/types'
 export type { AllyOptionKind, AllyState } from './api/allies'
-export type { ChoiceChange, PartyPreparation } from './api/preparation'
+export type { AdventurerSheet, ChoiceChange, PartyPreparation } from './api/preparation'
 export { default as PauseScreen } from './components/comfort/PauseScreen.vue'
 export { adventurerId } from './lib/preparation'
 export { useErrorText } from './lib/useErrorText'
 export { default as ChoiceEditor } from './components/preparation/ChoiceEditor.vue'
+export { default as SheetFields } from './components/midway/SheetFields.vue'
 export { cardsInPlay } from './lib/cardsInPlay'
 export { urgencyMax } from './lib/options'
 export { arrivedCombatants } from './lib/arrivals'

@@ -32,6 +32,8 @@ internal sealed partial class Session
 
         public static Error NotDrawnYet(string? id) => Error.Conflict("Items.NotDrawnYet", $"Item '{id}' is still to be drawn: choose its card first.");
 
+        public static Error NotMaterial(string? id) => Error.Validation("Items.NotMaterial", $"'{id}' is not a Material: it cannot be traded in.");
+
         public static Error UnknownToken(string? token) => Error.NotFound("Items.UnknownToken", $"No token '{token}' in the catalogue.");
 
         public static readonly Error NoExchange =
@@ -50,6 +52,7 @@ internal sealed partial class Session
         GameCommands.UnlockUpgrade => UnlockUpgrade(command.Item),
         GameCommands.AttachUpgrade => AttachUpgrade(command),
         GameCommands.DetachUpgrade => DetachUpgrade(command),
+        GameCommands.TradeMaterial => TradeMaterial(command),
         _ => GameEngine.Errors.UnknownCommand(command.Type),
     };
 
@@ -175,6 +178,56 @@ internal sealed partial class Session
         }
 
         Log("upgradeDetached", args: Args(("upgrade", command.Item), ("id", found.Owned.Id)));
+        return Result.Success();
+    }
+
+    /// <summary>What a Material is worth in Gold (p. 28).</summary>
+    private const int MaterialGold = 25;
+
+    /// <summary>A Material traded in (p. 28): one of its three benefits, and the card goes back to the Monster Loot deck.</summary>
+    private Result TradeMaterial(GameCommand command)
+    {
+        if (FindOwned(command.Instance) is not { } found)
+        {
+            return ItemErrors.NotOwned(command.Instance);
+        }
+
+        if (Catalog.FindItem(found.Owned.Item)?.Tags.Contains("MATERIAL") != true || command.Onto == command.Instance)
+        {
+            return ItemErrors.NotMaterial(command.Onto ?? command.Instance);
+        }
+
+        if (command.Item is null && command.Onto is not null)
+        {
+            return ItemErrors.UnknownUpgrade(null);
+        }
+
+        // Refused before the card leaves the party; its benefit follows it in the journal
+        if (command.Item is not null && Catalog.FindUpgrade(command.Item) is null)
+        {
+            return ItemErrors.UnknownUpgrade(command.Item);
+        }
+
+        if (command.Onto is not null && FindOwned(command.Onto) is null)
+        {
+            return ItemErrors.NotOwned(command.Onto);
+        }
+
+        found.List.Remove(found.Owned);
+        ReturnMonsterLoot(found.Owned.Item);
+        Log("materialTraded", args: Args(("item", found.Owned.Item), ("id", found.Owned.Id)));
+        if (command.Onto is not null)
+        {
+            return AttachUpgrade(GameCommand.AttachUpgrade(command.Onto, command.Item!, 0));
+        }
+
+        if (command.Item is not null)
+        {
+            return UnlockUpgrade(command.Item);
+        }
+
+        State.Campaign.Gold += MaterialGold;
+        Log("gainGold", args: Args(("amount", Number(MaterialGold)), ("gold", Number(State.Campaign.Gold))));
         return Result.Success();
     }
 

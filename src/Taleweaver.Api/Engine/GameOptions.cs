@@ -59,6 +59,9 @@ public sealed record GameOptions
     /// <summary>The game starts at a step chosen by the GM, from a copied Adventure Sheet (midway-start-spec).</summary>
     public bool Midway { get; init; }
 
+    /// <summary>The preset of the scenario's Quick Start the party is made with, a Bounty played out of a campaign.</summary>
+    public string? QuickStart { get; init; }
+
     public const int DefaultUrgencyLimit = 4;
 
     public static bool IsKnownUrgencyLimit(int? limit) => limit is null or 3 or 4 or 5;

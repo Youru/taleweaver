@@ -48,6 +48,9 @@ public sealed record GameCommand
     /// <summary>Items given to an adventurer: "equipped" or "pack".</summary>
     public string? Slot { get; init; }
 
+    /// <summary>TradeMaterial: the card that gets the Item Upgrade.</summary>
+    public string? Onto { get; init; }
+
     /// <summary>AddItem: the item still to be drawn (Item Loot…) that this card is.</summary>
     public string? Replaces { get; init; }
 
@@ -159,6 +162,13 @@ public sealed record GameCommand
     /// <summary>An Item Upgrade is attached to the card <paramref name="id"/>, for <paramref name="price"/> Gold (0: a Material traded in).</summary>
     public static GameCommand AttachUpgrade(string id, string upgrade, int? price = null) =>
         new() { Type = GameCommands.AttachUpgrade, Instance = id, Item = upgrade, Value = price };
+
+    /// <summary>
+    /// A Material traded in (p. 28): for Gold; for <paramref name="upgrade"/> unlocked; or for it attached to the card
+    /// <paramref name="onto"/>, free and even if still locked.
+    /// </summary>
+    public static GameCommand TradeMaterial(string id, string? upgrade = null, string? onto = null) =>
+        new() { Type = GameCommands.TradeMaterial, Instance = id, Item = upgrade, Onto = onto };
 
     public static GameCommand DetachUpgrade(string id, string upgrade) => new() { Type = GameCommands.DetachUpgrade, Instance = id, Item = upgrade };
 
@@ -329,6 +339,7 @@ public static class GameCommands
     public const string UnlockUpgrade = "unlockUpgrade";
     public const string AttachUpgrade = "attachUpgrade";
     public const string DetachUpgrade = "detachUpgrade";
+    public const string TradeMaterial = "tradeMaterial";
 
     public const string ChooseAdventurer = "chooseAdventurer";
     public const string RemoveAdventurer = "removeAdventurer";
@@ -356,5 +367,5 @@ public static class GameCommands
 
     /// <summary>Commands on the party's items: allowed in and out of encounters, whatever the question pending.</summary>
     public static bool IsItemCommand(string type) =>
-        type is AddItem or MoveItem or DiscardItem or FlipItem or UseItem or UnlockUpgrade or AttachUpgrade or DetachUpgrade;
+        type is AddItem or MoveItem or DiscardItem or FlipItem or UseItem or UnlockUpgrade or AttachUpgrade or DetachUpgrade or TradeMaterial;
 }

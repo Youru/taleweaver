@@ -85,6 +85,7 @@ public static partial class ScenarioChecker
         var (partyErrors, partyWarnings) = PartyChecker.Check(scenario.Party, catalog);
         run.Errors.AddRange(partyErrors);
         run.Warnings.AddRange(partyWarnings);
+        run.Errors.AddRange(QuickStartChecker.Check(scenario.QuickStart, catalog));
         return new ScenarioReport(
             run.Errors,
             run.Warnings,

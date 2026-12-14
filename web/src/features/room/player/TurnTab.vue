@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DiceText from '@/shared/components/DiceText.vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
@@ -94,7 +95,7 @@ const opponents = computed(() => encounter.value.combatants.filter((c) => !c.def
       <li v-for="id in myEffects" :key="id">
         <details>
           <summary :class="effectOf(id)?.polarity">{{ pick(effectOf(id)?.name, language) || id }}</summary>
-          <p>{{ pick(effectOf(id)?.text, language) }}</p>
+          <p><DiceText :text="pick(effectOf(id)?.text, language)" /></p>
           <Button
             v-if="act"
             icon="pi pi-times"

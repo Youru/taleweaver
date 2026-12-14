@@ -11,7 +11,7 @@ import Tag from 'primevue/tag'
 import { useConfirm } from 'primevue/useconfirm'
 import { ContentPacksSection } from '@/features/contentPacks'
 import { StartGameDialog, useDeleteGame, useGames, type GameView } from '@/features/games'
-import { useScenarios } from '@/features/scenarios'
+import { useScenarios, type QuickStart } from '@/features/scenarios'
 import { pick } from '@/shared/lib/localized'
 import { usePreferences } from '@/shared/lib/preferences'
 
@@ -20,11 +20,14 @@ const router = useRouter()
 const confirm = useConfirm()
 const { language } = storeToRefs(usePreferences())
 const scenarios = useScenarios()
-// A Bounty is not launched by itself: a followed story's Story Round sends the party to it; a Crawl contract, by a company (Crawl tab)
+// A Crawl contract is launched by a company (Crawl tab); a Bounty, from a Story Round, or by itself with its Quick Start
 const playable = computed(() => (scenarios.data.value ?? []).filter((s) => s.kind !== 'bounty' && s.kind !== 'crawl'))
+const bounties = computed(() =>
+  (scenarios.data.value ?? []).filter((s) => s.kind === 'bounty' && s.quickStart?.length && s.status !== 'wip'),
+)
 const games = useGames()
 const deleteGame = useDeleteGame()
-const starting = ref<{ id: string; title: string } | null>(null)
+const starting = ref<{ id: string; title: string; quickStart?: QuickStart[] } | null>(null)
 
 function titleOf(id: string): string {
   const scenario = scenarios.data.value?.find((s) => s.id === id)
@@ -77,6 +80,25 @@ function remove(id: string) {
               icon="pi pi-play"
               :disabled="scenario.status === 'wip'"
               @click="starting = { id: scenario.id, title: pick(scenario.title, language) }"
+            />
+          </template>
+        </Card>
+      </div>
+    </section>
+
+    <section v-if="bounties.length" :aria-labelledby="'bounties-title'">
+      <h2 id="bounties-title">{{ t('home.bounties') }}</h2>
+      <p>{{ t('home.bountiesHint') }}</p>
+      <div class="cards">
+        <Card v-for="bounty in bounties" :key="bounty.id">
+          <template #title>{{ pick(bounty.title, language) }}</template>
+          <template #subtitle>{{ bounty.packs.join(', ') }}</template>
+          <template #footer>
+            <Button
+              :label="t('home.play')"
+              :aria-label="t('home.playScenario', { title: pick(bounty.title, language) })"
+              icon="pi pi-play"
+              @click="starting = { id: bounty.id, title: pick(bounty.title, language), quickStart: bounty.quickStart }"
             />
           </template>
         </Card>

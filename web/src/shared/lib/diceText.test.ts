@@ -17,7 +17,35 @@ describe('dice in a text', () => {
     ])
   })
   it('keep two dice side by side', () => {
-    expect(diceText('a RED GREEN Conviction').filter((p) => 'die' in p).map((p) => p.text)).toEqual(['RED', 'GREEN'])
+    expect(
+      diceText('a RED GREEN Conviction')
+        .filter((p) => 'die' in p)
+        .map((p) => p.text),
+    ).toEqual(['RED', 'GREEN'])
+  })
+})
+
+describe('icons printed in a text', () => {
+  it('are read from their tags, with their number', () => {
+    expect(diceText('[star] +2, then [book 4].')).toEqual([
+      { text: '', icon: 'star' },
+      { text: ' +2, then ' },
+      { text: '4', icon: 'book' },
+      { text: '.' },
+    ])
+    expect(diceText('a [Melee] or [Melee or Ranged] ATK').flatMap((p) => ('icon' in p ? [p.icon] : []))).toEqual([
+      'melee',
+      'meleeRanged',
+    ])
+  })
+  it('do not double the icon of a die already named', () => {
+    const dice = (text: string) => diceText(text).flatMap((p) => ('die' in p ? [p.die] : []))
+    expect(dice('THROW: PURPLE [die:purple] at them')).toEqual(['purple'])
+    expect(dice('[die:white] [die:black] [defense].')).toEqual(['white', 'black'])
+    expect(dice('[die:red] [die:red]')).toEqual(['red', 'red'])
+  })
+  it('leave what is no icon as written', () => {
+    expect(diceText('taken [sic] as is')).toEqual([{ text: 'taken [sic] as is' }])
   })
 })
 

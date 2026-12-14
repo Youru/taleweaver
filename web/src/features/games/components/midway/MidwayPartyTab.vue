@@ -1,57 +1,25 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { storeToRefs } from 'pinia'
 import Button from 'primevue/button'
 import Checkbox from 'primevue/checkbox'
-import InputNumber from 'primevue/inputnumber'
-import MultiSelect from 'primevue/multiselect'
-import ToggleSwitch from 'primevue/toggleswitch'
-import { useDisciplines } from '@/features/catalog'
 import { assetUrl } from '@/shared/api/assets'
-import { pick } from '@/shared/lib/localized'
-import { usePreferences } from '@/shared/lib/preferences'
 import type { AdventurerSheet, PartyPreparation, PreparationCommand } from '../../api/preparation'
 import type { AdventurerState, CampaignState } from '../../api/types'
-import { itemIds, unspentXp } from '../../lib/midway'
 import { notChosen } from '../../lib/preparation'
-import ItemIdsEditor from './ItemIdsEditor.vue'
+import SheetFields from './SheetFields.vue'
 
 /** The adventurers of the sheet, unlocked ones included, and the Active Group (midway-start-spec §3.3). */
 const props = defineProps<{ preparation: PartyPreparation; campaign: CampaignState; busy?: boolean }>()
 const emit = defineEmits<{ command: [command: PreparationCommand] }>()
 
 const { t } = useI18n()
-const { language } = storeToRefs(usePreferences())
-const disciplineCatalog = useDisciplines()
-const TREES = ['assemblage', 'cruor', 'martial', 'sanctus', 'subterfuge', 'story']
-/** Grouped by tree, then by cost (level, then name), so a card is found where it sits on the sheet. */
-const disciplines = computed(() => {
-  const all = (disciplineCatalog.data.value ?? []).filter((d) => d.tree !== 'familiar' && d.tree !== 'exalted')
-  const name = (d: (typeof all)[number]) => pick(d.name, language.value) || d.id
-  const trees = [...TREES, ...new Set(all.map((d) => d.tree).filter((tree) => !TREES.includes(tree)))]
-  return trees
-    .map((tree) => ({
-      label: t(`storyRound.trees.${tree}`),
-      items: all
-        .filter((d) => d.tree === tree)
-        .sort((a, b) => (a.cost ?? 0) - (b.cost ?? 0) || (a.level ?? 0) - (b.level ?? 0) || name(a).localeCompare(name(b)))
-        .map((d) => ({ value: d.id, label: d.cost != null ? `${name(d)} · ${d.cost} XP` : name(d) })),
-    }))
-    .filter((group) => group.items.length)
-})
-
 const party = computed(() => props.campaign.party)
 const full = computed(() => party.value.length >= props.preparation.max)
 const offered = computed(() => notChosen(props.preparation))
 const imageOf = (name: string) => props.preparation.adventurers.find((a) => a.name === name)?.image
 
 const send = (sheet: AdventurerSheet) => emit('command', { type: 'adventurerSheet', sheet })
-
-function setXp(member: AdventurerState, text: string) {
-  const xp = text.trim() === '' ? 0 : Number(text.replace(/\s/g, ''))
-  if (Number.isFinite(xp) && xp !== unspentXp(member)) send({ adventurer: member.name, xp })
-}
 
 /** The Active Group as the GM marks it; none marked: everybody who can come (rulebook p. 11). */
 const active = computed(() => props.campaign.activeGroup ?? [])
@@ -90,64 +58,7 @@ function setActive(name: string, on: boolean) {
           />
           <span>{{ t('midway.active') }}</span>
         </label>
-        <div class="field">
-          <label :for="`xp-${member.name}`">{{ t('midway.xp') }}</label>
-          <InputNumber
-            :input-id="`xp-${member.name}`"
-            :model-value="unspentXp(member)"
-            :min="0"
-            :use-grouping="false"
-            :disabled="busy"
-            size="small"
-            @blur="(e: { value: string }) => setXp(member, e.value)"
-          />
-        </div>
-        <div class="field">
-          <span class="label">{{ t('midway.disciplines') }}</span>
-          <MultiSelect
-            :model-value="(member.disciplines ?? []).map((d) => d.id)"
-            :options="disciplines"
-            option-label="label"
-            option-value="value"
-            option-group-label="label"
-            option-group-children="items"
-            filter
-            display="chip"
-            :placeholder="t('preparation.nothing')"
-            :aria-label="t('preparation.trainFor', { name: member.name })"
-            :disabled="busy"
-            size="small"
-            @update:model-value="(ids: string[]) => send({ adventurer: member.name, disciplines: ids })"
-          />
-        </div>
-        <ItemIdsEditor
-          :ids="itemIds(member.equipped)"
-          :label="t('midway.equipped')"
-          :busy="busy"
-          @change="(ids) => send({ adventurer: member.name, equipped: ids })"
-        />
-        <ItemIdsEditor
-          :ids="itemIds(member.pack)"
-          :label="t('midway.pack')"
-          :busy="busy"
-          @change="(ids) => send({ adventurer: member.name, pack: ids })"
-        />
-        <label class="line">
-          <ToggleSwitch
-            :model-value="!!member.injured"
-            :disabled="busy"
-            @update:model-value="(on: boolean) => send({ adventurer: member.name, injured: on })"
-          />
-          <span>{{ t('midway.injured') }}</span>
-        </label>
-        <label class="line">
-          <ToggleSwitch
-            :model-value="!!member.unselectable"
-            :disabled="busy"
-            @update:model-value="(on: boolean) => send({ adventurer: member.name, unselectable: on })"
-          />
-          <span>{{ t('midway.unselectable') }}</span>
-        </label>
+        <SheetFields :member="member" :busy="busy" @change="send" />
       </li>
     </ul>
 
@@ -217,16 +128,6 @@ ul {
 }
 .head h3 {
   flex: 1;
-}
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-}
-.label,
-.field > label {
-  font-weight: 600;
-  font-size: 0.9rem;
 }
 .line {
   display: flex;

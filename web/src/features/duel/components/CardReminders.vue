@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DiceText from '@/shared/components/DiceText.vue'
 import { useI18n } from 'vue-i18n'
 import type { Fighter } from '../lib/fighters'
 
@@ -13,7 +14,7 @@ const { t } = useI18n()
     <dl>
       <template v-for="(reminder, index) in fighter.reminders" :key="index">
         <dt>{{ reminder.name }}</dt>
-        <dd>{{ reminder.text }}</dd>
+        <dd><DiceText :text="reminder.text" /></dd>
       </template>
     </dl>
   </details>

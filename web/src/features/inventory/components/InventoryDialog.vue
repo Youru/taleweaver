@@ -236,6 +236,8 @@ function isSelected(owned: OwnedItem, place: Place) {
           :node="node"
           :busy="busy"
           :unlocked-upgrades="campaign.unlockedUpgrades"
+          :campaign="campaign"
+          :catalog="byId"
           @command="emit('command', $event)"
           @draw="replacing = selected.owned"
           @close="selectedId = null"

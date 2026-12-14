@@ -205,6 +205,13 @@ export function upgradePrice(tier: string | null | undefined): number {
   return (tier && upgradePrices[tier]) || 0
 }
 
+/** An Item Upgrade goes on a card of its type; a Universal one on any Weapon, Core or Armor (rulebook p. 28). */
+export function upgradeFits(upgrade: { tags: string[] }, item: CatalogItem | undefined): boolean {
+  if (!item || !['weapon', 'core', 'armor'].includes(item.type)) return false
+  const kinds = upgrade.tags.join(' ').toLowerCase()
+  return kinds.includes('universal') || kinds.includes(item.type)
+}
+
 /**
  * The token a card places on the board ("Place a Plank token on an adjacent space"), found in the
  * catalogue by name: the smallest token whose name has every word ("Small Plank" before "Large Plank").

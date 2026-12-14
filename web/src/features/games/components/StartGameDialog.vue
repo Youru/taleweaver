@@ -6,21 +6,30 @@ import Dialog from 'primevue/dialog'
 import Message from 'primevue/message'
 import SelectButton from 'primevue/selectbutton'
 import ToggleSwitch from 'primevue/toggleswitch'
+import { storeToRefs } from 'pinia'
+import type { QuickStart } from '@/features/scenarios'
 import { ApiError } from '@/shared/api/http'
+import { pick } from '@/shared/lib/localized'
+import { usePreferences } from '@/shared/lib/preferences'
 import { useStartGame } from '../api/queries'
 import type { GameOptions, GameView } from '../api/types'
 import { activeOptions, optionGroups, optionsToSend, playedByHand } from '../lib/options'
 
-const props = defineProps<{ scenario: { id: string; title: string } | null }>()
+const props = defineProps<{
+  /** With Quick Start presets, the scenario is played out of a campaign: one of them is chosen. */
+  scenario: { id: string; title: string; quickStart?: QuickStart[] } | null
+}>()
 const emit = defineEmits<{ close: []; started: [game: GameView] }>()
 
 const { t } = useI18n()
+const { language } = storeToRefs(usePreferences())
 watch(
   () => props.scenario,
   () => {
     options.value = {}
     optionsOpen.value = false
     midway.value = false
+    presetId.value = props.scenario?.quickStart?.[0]?.id
   },
 )
 /** All off by default (roadmap §8.4). */
@@ -28,6 +37,11 @@ const options = ref<GameOptions>({})
 const optionsOpen = ref(false)
 /** Resume a game played on paper: the sheet is copied and the party enters a step (midway-start-spec). */
 const midway = ref(false)
+const presetId = ref<string>()
+const presets = computed(() =>
+  (props.scenario?.quickStart ?? []).map((p) => ({ value: p.id, label: pick(p.name, language.value) || p.id })),
+)
+const preset = computed(() => props.scenario?.quickStart?.find((p) => p.id === presetId.value))
 const optionCount = computed(() => activeOptions(options.value).length)
 const limits = computed(() =>
   [5, 4, 3].map((value) => ({ value, label: t(`options.urgencyLimit.${value}`, { n: value }) })),
@@ -41,7 +55,8 @@ const error = computed(() => {
   return fieldErrors.length ? fieldErrors.join(' ') : value.message
 })
 
-function withMidway(sent: GameOptions | undefined): GameOptions | undefined {
+function withStart(sent: GameOptions | undefined): GameOptions | undefined {
+  if (preset.value) return { ...sent, quickStart: preset.value.id }
   return midway.value ? { ...sent, midway: true } : sent
 }
 
@@ -49,7 +64,7 @@ function submit() {
   if (!props.scenario) return
   start.mutate(
     // Nobody named: the party is prepared within the scenario's rules, with the players (roadmap §5.2)
-    { scenario: props.scenario.id, party: [], options: withMidway(optionsToSend(options.value)) },
+    { scenario: props.scenario.id, party: [], options: withStart(optionsToSend(options.value)) },
     { onSuccess: (game) => emit('started', game) },
   )
 }
@@ -65,7 +80,22 @@ function submit() {
   >
     <form class="form" @submit.prevent="submit">
       <p class="next">{{ midway ? t('start.nextMidway') : t('start.next') }}</p>
-      <label class="option">
+      <section v-if="preset" class="quick" :aria-label="t('start.quickStart')">
+        <strong>{{ t('start.quickStart') }}</strong>
+        <SelectButton
+          v-model="presetId"
+          :options="presets"
+          option-label="label"
+          option-value="value"
+          :allow-empty="false"
+          :aria-label="t('start.quickStart')"
+        />
+        <ul>
+          <li>{{ t('start.quickStartBudget', { xp: preset.xpPerAdventurer, gold: preset.goldPerAdventurer }) }}</li>
+          <li v-for="(draw, i) in preset.draws ?? []" :key="i">{{ pick(draw.text, language) }}</li>
+        </ul>
+      </section>
+      <label v-else class="option">
         <ToggleSwitch v-model="midway" />
         <span>
           <strong>{{ t('start.midway') }}</strong>
@@ -109,7 +139,11 @@ function submit() {
       <Message v-if="error" severity="error">{{ error }}</Message>
       <div class="buttons">
         <Button :label="t('common.cancel')" severity="secondary" text @click="emit('close')" />
-        <Button type="submit" :label="midway ? t('start.prepareMidway') : t('start.prepare')" :loading="start.isPending.value" />
+        <Button
+          type="submit"
+          :label="midway ? t('start.prepareMidway') : t('start.prepare')"
+          :loading="start.isPending.value"
+        />
       </div>
     </form>
   </Dialog>
@@ -132,6 +166,16 @@ legend {
 }
 .next {
   margin: 0;
+}
+.quick {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+.quick ul {
+  margin: 0;
+  padding-left: 1.2rem;
 }
 .more {
   align-self: flex-start;

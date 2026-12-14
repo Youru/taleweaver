@@ -10,6 +10,17 @@ export interface ScenarioSummary {
   status?: string
   /** A Crawl's Rank, 1 to 7. */
   rank?: number
+  /** Presets to play it out of a campaign: a Bounty with some is launched by itself. */
+  quickStart?: QuickStart[]
+}
+
+/** A preset of a Bounty's Quick Start Rules, as the launch dialog tells it. */
+export interface QuickStart {
+  id: string
+  name?: LocalizedText
+  xpPerAdventurer: number
+  goldPerAdventurer: number
+  draws?: { text?: LocalizedText }[]
 }
 
 /** The parts of Taleweaver.Api.Content.Scenario the front reads. */

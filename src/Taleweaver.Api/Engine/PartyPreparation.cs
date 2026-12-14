@@ -42,6 +42,9 @@ public sealed class PartyPreparation
 
     public int? MaxDisciplines { get; set; }
 
+    /// <summary>Quick Start: the cards drawn for free, handed out by the GM once the party has set out.</summary>
+    public List<DrawnCard> Drawn { get; set; } = [];
+
     /// <summary>A game started midway (midway-start-spec): the sheet is copied, no budget applies.</summary>
     public bool Midway { get; set; }
 
@@ -100,3 +103,6 @@ public sealed record AdventurerOffer(string Name, string Id, string? Image, bool
 
 /// <param name="Unique">A Unique Item drawn for the Store (limit 1).</param>
 public sealed record ItemOffer(string Item, int Price, bool Unique = false);
+
+/// <summary>A card of the Quick Start: an item, or one the GM still has to draw within these tiers (Item Loot).</summary>
+public sealed record DrawnCard(string? Item, IReadOnlyList<string>? Tiers = null);

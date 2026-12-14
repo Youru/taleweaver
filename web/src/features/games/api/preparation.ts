@@ -17,6 +17,8 @@ export interface PartyPreparation {
   maxItems?: number | null
   disciplines: string[]
   maxDisciplines?: number | null
+  /** Quick Start: the cards drawn for free, handed out after the departure; without an item, the GM draws it (Item Loot). */
+  drawn?: { item?: string | null; tiers?: string[] | null }[]
   /** The error code of what prevents the departure. */
   missing?: string | null
   /** A game started midway (midway-start-spec): the sheet is copied, the party enters a step of the GM's choice. */

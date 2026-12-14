@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DiceText from '@/shared/components/DiceText.vue'
 import ShowToPlayersButton from '@/shared/components/ShowToPlayersButton.vue'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -8,7 +9,7 @@ import Checkbox from 'primevue/checkbox'
 import InputNumber from 'primevue/inputnumber'
 import Select from 'primevue/select'
 import { useItemUpgrades, type CatalogItem } from '@/features/catalog'
-import type { Cell, EncounterState, ItemCommand, ItemSlot, OwnedItem } from '@/features/games'
+import type { CampaignState, Cell, EncounterState, ItemCommand, ItemSlot, OwnedItem } from '@/features/games'
 import type { ScenarioNode } from '@/features/scenarios'
 import { BoardCanvas, boardLayout, useBoardPieces } from '@/features/table'
 import { assetUrl } from '@/shared/api/assets'
@@ -16,6 +17,7 @@ import { pick } from '@/shared/lib/localized'
 import { usePreferences } from '@/shared/lib/preferences'
 import { discardedOnUse, salePrice, suggestedToken, upgradePrice, type Place } from '../lib/inventory'
 import ItemStatsLine from './ItemStatsLine.vue'
+import TradeMaterial from './TradeMaterial.vue'
 
 /**
  * A card the party holds: read it (both sides), hand it to someone else, flip it, use it (a Consumable is
@@ -32,6 +34,8 @@ const props = defineProps<{
   busy: boolean
   /** Item Upgrades unlocked (Adventure Sheet): bought for their price, the others only for a Material traded in. */
   unlockedUpgrades?: string[]
+  campaign: CampaignState
+  catalog: Map<string, CatalogItem>
 }>()
 const emit = defineEmits<{ command: [command: ItemCommand]; draw: []; close: [] }>()
 
@@ -212,12 +216,19 @@ function sell() {
             <template v-if="side.tags.length"> · {{ side.tags.join(' • ') }}</template>
           </p>
           <ItemStatsLine :stats="side.stats" />
-          <p>{{ pick(side.text, language) }}</p>
+          <p><DiceText :text="pick(side.text, language)" /></p>
         </div>
       </div>
 
       <div class="upgrades">
-        <p v-if="isMaterial" class="hint">{{ t('inventory.materialHint') }}</p>
+        <TradeMaterial
+          v-if="isMaterial"
+          :owned="owned"
+          :campaign="campaign"
+          :catalog="catalog"
+          :busy="busy"
+          @command="emit('command', $event)"
+        />
         <p v-if="owned.upgrades?.length" class="attached">
           <span v-for="u in owned.upgrades" :key="u" class="upgrade">
             <i class="pi pi-wrench" aria-hidden="true" /> {{ upgradeName(u) }}
@@ -436,7 +447,8 @@ function sell() {
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
-  min-height: 0;
+  /* Its own height: shrunk, it spills over what follows in the panel */
+  flex: none;
 }
 header {
   display: flex;

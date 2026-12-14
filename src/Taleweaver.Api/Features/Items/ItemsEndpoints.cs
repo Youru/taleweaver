@@ -12,6 +12,9 @@ public static class ItemsEndpoints
 {
     public sealed record UpgradeRequest(string Upgrade, int? Price = null);
 
+    /// <summary>No upgrade: for Gold. <c>Onto</c>: the card that gets it, free; else it is unlocked.</summary>
+    public sealed record TradeRequest(string? Upgrade = null, string? Onto = null);
+
     public static IEndpointRouteBuilder MapItemsEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/api/games/{id}/items").WithTags("Items");
@@ -32,6 +35,10 @@ public static class ItemsEndpoints
                 string id, string item, string upgrade, GameRunner runner, CancellationToken cancellationToken) =>
                 (await runner.ExecuteAsync(id, GameCommand.DetachUpgrade(item, upgrade), cancellationToken)).ToResponse())
             .WithName("DetachUpgrade");
+        group.MapPost("/{item}/trade", async Task<Results<Ok<GameView>, ProblemHttpResult>> (
+                string id, string item, TradeRequest request, GameRunner runner, CancellationToken cancellationToken) =>
+                (await runner.ExecuteAsync(id, GameCommand.TradeMaterial(item, request.Upgrade, request.Onto), cancellationToken)).ToResponse())
+            .WithName("TradeMaterial");
         return app;
     }
 }

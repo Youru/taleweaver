@@ -75,7 +75,7 @@ public sealed class JsonContentStore(IOptions<ContentOptions> options, IHostEnvi
     {
         var index = await IndexScenariosAsync(cancellationToken);
         return index.Values
-            .Select(entry => new ScenarioSummary(entry.Scenario.Id, entry.Scenario.Title, entry.Scenario.Kind, entry.Scenario.Packs, IsHomebrew(entry.Path), entry.Scenario.Status, IsCorrectable(entry.Path), entry.Scenario.Rank))
+            .Select(entry => new ScenarioSummary(entry.Scenario.Id, entry.Scenario.Title, entry.Scenario.Kind, entry.Scenario.Packs, IsHomebrew(entry.Path), entry.Scenario.Status, IsCorrectable(entry.Path), entry.Scenario.Rank, entry.Scenario.QuickStart))
             .OrderBy(s => s.Id, StringComparer.Ordinal)
             .ToList();
     }

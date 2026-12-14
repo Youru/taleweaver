@@ -83,6 +83,9 @@ public sealed class GameRunner(IGameStore games, IContentStore content, CatalogP
 
         public static readonly Error NoEncounterPlayed = Error.Conflict("Games.NoEncounterPlayed", "No encounter was played: start again from the beginning.");
 
+        public static Error UnknownQuickStart(string preset) =>
+            Error.Validation("Games.UnknownQuickStart", $"This scenario cannot be started with the Quick Start '{preset}'.");
+
         public static readonly Error NothingToUndo = Error.Conflict("Games.NothingToUndo", "There is no action to undo.");
     }
 
@@ -93,6 +96,11 @@ public sealed class GameRunner(IGameStore games, IContentStore content, CatalogP
         if (!context.IsSuccess)
         {
             return context.Error!;
+        }
+
+        if (options?.QuickStart is { } preset && (party.Count > 0 || options.Midway || context.Value.Scenario.QuickStart?.Any(p => p.Id == preset) != true))
+        {
+            return Errors.UnknownQuickStart(preset);
         }
 
         var now = time.GetUtcNow();

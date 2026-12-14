@@ -292,9 +292,9 @@ public static class RoomEndpoints
                     return PlayerCommands.Errors.Paused.ToProblem();
                 }
 
-                if (command.Type is PlayerCommand.ChooseAdventurer or PlayerCommand.ReleaseAdventurer)
+                if (command.Type is PlayerCommand.ChooseAdventurer or PlayerCommand.ReleaseAdventurer or PlayerCommand.AdventurerSheet)
                 {
-                    var applied = await AdventurerChoices.ApplyAsync(room, me, command, runner, rooms, catalogs, ct);
+                    var applied = await AdventurerChoices.ApplyAsync(room, me, command, runner, rooms, catalogs, await phones.ForAsync(http, ct), ct);
                     if (!applied.IsSuccess)
                     {
                         return applied.Error!.ToProblem();

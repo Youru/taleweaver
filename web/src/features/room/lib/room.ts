@@ -159,6 +159,8 @@ export function describeRequest(
     case 'chooseAdventurer':
     case 'releaseAdventurer':
       return { key: `room.request.${command.type}`, args: { adventurer: command.adventurer } }
+    case 'adventurerSheet':
+      return { key: 'room.request.adventurerSheet', args: { adventurer: command.sheet.adventurer } }
     case 'summon':
     case 'earnConduit':
       return { key: `room.request.${command.type}`, args: { adventurer: command.adventurer, card: cardName(command.card) } }
@@ -194,6 +196,7 @@ export function asGameCommand(command: PlayerCommand): GameCommand | null {
     case 'takeAdventurer':
     case 'chooseAdventurer':
     case 'releaseAdventurer':
+    case 'adventurerSheet':
       return null
     // The GM spends a token from the figure itself
     case 'spendToken':

@@ -6,7 +6,11 @@ import InputText from 'primevue/inputtext'
 import Message from 'primevue/message'
 import Tag from 'primevue/tag'
 import ToggleSwitch from 'primevue/toggleswitch'
+import { storeToRefs } from 'pinia'
+import { useItems } from '@/features/catalog'
 import { assetUrl } from '@/shared/api/assets'
+import { pick } from '@/shared/lib/localized'
+import { usePreferences } from '@/shared/lib/preferences'
 import type { PartyPreparation, PreparationCommand } from '../../api/preparation'
 import type { AdventurerState } from '../../api/types'
 import type { HeldBy } from '../../lib/initiativeTrack'
@@ -25,6 +29,15 @@ const props = defineProps<{
 const emit = defineEmits<{ command: [command: PreparationCommand]; room: [] }>()
 
 const { t } = useI18n()
+const { language } = storeToRefs(usePreferences())
+const items = useItems()
+const drawn = computed(() =>
+  (props.preparation.drawn ?? []).map(({ item }) =>
+    item
+      ? pick(items.data.value?.find((i) => i.id === item)?.name, language.value) || item
+      : t('preparation.drawnItemLoot'),
+  ),
+)
 const { ofCode } = useErrorText()
 const custom = ref('')
 const full = computed(() => props.preparation.choices.length >= props.preparation.max)
@@ -71,6 +84,10 @@ function addCustom() {
       </div>
     </header>
     <Message v-if="missing" severity="info" size="small">{{ missing }}</Message>
+    <div v-if="drawn.length" class="drawn">
+      <span>{{ t('preparation.drawn') }}</span>
+      <Tag v-for="(name, i) in drawn" :key="i" :value="name" severity="secondary" />
+    </div>
 
     <ul v-if="party.length" class="party" :aria-label="t('preparation.party')">
       <li v-for="member in party" :key="member.name" class="member">
@@ -182,6 +199,7 @@ h3 {
   color: var(--p-text-muted-color);
 }
 .go,
+.drawn,
 .custom {
   display: flex;
   flex-wrap: wrap;

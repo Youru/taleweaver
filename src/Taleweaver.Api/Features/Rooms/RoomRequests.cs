@@ -76,10 +76,14 @@ public sealed record PlayerCommand(
     IReadOnlyList<string>? Disciplines = null,
     string? Card = null,
     string? Ally = null,
-    string? Token = null)
+    string? Token = null,
+    AdventurerSheet? Sheet = null)
 {
     /// <summary>Before the departure (roadmap §5.3): this adventurer for the seat, with a kit and purchases.</summary>
     public const string ChooseAdventurer = "chooseAdventurer";
+
+    /// <summary>A game resumed midway (midway-start-spec §3.6): the <c>Sheet</c> of one of the seat's adventurers.</summary>
+    public const string AdventurerSheet = "adventurerSheet";
 
     /// <summary>Before the departure: the seat lets its adventurer go.</summary>
     public const string ReleaseAdventurer = "releaseAdventurer";
@@ -225,6 +229,8 @@ public static class PlayerCommands
         public static Error UpgradeNotOffered(string upgrade) => Error.Validation("Rooms.UpgradeNotOffered", $"'{upgrade}' cannot be put on this card now.");
 
         public static Error AdventurerTaken(string adventurer) => Error.Conflict("Rooms.AdventurerTaken", $"'{adventurer}' is held by another seat.");
+
+        public static readonly Error AskTheGm = Error.Validation("Rooms.AskTheGm", "Only the GM may write this on the sheet.");
 
         public static Error AllyNotYours(string ally) => Error.Forbidden("Rooms.AllyNotAccessible", $"'{ally}' is not this seat's to play.");
 

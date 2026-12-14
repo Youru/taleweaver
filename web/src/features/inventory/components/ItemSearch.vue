@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DiceText from '@/shared/components/DiceText.vue'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
@@ -208,7 +209,7 @@ function add() {
         <img v-if="chosen.image" :src="assetUrl(chosen.image)" :alt="pick(chosen.name, language)" />
         <div class="text">
           <ItemStatsLine :stats="chosen.stats" />
-          <p>{{ pick(chosen.text, language) }}</p>
+          <p><DiceText :text="pick(chosen.text, language)" /></p>
         </div>
       </div>
       <label class="field">

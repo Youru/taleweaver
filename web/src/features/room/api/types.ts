@@ -1,4 +1,5 @@
 import type {
+  AdventurerSheet,
   AdventurerState,
   AllyOptionKind,
   BoardToken,
@@ -65,6 +66,8 @@ export type PlayerCommand =
   | { type: 'damage'; adventurer: string; amount: number }
   | ({ type: 'chooseAdventurer'; adventurer: string } & ChoiceChange)
   | { type: 'releaseAdventurer'; adventurer: string }
+  /** A game resumed midway: the player copies their own sheet. */
+  | { type: 'adventurerSheet'; sheet: AdventurerSheet }
   | { type: 'summon'; adventurer: string; card: string }
   | { type: 'earnConduit'; adventurer: string; card: string }
   | { type: 'conduitForm'; adventurer: string; card?: string }

@@ -5,7 +5,7 @@ import { storeToRefs } from 'pinia'
 import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'
 import Message from 'primevue/message'
-import { ChoiceEditor, useErrorText, type ChoiceChange, type PartyPreparation } from '@/features/games'
+import { ChoiceEditor, SheetFields, useErrorText, type ChoiceChange, type PartyPreparation } from '@/features/games'
 import { assetUrl } from '@/shared/api/assets'
 import { pick } from '@/shared/lib/localized'
 import { usePreferences } from '@/shared/lib/preferences'
@@ -43,6 +43,10 @@ const offers = computed(() => {
       return { ...a, taken: !!member?.held, open: member ? !member.held : !full.value }
     })
 })
+const heading = computed(() => {
+  if (!mine.value.length) return t('preparation.phone.choose')
+  return props.preparation.midway ? t('midway.phone.ready') : t('preparation.phone.ready')
+})
 const choosing = computed(() => !!props.act && (!mine.value.length || another.value))
 
 async function send(command: PlayerCommand) {
@@ -75,7 +79,7 @@ function change(adventurer: string, value: ChoiceChange) {
 
 <template>
   <div class="choose">
-    <h2>{{ mine.length ? t('preparation.phone.ready') : t('preparation.phone.choose') }}</h2>
+    <h2>{{ heading }}</h2>
     <p class="muted">{{ pick(view.scenarioTitle, language) }}</p>
     <p class="muted">
       {{ t('preparation.count', { n: preparation.choices.length, max: preparation.max }) }}
@@ -83,6 +87,7 @@ function change(adventurer: string, value: ChoiceChange) {
         · {{ t('preparation.gold', { left: preparation.goldLeft, gold: preparation.gold }) }}
       </template>
     </p>
+    <p v-if="preparation.midway">{{ t('midway.phone.hint') }}</p>
     <Message v-if="!act" severity="info" :closable="false">{{ t('preparation.phone.gmScreen') }}</Message>
     <Message v-if="failure" severity="error" :closable="false">{{ failure }}</Message>
 
@@ -99,7 +104,14 @@ function change(adventurer: string, value: ChoiceChange) {
           @click="send({ type: 'releaseAdventurer', adventurer: member.name })"
         />
       </div>
+      <SheetFields
+        v-if="preparation.midway"
+        :member="member"
+        :busy="busy || !act"
+        @change="(sheet) => send({ type: 'adventurerSheet', sheet })"
+      />
       <ChoiceEditor
+        v-else
         :preparation="preparation"
         :adventurer="member"
         :busy="busy || !act"

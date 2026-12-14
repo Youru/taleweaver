@@ -1,6 +1,6 @@
 import type { GameOptions } from '../api/types'
 
-export type OptionKey = Exclude<keyof GameOptions, 'urgencyLimit' | 'company'>
+export type OptionKey = Exclude<keyof GameOptions, 'urgencyLimit' | 'company' | 'quickStart'>
 
 /** The options of the rulebook (p. 86-88), as the launch box groups them. */
 export const optionGroups: { group: 'variants' | 'harder' | 'easier'; keys: OptionKey[] }[] = [

@@ -228,11 +228,20 @@ export const fr: Manual = {
               note: '[[preparation.showHidden]] révèle des surprises de l’histoire, aussi sur les téléphones.',
             },
             {
+              title: 'Jouer une bounty sans campagne',
+              list: [
+                'Les bounties ont leur propre liste à l’accueil. Au lancement, choisissez le [[start.quickStart]] : Normal ou Facile.',
+                'L’appli compte l’XP et l’or de chaque aventurier présent, et tire au hasard les cartes prévues par le livre. Un objet unique est mis en vente ; le reste est offert.',
+                'Après le départ, distribuez les cartes offertes depuis l’inventaire. Un matériau s’y échange aussi.',
+              ],
+            },
+            {
               title: 'Reprendre en cours de route',
               list: [
                 'Pour une partie commencée sur papier, ou perdue : cochez [[start.midway]] au lancement.',
                 'Recopiez la feuille d’aventure et le groupe, puis donnez la page du livre où vous en êtes : on repart toujours du début d’une étape.',
                 '[[midway.import]] remplit tout depuis une sauvegarde exportée ou un export de fin d’acte. Vérifiez, corrigez, puis [[midway.setOut]].',
+                'Si la room est ouverte, chaque joueur peut recopier la feuille de son aventurier sur son téléphone. Le reste (étape, drapeaux, succès, cartes d’histoire) se fait ici.',
               ],
             },
           ],
@@ -269,7 +278,7 @@ export const fr: Manual = {
             },
             {
               title: 'L’inventaire',
-              text: '[[inventory.open]] s’ouvre à tout moment après le départ : équiper, donner, utiliser, vendre, ajouter une carte. Un badge signale le butin à distribuer. Pour un objet « à tirer », piochez la vraie carte, puis choisissez-la dans l’appli.',
+              text: '[[inventory.open]] s’ouvre à tout moment après le départ : équiper, donner, utiliser, vendre, ajouter une carte. Un badge signale le butin à distribuer. Pour un objet « à tirer », piochez la vraie carte, puis choisissez-la dans l’appli. Un matériau s’échange depuis sa fiche, en phase de boutique : or, amélioration posée ou débloquée.',
             },
           ],
         },

@@ -3,6 +3,7 @@ import type { CatalogItem } from '@/features/catalog'
 import type { AdventurerState, CampaignState } from '@/features/games'
 import type { TokenPiece } from '@/features/table'
 import {
+  upgradeFits,
   upgradePrice,
   allItems,
   discardedOnUse,
@@ -166,6 +167,20 @@ describe('playerMat', () => {
     ])
     expect(mat.rows.find((r) => r.type === 'relic')!.slots.filter((s) => !s.owned)).toHaveLength(3)
     expect(mat.pack.map((s) => s.owned?.id)).toEqual(['d', undefined, undefined])
+  })
+})
+
+describe('upgradeFits', () => {
+  it('keeps the type printed on the Item Upgrade, and never a Relic', () => {
+    const weapon = { tags: ['WEAPON UPGRADE'] }
+    const any = { tags: ['UNIVERSAL UPGRADE'] }
+    expect([upgradeFits(weapon, sword), upgradeFits(any, sword)]).toEqual([true, true])
+    expect(upgradeFits({ tags: ['ARMOR UPGRADE'] }, sword)).toBe(false)
+    expect([upgradeFits(weapon, idol), upgradeFits(any, idol), upgradeFits(any, undefined)]).toEqual([
+      false,
+      false,
+      false,
+    ])
   })
 })
 

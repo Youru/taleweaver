@@ -80,6 +80,8 @@ export interface GameOptions {
   reconnaissance?: boolean
   /** Started midway: the Adventure Sheet is copied before setting out (midway-start-spec). */
   midway?: boolean
+  /** The preset of the scenario's Quick Start (Normal, Easy): a Bounty played out of a campaign. */
+  quickStart?: string
   /** A Crawl contract played by a company (Crawl tab); set by the API, never by the launch dialog. */
   company?: {
     id: string
@@ -240,6 +242,8 @@ export type ItemCommand =
   | { type: 'unlockUpgrade'; upgrade: string }
   | { type: 'attachUpgrade'; id: string; upgrade: string; price?: number }
   | { type: 'detachUpgrade'; id: string; upgrade: string }
+  /** A Material traded in: for Gold, for `upgrade` unlocked, or for it attached to the card `onto`. */
+  | { type: 'tradeMaterial'; id: string; upgrade?: string; onto?: string }
 
 export interface EncounterState {
   node: string

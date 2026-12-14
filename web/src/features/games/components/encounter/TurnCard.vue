@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DiceText from '@/shared/components/DiceText.vue'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
@@ -184,7 +185,7 @@ const lines = computed(() =>
     </p>
     <ol v-if="skippedLines.length && !short" class="skipped" :aria-label="t('ai.skippedLabel')">
       <li v-for="(line, index) in skippedLines" :key="line.key">
-        <span><i class="pi pi-forward" /> {{ line.question }}</span>
+        <span><i class="pi pi-forward" /> <DiceText :text="line.question" /></span>
         <small>{{ t('ai.skipped', { reason: line.reason }) }}</small>
         <Button
           v-if="correctable && index === skippedLines.length - 1"
@@ -200,7 +201,7 @@ const lines = computed(() =>
       <template v-for="(line, index) in lines" :key="index">
         <li v-if="kept(turn.entries[index]!)" :class="line.tone">
           <strong v-if="line.title">{{ line.title }}</strong>
-          <span v-if="line.text">{{ line.text }}</span>
+          <span v-if="line.text"><DiceText :text="line.text" /></span>
           <AdviceList
             v-if="advice?.get(turn.entries[index]!)?.length"
             :advice="advice.get(turn.entries[index]!)!"

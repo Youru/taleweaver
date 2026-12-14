@@ -122,7 +122,7 @@ public class JsonContentStoreTests
         try
         {
             var store = RepositoryContent.CreateStore(root);
-            var preset = JsonDocument.Parse("""{ "id": "normal", "name": { "en": "Normal" }, "xpPerAdventurer": 35, "goldPerAdventurer": 1000 }""").RootElement;
+            var preset = new QuickStart { Id = "normal", XpPerAdventurer = 35, Draws = [new QuickDraw { Buy = true, From = [new QuickDeck { Deck = "unique", Tiers = ["rare"] }] }] };
             var scenario = new Scenario
             {
                 Id = "hb:scenario/quick",
@@ -135,7 +135,7 @@ public class JsonContentStoreTests
             await store.SaveScenarioAsync(scenario, TestContext.Current.CancellationToken);
             var read = await store.GetScenarioAsync(scenario.Id, TestContext.Current.CancellationToken);
 
-            read!.QuickStart.Should().ContainSingle().Which.GetProperty("xpPerAdventurer").GetInt32().Should().Be(35);
+            read!.QuickStart.Should().ContainSingle().Which.Should().BeEquivalentTo(preset);
         }
         finally
         {

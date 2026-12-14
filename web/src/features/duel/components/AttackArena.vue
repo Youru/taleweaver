@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DiceText from '@/shared/components/DiceText.vue'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
@@ -238,7 +239,7 @@ function costIcons(ability: SymbolAbility): SymbolName[] {
             <span class="cost">
               <GameIcon v-for="(s, i) in costIcons(ability)" :key="i" :src="symbolIcon(s)" size="1.05em" />
             </span>
-            <span>{{ ability.text }}</span>
+            <span><DiceText :text="ability.text" /></span>
           </li>
         </ul>
       </template>

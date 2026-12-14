@@ -30,12 +30,13 @@ internal sealed partial class Session
         }
 
         var preparation = new PartyPreparation();
+        State.Preparation = preparation;
         DrawPreparationUniques();
-        PartyRules.Describe(preparation, Campaign.Party, Catalog, PreparationUniques, Options.Company?.UnlockedAdventurers);
+        DrawQuickStart(preparation);
+        PartyRules.Describe(preparation, PartyBlock, Catalog, PreparationUniques, Options.Company?.UnlockedAdventurers);
         preparation.Choices = preparation.Adventurers.Where(a => a.Required).Take(preparation.Max)
             .Select(a => NewChoice(preparation, a.Name)).ToList();
-        PartyRules.Describe(preparation, Campaign.Party, Catalog, PreparationUniques, Options.Company?.UnlockedAdventurers);
-        State.Preparation = preparation;
+        PartyRules.Describe(preparation, PartyBlock, Catalog, PreparationUniques, Options.Company?.UnlockedAdventurers);
         RebuildParty();
     }
 
@@ -138,7 +139,7 @@ internal sealed partial class Session
     private Result CheckedRebuild()
     {
         var preparation = State.Preparation!;
-        PartyRules.Describe(preparation, Campaign.Party, Catalog, PreparationUniques, Options.Company?.UnlockedAdventurers);
+        PartyRules.Describe(preparation, PartyBlock, Catalog, PreparationUniques, Options.Company?.UnlockedAdventurers);
         if (PartyRules.Check(preparation, Catalog) is { } refused)
         {
             return refused;
@@ -178,6 +179,8 @@ internal sealed partial class Session
                 var cost = DisciplineRules.Cost(Catalog, member.Disciplines.Select(d => d.Id), Catalog.FindDiscipline(id)) ?? 0;
                 member.Disciplines.Add(new LearnedDiscipline { Id = id, Xp = cost });
             }
+
+            LearnAtQuickStart(member);
         }
     }
 
@@ -204,7 +207,7 @@ internal sealed partial class Session
     private Result SetOut()
     {
         var preparation = State.Preparation!;
-        PartyRules.Describe(preparation, Campaign.Party, Catalog, PreparationUniques, Options.Company?.UnlockedAdventurers);
+        PartyRules.Describe(preparation, PartyBlock, Catalog, PreparationUniques, Options.Company?.UnlockedAdventurers);
         if ((PartyRules.Check(preparation, Catalog) ?? PartyRules.ToSetOut(preparation)) is { } refused)
         {
             return refused;
@@ -214,6 +217,7 @@ internal sealed partial class Session
         State.Preparation = null;
         UpdateAdventurerStats();
         Log("setOut", args: Args(("adventurers", string.Join(", ", State.Campaign.Party.Select(a => a.Name)))));
+        GainQuickStart(preparation);
         GoToNode(Campaign.Start);
         return Result.Success();
     }

@@ -228,11 +228,20 @@ export const en: Manual = {
               note: '[[preparation.showHidden]] reveals surprises of the story, on the phones too.',
             },
             {
+              title: 'Playing a Bounty without a campaign',
+              list: [
+                'Bounties have their own list on the home page. When you launch one, choose its [[start.quickStart]]: Normal or Easy.',
+                'The app counts the XP and Gold of each adventurer present, and draws at random the cards the book provides. One Unique Item is put on sale; the rest is free.',
+                'After setting out, hand out the free cards from the inventory. A Material can be traded there too.',
+              ],
+            },
+            {
               title: 'Resuming a game in progress',
               list: [
                 'For a game begun on paper, or lost: tick [[start.midway]] when you launch.',
                 'Copy the Adventure Sheet and the party, then give the page of the book you reached: play always resumes at the start of a step.',
                 '[[midway.import]] fills everything from an exported save or the export of an Act’s end. Check, correct, then [[midway.setOut]].',
+                'With the room open, each player can copy their adventurer’s sheet on their phone. The rest (step, flags, achievements, story cards) is done here.',
               ],
             },
           ],
@@ -269,7 +278,7 @@ export const en: Manual = {
             },
             {
               title: 'The inventory',
-              text: '[[inventory.open]] opens at any time after setting out: equip, give, use, sell, add a card. A badge flags loot to hand out. For an item “to draw”, draw the real card, then pick it in the app.',
+              text: '[[inventory.open]] opens at any time after setting out: equip, give, use, sell, add a card. A badge flags loot to hand out. For an item “to draw”, draw the real card, then pick it in the app. A Material is traded in from its card during Shop and Train: gold, or an Item Upgrade attached or unlocked.',
             },
           ],
         },

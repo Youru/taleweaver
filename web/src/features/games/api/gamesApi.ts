@@ -74,7 +74,9 @@ export const gamesApi = {
           { method: 'POST' },
         )
       case 'readHiddenRule':
-        return http<GameView>(`${base}/hidden-rules/${e(command.rule)}/reading${by(command.author)}`, { method: 'POST' })
+        return http<GameView>(`${base}/hidden-rules/${e(command.rule)}/reading${by(command.author)}`, {
+          method: 'POST',
+        })
       case 'endCondition':
         return http<GameView>(`${base}/end-conditions/${e(command.endCondition)}${by(command.author)}`, {
           method: 'POST',
@@ -286,6 +288,11 @@ export const gamesApi = {
         })
       case 'detachUpgrade':
         return http<GameView>(`${base}/${e(command.id)}/upgrades/${e(command.upgrade)}`, { method: 'DELETE' })
+      case 'tradeMaterial':
+        return http<GameView>(`${base}/${e(command.id)}/trade`, {
+          method: 'POST',
+          body: { upgrade: command.upgrade, onto: command.onto },
+        })
       case 'use':
         return http<GameView>(`${base}/${e(command.id)}/use`, {
           method: 'POST',

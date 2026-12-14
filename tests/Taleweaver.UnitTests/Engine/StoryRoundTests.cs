@@ -8,6 +8,7 @@ namespace Taleweaver.UnitTests.Engine;
 public class StoryRoundTests
 {
     private const string Sword = "hb:item/sword";
+    private const string Claw = "hb:item/claw";
     private const string Potion = "hb:item/potion";
     private const string Spiked = "hb:item-upgrade/spiked";
     private const string BountyId = "hb:scenario/lair";
@@ -194,6 +195,35 @@ public class StoryRoundTests
     }
 
     [Fact]
+    public void AMaterial_IsTradedForGold_AnUnlockedUpgrade_OrOneAttachedForFree()
+    {
+        var game = Game();
+        game.Do(GameCommand.AddItem(Sword, "Rook", "equipped"));
+        foreach (var _ in Enumerable.Range(0, 3))
+        {
+            game.Do(GameCommand.AddItem(Claw, "stash"));
+        }
+
+        Refused(game, GameCommand.TradeMaterial("item-1")).Should().Be("Items.NotMaterial");
+        Refused(game, GameCommand.TradeMaterial("item-2", Spiked, "item-2")).Should().Be("Items.NotMaterial");
+        Refused(game, GameCommand.TradeMaterial("item-2", "hb:upgrade/none")).Should().Be("Items.UnknownUpgrade");
+        Refused(game, GameCommand.TradeMaterial("item-2", Spiked, "item-9")).Should().Be("Items.NotOwned");
+        game.State.Campaign.Stash.Should().HaveCount(3, "a refusal keeps the card");
+
+        game.Do(GameCommand.TradeMaterial("item-2"));
+        game.State.Campaign.Gold.Should().Be(125);
+
+        game.Do(GameCommand.TradeMaterial("item-3", Spiked, "item-1"));
+        game.State.Campaign.Party.Single(a => a.Name == "Rook").Equipped.Single().Upgrades.Should().Equal(Spiked);
+        game.State.Campaign.UnlockedUpgrades.Should().BeEmpty("attached only");
+
+        game.Do(GameCommand.TradeMaterial("item-4", Spiked));
+        game.State.Campaign.UnlockedUpgrades.Should().Equal(Spiked);
+        game.State.Campaign.Gold.Should().Be(125);
+        game.State.Campaign.Stash.Should().BeEmpty();
+    }
+
+    [Fact]
     public void Disciplines_CostTheirCard_PlusOnePerDisciplineOfTheSameLevel()
     {
         var game = Game();
@@ -312,6 +342,7 @@ public class StoryRoundTests
             [
                 new Item { Id = Sword, Name = En("Sword"), Type = "weapon", Tier = "common", Cost = 40 },
                 new Item { Id = Potion, Name = En("Potion"), Type = "consumable", Tier = "common", Cost = 5 },
+                new Item { Id = Claw, Name = En("Claw"), Type = "relic", Tier = "monster", Tags = ["MATERIAL"] },
                 new Item { Id = Uniques[0], Name = En("Crown"), Type = "relic", Tier = "common", Unique = true, Cost = 90 },
                 new Item { Id = Uniques[1], Name = En("Ring"), Type = "accessory", Tier = "common", Unique = true, Cost = 70 },
             ],

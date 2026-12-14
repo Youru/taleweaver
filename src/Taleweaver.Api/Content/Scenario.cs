@@ -45,8 +45,8 @@ public sealed record Scenario
     /// <summary>The systems this adventure brings in (a standalone's or a bounty's "New Rules" pages): printed before its first step.</summary>
     public IReadOnlyList<SpecialRule> NewRules { get; init; } = [];
 
-    /// <summary>Presets to play out of a campaign (XP, gold, draws); not read by the engine yet, kept as written.</summary>
-    public IReadOnlyList<JsonElement>? QuickStart { get; init; }
+    /// <summary>Presets to play a Bounty out of a campaign (its book's "Quick Start Rules"): one is chosen at the launch.</summary>
+    public IReadOnlyList<QuickStart>? QuickStart { get; init; }
 
     public IReadOnlyList<JsonElement> Variables { get; init; } = [];
 
