@@ -1,6 +1,6 @@
 import { pick, type Language } from '@/shared/lib/localized'
 import type { LogEntry } from '../api/types'
-import { figureLabel, namedIn } from '@/shared/lib/figureNames'
+import { contentLabel, figureLabel, namedIn, tokenLabel } from '@/shared/lib/figureNames'
 import { shortId } from './ids'
 
 export type LogTone = 'narrative' | 'ai' | 'round' | 'alert' | 'reward' | 'info' | 'muted'
@@ -85,6 +85,8 @@ const tones: Record<string, LogTone> = {
   adventurersPrepared: 'muted',
   manualAction: 'alert',
   spawnImpossible: 'alert',
+  spawnFitted: 'alert',
+  spawnFitManual: 'alert',
   noTokenLeft: 'alert',
   encounterEnd: 'reward',
   encounterContinues: 'reward',
@@ -183,9 +185,11 @@ function readableArgs(entry: LogEntry, language: Language): Record<string, strin
       delete args[key]
     }
   }
-  for (const key of ['card', 'from', 'to', 'item', 'diagram', 'token', 'upgrade', 'discipline', 'scenario']) {
+  for (const key of ['card', 'from', 'to', 'item', 'diagram', 'token', 'upgrade', 'discipline', 'scenario', 'family']) {
     const value = args[key]
-    if (value) args[key] = shortId(value)
+    // The tokens are named below; a diagram by its number; a correction shows the value as it is
+    const asIs = key === 'token' || key === 'diagram' || entry.code === 'corrected'
+    if (value) args[key] = asIs ? shortId(value) : contentLabel(value)
   }
   for (const key of ['instance', 'figure', 'target', 'attacker']) {
     const value = args[key]
@@ -231,6 +235,7 @@ export function formatLog(
   ] as const) {
     const key = `${group}.${args[name]}`
     if (args[name] && hasMessage(key)) args[name] = translate(key, {})
+    else if (name === 'token' && args.token) args.token = tokenLabel(args.token, translate, hasMessage)
   }
   if (entry.code === 'corrected') {
     const field = `log.correctedField.${args.field}`
@@ -247,6 +252,9 @@ export function formatLog(
         : (entry.code === 'gainXp' || entry.code === 'gainItem') && args.adventurer
           ? `${entry.code}To`
           : entry.code
+  // What is carried and the counters go by the name the scenario gives them, then not repeated under the line
+  const named = ['counter', 'carriedTaken', 'carriedDropped', 'carriedLost'].includes(entry.code)
+  if (named) args.id = pick(entry.text, language) || contentLabel(args.id ?? '')
   const key = `log.${code}`
   let title = hasMessage(key) ? translate(key, args) : translate('log.unknown', { code: entry.code })
   // STATUS Effects resolve at the start of the figure's turn (Poison, Condemn, Haste)
@@ -257,7 +265,7 @@ export function formatLog(
   if (args.playedBy) title += ` · ${translate('log.playedBy', { name: args.playedBy })}`
   // A player's request accepted by the GM (room-spec §9): who asked for it
   if (args.by) title += ` · ${translate('log.by', { name: args.by })}`
-  const line: FormattedLog = { title, text: pick(entry.text, language), tone: toneOf(entry.code) }
+  const line: FormattedLog = { title, text: named ? '' : pick(entry.text, language), tone: toneOf(entry.code) }
   const heading =
     entry.code === 'scene'
       ? args.title

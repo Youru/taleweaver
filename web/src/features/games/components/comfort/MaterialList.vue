@@ -6,7 +6,7 @@ import Checkbox from 'primevue/checkbox'
 import { storeToRefs } from 'pinia'
 import { useCombatants } from '@/features/catalog'
 import { useBoardPieces } from '@/features/table'
-import { figureLabel } from '@/shared/lib/figureNames'
+import { figureLabel, tokenLabel } from '@/shared/lib/figureNames'
 import { pick } from '@/shared/lib/localized'
 import { usePreferences } from '@/shared/lib/preferences'
 import { materialKinds, type Material, type MaterialKind } from '../../lib/comfort'
@@ -14,7 +14,7 @@ import { shortId } from '../../lib/ids'
 
 /** What to take out of the box (play-spec M8), ticked as it goes. The ticks stay in this browser. */
 const props = defineProps<{ material: Material; storageKey: string }>()
-const { t } = useI18n()
+const { t, te } = useI18n()
 const { language } = storeToRefs(usePreferences())
 const pieces = useBoardPieces()
 const cards = useCombatants(() => props.material.cards.map((card) => card.id))
@@ -32,11 +32,8 @@ function labelOf(kind: MaterialKind, id: string): string {
       return pick(known?.families[id]?.name, language.value) || figureLabel(shortId(id))
     case 'cards':
       return pick(cards.value.get(id)?.name, language.value) || figureLabel(shortId(id))
-    case 'tokens': {
-      const [, type = id, color] = /^(.+\/[^:]+)(?::(.+))?$/.exec(id) ?? []
-      const name = pick(known?.tokens[type]?.name, language.value) || figureLabel(shortId(type))
-      return color ? t('workshop.print.tokenLabel', { name, color: t(`workshop.map.color.${color}`, color) }) : name
-    }
+    case 'tokens':
+      return tokenLabel(id, t, te)
     default:
       return figureLabel(shortId(id))
   }

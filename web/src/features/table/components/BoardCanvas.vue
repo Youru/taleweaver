@@ -6,7 +6,7 @@ import { storeToRefs } from 'pinia'
 import Button from 'primevue/button'
 import type { TableHint } from '@/features/ai'
 import type { Cell } from '@/features/games'
-import { figureLabel } from '@/shared/lib/figureNames'
+import { figureLabel, tokenLabel } from '@/shared/lib/figureNames'
 import { pick } from '@/shared/lib/localized'
 import { usePreferences } from '@/shared/lib/preferences'
 import type { BoardLayout, FigureShape, Selection } from '../lib/layout'
@@ -46,7 +46,7 @@ const emit = defineEmits<{
 /** SVG units per square. */
 const S = 100
 
-const { t } = useI18n()
+const { t, te } = useI18n()
 const { language } = storeToRefs(usePreferences())
 const svg = useTemplateRef<SVGSVGElement>('svg')
 const clipId = `figure-clip-${useId()}`
@@ -364,7 +364,7 @@ function select(selection: Selection) {
         :transform="tokenDrag?.id === token.id ? `translate(${tokenDrag.x} ${tokenDrag.y})` : undefined"
         role="button"
         tabindex="0"
-        :aria-label="t('table.token', { token: token.key })"
+        :aria-label="t('table.token', { token: tokenLabel(token.key, t, te) })"
         @keydown.enter="select({ kind: 'token', id: token.id })"
       >
         <image

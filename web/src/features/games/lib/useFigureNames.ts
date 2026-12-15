@@ -44,6 +44,8 @@ export function useFigureNames(
   const { language } = storeToRefs(usePreferences())
   watchEffect(() => {
     const now = toValue(encounter)
-    if (now) nameFigures(namesOf(now, toValue(cards), language.value))
+    const known = toValue(cards)
+    if (now) nameFigures(namesOf(now, known, language.value))
+    nameFigures([...known].map(([id, card]) => [id, pick(card.name, language.value)] as const))
   })
 }

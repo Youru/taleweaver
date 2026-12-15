@@ -17,11 +17,11 @@ import Tabs from 'primevue/tabs'
 import Textarea from 'primevue/textarea'
 import { useDisciplines, useItems } from '@/features/catalog'
 import type { ScenarioNode } from '@/features/scenarios'
+import { contentLabel } from '@/shared/lib/figureNames'
 import { pick } from '@/shared/lib/localized'
 import { usePreferences } from '@/shared/lib/preferences'
 import type { GameState, GameTable, OwnedItem, TableCommand, TablePlayer } from '../../api/types'
 import { encountersAhead, materialOf } from '../../lib/comfort'
-import { shortId } from '../../lib/ids'
 import GameJournal from '../GameJournal.vue'
 import MaterialList from './MaterialList.vue'
 
@@ -157,10 +157,12 @@ const bags = computed(() =>
       [
         'disciplines',
         (a.disciplines ?? [])
-          .map((d) => pick(disciplines.data.value?.find((c) => c.id === d.id)?.name, language.value) || shortId(d.id))
+          .map(
+            (d) => pick(disciplines.data.value?.find((c) => c.id === d.id)?.name, language.value) || contentLabel(d.id),
+          )
           .join(', '),
       ],
-      ['conduits', (a.conduits ?? []).map(shortId).join(', ')],
+      ['conduits', (a.conduits ?? []).map(contentLabel).join(', ')],
       [
         'kept',
         [
@@ -168,8 +170,8 @@ const bags = computed(() =>
           ...(a.stamina ? [t('comfort.storage.stamina', { n: a.stamina })] : []),
           ...Object.entries(a.abilityTokens ?? {}).map(([token, n]) => `${t(`marks.token.${token}`)} ×${n}`),
           ...(a.summonTokens ? [`${t('marks.token.summon')} ×${a.summonTokens}`] : []),
-          ...(a.flippedCards ?? []).map((card) => `${shortId(card)} (${t('marks.mark.flipped')})`),
-          ...(a.usedCards ?? []).map((card) => `${shortId(card)} (${t('marks.mark.used')})`),
+          ...(a.flippedCards ?? []).map((card) => `${contentLabel(card)} (${t('marks.mark.flipped')})`),
+          ...(a.usedCards ?? []).map((card) => `${contentLabel(card)} (${t('marks.mark.used')})`),
         ].join(', '),
       ],
     ].filter(([, text]) => text) as [string, string][],
@@ -181,7 +183,7 @@ const shared = computed(
       ['stash', cardsOf(campaign.value.stash)],
       ['unassigned', cardsOf(campaign.value.unassigned)],
       ['gold', String(campaign.value.gold)],
-      ['upgrades', (campaign.value.unlockedUpgrades ?? []).map(shortId).join(', ')],
+      ['upgrades', (campaign.value.unlockedUpgrades ?? []).map(contentLabel).join(', ')],
       ['revealed', campaign.value.revealedHiddenCards.join(', ')],
     ].filter(([, text]) => text) as [string, string][],
 )

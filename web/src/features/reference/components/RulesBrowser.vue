@@ -22,7 +22,11 @@ import RuleText from './RuleText.vue'
 const typed = defineModel<string>('typed', { default: '' })
 const sectionId = defineModel<string>('section', { default: '' })
 /** On a player's phone: the book without its examples, the secret names masked (rules-spec §4). */
-defineProps<{ player?: boolean }>()
+defineProps<{
+  player?: boolean
+  /** In a dialog: once open it gives the focus to the search, not to its close button (the next letters were lost). */
+  inDialog?: boolean
+}>()
 const { t } = useI18n()
 const { language } = storeToRefs(usePreferences())
 const rulebook = useRulebook()
@@ -145,6 +149,7 @@ defineExpose({ focus })
         v-model="typed"
         type="search"
         autocomplete="off"
+        :autofocus="inDialog || undefined"
         :placeholder="t('reference.search')"
         :aria-label="t('reference.search')"
         fluid

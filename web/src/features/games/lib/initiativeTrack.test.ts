@@ -101,7 +101,7 @@ describe('initiativeTrack', () => {
   it('names a card the catalogue does not know by its id, without a picture', () => {
     const [first] = initiativeTrack(encounter({ initiativeTrack: ['hb:initiative/brute'], currentTurn: 0 }), [])
 
-    expect(first).toMatchObject({ label: 'brute', image: undefined, side: 'opponent', state: 'current' })
+    expect(first).toMatchObject({ label: 'Brute', image: undefined, side: 'opponent', state: 'current' })
   })
 
   it('follows the cards moved: one played sent to the back stays played, the next is the first not played', () => {

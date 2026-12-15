@@ -41,6 +41,16 @@ public sealed class Catalog
 
     public Combatant? FindCombatant(string id) => _combatants.GetValueOrDefault(id);
 
+    /// <summary>Squares on a side of this figure's base: 2 for "2x2", else 1. The figure it is played with first, then its family.</summary>
+    public int BaseSide(string? figure, string family) =>
+        (BaseOf(figure) ?? BaseOf(family)) == "2x2" ? 2 : 1;
+
+    private string? BaseOf(string? name) =>
+        name is null
+            ? null
+            : _families[name].Select(c => c.BaseSize).FirstOrDefault(s => s is not null)
+              ?? Packs.Select(p => p.Manifest.Figures.GetValueOrDefault(name)?.BaseSize).FirstOrDefault(s => s is not null);
+
     /// <summary>The item card of this id (the last pack's, when several define it).</summary>
     public ItemUpgrade? FindUpgrade(string? id) => id is null ? null : Packs.SelectMany(p => p.ItemUpgrades).LastOrDefault(u => u.Id == id);
 

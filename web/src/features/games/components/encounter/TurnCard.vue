@@ -14,7 +14,7 @@ import {
   type Suggestion,
 } from '@/features/ai'
 import type { Combatant } from '@/features/catalog'
-import { figureLabel, namedIn as named } from '@/shared/lib/figureNames'
+import { figureLabel, namedIn as named, tokenLabel } from '@/shared/lib/figureNames'
 import { pick } from '@/shared/lib/localized'
 import { usePreferences } from '@/shared/lib/preferences'
 import type { Answer, Cell, EncounterState, LogEntry, Prompt } from '../../api/types'
@@ -62,11 +62,16 @@ const { language, autoAi } = storeToRefs(usePreferences())
 const aiTurn = computed(
   () => turn.value.kind === 'combatants' || turn.value.kind === 'idle' || props.prompt?.kind === 'aiCondition',
 )
+/** Why the board answers so, its figures and its token by their names. */
+function reasonOf({ key, args }: Suggestion['reason']) {
+  const token = typeof args.token === 'string' ? { token: tokenLabel(args.token, t, te) } : {}
+  return named(t(`ai.reason.${key}`, { ...args, ...token }))
+}
 const skippedLines = computed(() =>
   (props.skipped ?? []).map((s) => ({
     key: s.key,
     question: pick(s.question, language.value),
-    reason: named(t(`ai.reason.${s.suggestion.reason.key}`, s.suggestion.reason.args)),
+    reason: reasonOf(s.suggestion.reason),
   })),
 )
 
@@ -114,9 +119,7 @@ function suggestedTarget(strike: Strike) {
 }
 const promptSuggestion = computed(() => {
   const s = props.suggestion
-  return s
-    ? { option: s.answer ? 'yes' : 'no', reason: named(t(`ai.reason.${s.reason.key}`, s.reason.args)) }
-    : undefined
+  return s ? { option: s.answer ? 'yes' : 'no', reason: reasonOf(s.reason) } : undefined
 })
 const hasAdvice = computed(
   () => !!promptSuggestion.value || turn.value.entries.some((e) => props.advice?.get(e)?.length),

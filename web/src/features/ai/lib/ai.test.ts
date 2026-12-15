@@ -202,7 +202,7 @@ describe('conditions', () => {
       ),
     ).toEqual({
       answer: true,
-      reason: { key: 'opponentsNearToken', args: { token: 'Miasma', list: 'adventurer:Rook (3)' } },
+      reason: { key: 'opponentsNearToken', args: { token: 'miasma', list: 'adventurer:Rook (3)' } },
     })
   })
 

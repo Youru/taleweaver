@@ -35,7 +35,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', shortcut))
     :content-style="{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }"
     @show="browser?.focus()"
   >
-    <RulesBrowser ref="browser" v-model:typed="typed" v-model:section="section" class="browser" />
+    <RulesBrowser ref="browser" v-model:typed="typed" v-model:section="section" class="browser" in-dialog />
     <a
       class="apart"
       target="_blank"

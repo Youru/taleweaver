@@ -1,5 +1,6 @@
 import type { InitiativeCard } from '@/features/catalog'
 import type { EncounterState } from '../api/types'
+import { contentLabel } from '@/shared/lib/figureNames'
 import { shortId } from './ids'
 
 const ADVENTURER = 'adventurer:'
@@ -66,7 +67,7 @@ export function initiativeTrack(encounter: EncounterState, cards: readonly Initi
     return {
       id,
       order: index + 1,
-      label: adventurer ? shortId(id) : (card?.label ?? shortId(printed)),
+      label: adventurer ? shortId(id) : (card?.label ?? contentLabel(printed)),
       image: card?.image ?? undefined,
       side: adventurer || ally || card?.adventurer ? 'adventurer' : 'opponent',
       state,

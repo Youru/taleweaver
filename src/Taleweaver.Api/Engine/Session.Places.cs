@@ -117,28 +117,17 @@ internal sealed partial class Session
     {
         var figures = FiguresToMove(action);
         var squares = PlacesFor(action.At);
-        var taken = OccupiedSquares().ToHashSet();
         foreach (var figure in figures)
         {
-            var from = SquareOf(figure);
-            if (from is { } leaving)
-            {
-                taken.Remove(leaving);
-            }
-
-            if (squares.Where(s => !taken.Contains(s)).Select(s => (Cell?)s).FirstOrDefault() is { } free)
+            var taken = OccupiedSquares(except: figure).ToHashSet();
+            var side = Find(figure) is { } moved ? BaseSideOf(moved) : 1;
+            if (squares.Where(s => !new Rect(s.X, s.Y, side, side).Cells().Any(taken.Contains)).Select(s => (Cell?)s).FirstOrDefault() is { } free)
             {
                 SetPosition(figure, free);
-                taken.Add(free);
                 Log("figureMoved", action.Text, Args(("figure", figure), ("at", free.ToString())));
             }
             else
             {
-                if (from is { } back)
-                {
-                    taken.Add(back);
-                }
-
                 Log("figureMoveManual", action.Text, Args(("figure", figure), ("at", Json(action.At))));
             }
         }
@@ -175,11 +164,55 @@ internal sealed partial class Session
         return Locate(at) is { } square ? [square] : [];
     }
 
-    private IEnumerable<Cell> OccupiedSquares() =>
-        Encounter.Adventurers.Where(a => !a.Defeated).Select(a => a.Position)
-            .Concat(Encounter.Allies.Select(a => a.Position))
-            .Concat(Alive().Select(c => c.Position))
-            .OfType<Cell>();
+    /// <summary>Every square a figure stands on, a 2×2 base's four included.</summary>
+    /// <param name="except">This figure's own squares are left out.</param>
+    private IEnumerable<Cell> OccupiedSquares(string? except = null) =>
+        Encounter.Adventurers.Where(a => !a.Defeated && AdventurerCard + a.Name != except).Select(a => (a.Position, Side: 1))
+            .Concat(Encounter.Allies.Select(a => (a.Position, Side: Catalog.BaseSide(a.Figure, a.Family))))
+            .Concat(Alive().Where(c => c.Instance != except).Select(c => (c.Position, Side: BaseSideOf(c))))
+            .SelectMany(f => f.Position is { } at ? new Rect(at.X, at.Y, f.Side, f.Side).Cells() : []);
+
+    private int BaseSideOf(CombatantState figure) => Catalog.BaseSide(figure.Figure, figure.Family);
+
+    /// <summary>
+    /// Figures that change size (rulebook p. 82): an Alternate larger or smaller than the figure it replaces occupies at
+    /// least one of the squares meant for it, else the nearest free ones. Without a square known, the GM is told the rule.
+    /// </summary>
+    private void FitPossibleSpawn(CombatantState figure, string family)
+    {
+        var side = BaseSideOf(figure);
+        var meant = Catalog.BaseSide(null, family);
+        if (figure.Family == family || side == meant)
+        {
+            return;
+        }
+
+        if (figure.Position is { } at)
+        {
+            var wanted = new Rect(at.X, at.Y, meant, meant).Cells().ToList();
+            var taken = OccupiedSquares(except: figure.Instance).ToHashSet();
+            var free = FogOfWar.MapsOnTable(EncounterNode, Encounter).SelectMany(m => m.Tiles)
+                .SelectMany(t => Tile.Footprint(t, Catalog.FindTile(t.Ref)).Cells()).Concat(OnTerrainTokens())
+                .Where(s => !taken.Contains(s) && TerrainAt(s) is not ("dangerous" or "obstructing")
+                            && FogOfWar.HiddenAreaAt(EncounterNode, Encounter, Catalog, s) is null)
+                .ToHashSet();
+            var places = free.Select(s => (Corner: s, Squares: new Rect(s.X, s.Y, side, side).Cells().ToList()))
+                .Where(p => p.Squares.All(free.Contains))
+                .OrderBy(p => p.Squares.Min(s => wanted.Min(w => Apart(s, w))))
+                .ThenBy(p => Apart(p.Corner, at)).ThenBy(p => p.Corner.Y).ThenBy(p => p.Corner.X)
+                .Select(p => (Cell?)p.Corner);
+            figure.Position = places.FirstOrDefault();
+        }
+
+        Log(figure.Position is null ? "spawnFitManual" : "spawnFitted", args: Args(("instance", figure.Instance)));
+    }
+
+    /// <summary>Terrain laid off the tiles extends the board (Planks and Passages between two tiles).</summary>
+    private IEnumerable<Cell> OnTerrainTokens() =>
+        Encounter.Tokens.Where(t => !t.Removed && t.Type is not null && (IsTerrain(t.Type) || TokenType(t.Type).StartsWith("plank", StringComparison.Ordinal)))
+            .SelectMany(t => t.Area?.Cells() ?? []);
+
+    private static int Apart(Cell a, Cell b) => Math.Max(Math.Abs(a.X - b.X), Math.Abs(a.Y - b.Y));
 
     private void SetPosition(string figure, Cell square)
     {

@@ -9,6 +9,7 @@ import InputText from 'primevue/inputtext'
 import Message from 'primevue/message'
 import Select from 'primevue/select'
 import type { ScenarioNode } from '@/features/scenarios'
+import { contentLabel } from '@/shared/lib/figureNames'
 import { pick } from '@/shared/lib/localized'
 import { usePreferences } from '@/shared/lib/preferences'
 import type { EncounterCommand, GameState } from '../../api/types'
@@ -21,7 +22,9 @@ const emit = defineEmits<{ command: [command: EncounterCommand] }>()
 const { t } = useI18n()
 const { language } = storeToRefs(usePreferences())
 
-const fight = computed(() => (props.state.encounter && !props.state.encounter.ended ? props.state.encounter : undefined))
+const fight = computed(() =>
+  props.state.encounter && !props.state.encounter.ended ? props.state.encounter : undefined,
+)
 const fields = computed(() =>
   [
     'gold',
@@ -51,7 +54,7 @@ const families = computed(() => {
 const choices = computed(() => {
   const e = fight.value
   if (field.value === 'xp') return party.value.map((value) => ({ value, label: value }))
-  if (field.value === 'spawn') return families.value.map((value) => ({ value, label: value }))
+  if (field.value === 'spawn') return families.value.map((value) => ({ value, label: contentLabel(value) }))
   if (field.value === 'node')
     return props.nodes.map((n) => ({ value: n.id, label: pick(n.name ?? n.title, language.value) || n.id }))
   if (!e) return []
@@ -66,7 +69,10 @@ const choices = computed(() => {
             ...e.combatants.filter((c) => !c.defeated).flatMap((c) => c.initiativeCards),
           ]),
         ].filter((card) => !e.initiativeTrack.includes(card))
-  return cards.map((value) => ({ value, label: shortId(value) }))
+  return cards.map((value) => ({
+    value,
+    label: value.startsWith('adventurer:') ? shortId(value) : contentLabel(value),
+  }))
 })
 const hasChoice = computed(() => ['xp', 'spawn', 'node', 'trackOut', 'trackIn'].includes(field.value))
 const hasNumber = computed(() => ['gold', 'xp', 'urgency', 'round', 'spawn'].includes(field.value))

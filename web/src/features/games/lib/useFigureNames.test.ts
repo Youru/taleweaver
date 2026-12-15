@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import type { Combatant } from '@/features/catalog'
-import { figureLabel, namedIn, nameFigures } from '@/shared/lib/figureNames'
+import {
+  contentLabel,
+  familyName,
+  figureLabel,
+  nameFigures,
+  namedIn,
+  tokenLabel,
+  tokenName,
+} from '@/shared/lib/figureNames'
 import type { CombatantState } from '../api/types'
 import { namesOf } from './useFigureNames'
 
@@ -35,4 +43,37 @@ describe('figure names', () => {
     expect(figureLabel('cave-sickle-2')).toBe('Cave sickle 2')
     expect(figureLabel('Rook')).toBe('Rook')
   })
+})
+
+describe('content names', () => {
+  const words: Record<string, string> = { 'workshop.map.color.blue': 'bleu', 'workshop.map.colorOf.exit.blue': 'bleue' }
+  const translate = (key: string, args: Record<string, string>) => words[key] ?? `${args.name} ${args.color}`
+  const has = (key: string) => key in words
+
+  it('reads a token by its name and its colour, spelled out when nobody named it', () => {
+    nameFigures([[tokenName('hb:token/exit'), 'Sortie']])
+
+    expect(tokenLabel('exit:blue', translate, has)).toBe('Sortie bleue')
+    expect(tokenLabel('exit', translate, has)).toBe('Sortie')
+    expect(tokenLabel('big-totem:blue', translate, has)).toBe('Big totem bleu')
+  })
+
+  it('reads a content id by its name, and leaves what is not an id', () => {
+    nameFigures([['hb:item/iron-blade', 'Lame de fer']])
+
+    expect(contentLabel('hb:item/iron-blade')).toBe('Lame de fer')
+    expect(contentLabel('hb:item/old-shield')).toBe('Old shield')
+    expect(contentLabel('Anatomy II')).toBe('Anatomy II')
+  })
+})
+
+it('keeps the name of a figure when its family has another', () => {
+  nameFigures([['wolf', 'Loup gris']])
+  nameFigures([
+    [familyName('wolf'), 'Loup'],
+    [familyName('bear'), 'Ours'],
+  ])
+
+  expect(contentLabel('wolf')).toBe('Loup gris')
+  expect(contentLabel('bear')).toBe('Ours')
 })

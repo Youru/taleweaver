@@ -627,6 +627,10 @@ internal sealed partial class Session
 
             Log(fromSetup ? "place" : "spawn", args: Args(("instance", figure.Instance), ("card", figure.Card), ("number", Number(figure.Number)),
                 ("figure", figure.Figure), ("at", Json(action.At))));
+            if (action.Ref is null)
+            {
+                FitPossibleSpawn(figure, action.Family!);
+            }
         }
 
         return true;

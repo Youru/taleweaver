@@ -20,7 +20,7 @@ import {
 } from '@/features/games'
 import { ruleOfToken, useReference } from '@/features/reference'
 import type { ScenarioNode } from '@/features/scenarios'
-import { figureLabel } from '@/shared/lib/figureNames'
+import { figureLabel, tokenLabel } from '@/shared/lib/figureNames'
 import { pick } from '@/shared/lib/localized'
 import { usePreferences } from '@/shared/lib/preferences'
 import type { BoardLayout, Selection } from '../lib/layout'
@@ -43,7 +43,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ command: [command: EncounterCommand]; close: []; duel: [figure: string] }>()
 
-const { t } = useI18n()
+const { t, te } = useI18n()
 const { language } = storeToRefs(usePreferences())
 
 const adventurer = computed(() =>
@@ -100,7 +100,7 @@ const title = computed(() => {
   if (adventurer.value) return adventurer.value
   if (ally.value) return pick(ally.value.name, language.value) || ally.value.id
   if (combatant.value) return figureLabel(combatant.value.instance)
-  if (token.value) return token.value.key
+  if (token.value) return tokenLabel(token.value.key, t, te)
   if (area.value) return pick(area.value.name, language.value) || area.value.id
   return ''
 })

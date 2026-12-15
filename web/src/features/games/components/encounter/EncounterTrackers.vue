@@ -5,10 +5,10 @@ import { storeToRefs } from 'pinia'
 import Button from 'primevue/button'
 import Select from 'primevue/select'
 import type { ScenarioNode } from '@/features/scenarios'
+import { contentLabel, figureLabel } from '@/shared/lib/figureNames'
 import { pick } from '@/shared/lib/localized'
 import { usePreferences } from '@/shared/lib/preferences'
 import type { CampaignState, EncounterCommand, EncounterState } from '../../api/types'
-import { shortId } from '../../lib/ids'
 import { figureName, figuresInPlay } from '../../lib/play'
 
 /** Counters, what is carried, effects for later, the track dealt, the Espers an opponent may summon. */
@@ -105,7 +105,13 @@ const espers = computed(() =>
             :placeholder="t('trackers.givenTo')"
             :aria-label="t('trackers.givenTo')"
           />
-          <Button :label="t('trackers.take')" size="small" text :disabled="locked || !target[thing.id]" @click="carry(thing.id)" />
+          <Button
+            :label="t('trackers.take')"
+            size="small"
+            text
+            :disabled="locked || !target[thing.id]"
+            @click="carry(thing.id)"
+          />
           <Button
             v-if="thing.carrier"
             :label="t('trackers.drop')"
@@ -139,7 +145,7 @@ const espers = computed(() =>
       <Button
         v-for="esper in espers"
         :key="`${esper.summoner}/${esper.card}`"
-        :label="t('trackers.summon', { summoner: esper.summoner, esper: shortId(esper.card) })"
+        :label="t('trackers.summon', { summoner: figureLabel(esper.summoner), esper: contentLabel(esper.card) })"
         size="small"
         severity="secondary"
         :disabled="locked"

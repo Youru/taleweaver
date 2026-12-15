@@ -165,8 +165,52 @@ public class PossibleSpawnsTests
         game.State.Campaign.AttemptedScenarios.Should().Equal(Lair);
     }
 
+    [Fact]
+    public void Spawn_LargerAlternate_CoversTheSquareMeantAndNoOtherFigure()
+    {
+        // The square meant is in the corner left of a Brute: only the squares above it are free
+        var game = Game(setupBrutes: 4, attempted: true, ogreBase: "2x2", at: new Cell(2, 5), first: new Cell(3, 5));
+
+        game.Do(GameCommand.ActivateToken("totem:red"));
+
+        game.Combatant("ogre-1").Position.Should().Be(new Cell(1, 4));
+        game.Codes.Should().Contain("spawnFitted");
+    }
+
+    [Fact]
+    public void Spawn_LargerAlternateWithoutRoomOnTheSquareMeant_TakesTheNearestFreeOnes()
+    {
+        var game = Game(setupBrutes: 4, attempted: true, ogreBase: "2x2", at: new Cell(0, 0), first: new Cell(0, 0));
+
+        game.Do(GameCommand.ActivateToken("totem:red"));
+
+        game.Combatant("ogre-1").Position.Should().BeOneOf(new Cell(1, 0), new Cell(0, 1), new Cell(1, 1));
+    }
+
+    [Fact]
+    public void Spawn_LargerAlternateWithoutASquare_TellsTheGmTheRule()
+    {
+        var game = Game(setupBrutes: 4, attempted: true, ogreBase: "2x2");
+
+        game.Do(GameCommand.ActivateToken("totem:red"));
+
+        game.Combatant("ogre-1").Position.Should().BeNull();
+        game.Codes.Should().Contain("spawnFitManual");
+    }
+
+    [Fact]
+    public void Spawn_AlternateOfTheSameSize_StaysOnTheSquareMeant()
+    {
+        var game = Game(setupBrutes: 4, attempted: true, at: new Cell(2, 5));
+
+        game.Do(GameCommand.ActivateToken("totem:red"));
+
+        game.Combatant("ogre-1").Position.Should().Be(new Cell(2, 5));
+        game.Codes.Should().NotContain("spawnFitted");
+    }
+
     private static EngineDriver Game(int setupBrutes, bool attempted, int totemSpawns = 1, int seed = 7, LootCard[]? lootDeck = null, int?[]? numbers = null,
-        bool withExpansion = false, string[]? packs = null)
+        bool withExpansion = false, string[]? packs = null, string? ogreBase = null, Cell? at = null, Cell? first = null)
     {
         var expansion = new Pack
         {
@@ -195,6 +239,7 @@ public class PossibleSpawnsTests
                     },
                     Card("ogre", "ogre", "1", ["hb:initiative/ogre"]) with
                     {
+                        BaseSize = ogreBase,
                         SpawnRule = new SpawnRule { BaseFamily = "brute", Requires = [new SpawnPrerequisite { Attempted = Lair }, new SpawnPrerequisite { OncePerEncounter = true }] },
                     },
                     // Like the Cave Sickle Queen's Special Note (BE1): one Extra Large card per Loot LVL.
@@ -222,7 +267,8 @@ public class PossibleSpawnsTests
                     Id = "fight",
                     Type = Node.EncounterType,
                     LootLevel = "common",
-                    Setup = new Setup { Combatants = Enumerable.Range(0, setupBrutes).Select(i => new CombatantPlacement { Family = "brute", Number = numbers?[i] }).ToList() },
+                    Map = new BoardMap { Tiles = [new MapTile("hb:tile/1a", 0, 0, null)] },
+                    Setup = new Setup { Combatants = Enumerable.Range(0, setupBrutes).Select(i => new CombatantPlacement { Family = "brute", Number = numbers?[i], At = i == 0 ? first : null }).ToList() },
                     Tokens = new Dictionary<string, TokenRule> { ["totem:red"] = new() { Events = ["totem"] } },
                     Events =
                     [
@@ -230,7 +276,7 @@ public class PossibleSpawnsTests
                         {
                             Id = "totem",
                             Trigger = new EventTrigger { On = "tokenActivated", Token = ["totem:red"] },
-                            Actions = [new ScenarioAction { Do = "spawn", Family = "brute", Count = totemSpawns }],
+                            Actions = [new ScenarioAction { Do = "spawn", Family = "brute", Count = totemSpawns, At = at is null ? null : System.Text.Json.JsonSerializer.SerializeToElement(new { x = at.Value.X, y = at.Value.Y }) }],
                         },
                     ],
                     EndConditions = [new EndCondition { Id = "lose-all", Kind = "lose", Next = "@end" }],

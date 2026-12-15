@@ -24,7 +24,7 @@ import { GamePicturesDialog } from '@/features/gallery'
 import { InventoryDialog } from '@/features/inventory'
 import { useScenario } from '@/features/scenarios'
 import { boardLayout, TableSelection, TableView, useBoardPieces, type Selection } from '@/features/table'
-import { figureLabel } from '@/shared/lib/figureNames'
+import { figureLabel, tokenLabel } from '@/shared/lib/figureNames'
 import { pick } from '@/shared/lib/localized'
 import { usePreferences } from '@/shared/lib/preferences'
 import { useTouch } from '@/shared/lib/touch'
@@ -47,6 +47,7 @@ import TurnTools from '../components/encounter/TurnTools.vue'
 import { currentTurn } from '../lib/currentTurn'
 import { shortId } from '../lib/ids'
 import { useShortcuts } from '../lib/shortcuts'
+import { useContentNames } from '../lib/useContentNames'
 import { useFigureNames } from '../lib/useFigureNames'
 import { proposedAuthor, withAuthor } from '../lib/play'
 import AlliesPanel from '../components/encounter/AlliesPanel.vue'
@@ -84,7 +85,7 @@ import { consumablesAtRisk, waitingFor } from '../lib/comfort'
  */
 const props = defineProps<{ id: string }>()
 
-const { t } = useI18n()
+const { t, te } = useI18n()
 const { language } = storeToRefs(usePreferences())
 const host = isHostDevice()
 useWakeLock()
@@ -138,6 +139,7 @@ const cards = useCombatants(() =>
 )
 
 useFigureNames(encounter, cards)
+useContentNames()
 
 const command = useGameCommand(() => props.id)
 
@@ -157,12 +159,6 @@ const ai = useAiAdvice(
   () => state.value?.prompt,
   () => node.value?.tokens,
 )
-/** "totem:blue" → "Totem bleu". */
-function tokenLabel(key: string) {
-  const [kind = key, color] = key.split(':')
-  const name = kind.charAt(0).toUpperCase() + kind.slice(1)
-  return color ? t('workshop.print.tokenLabel', { name, color: t(`workshop.map.color.${color}`, color) }) : name
-}
 const { textOf } = useErrorText()
 const commandError = computed(() => textOf(command.error.value))
 
@@ -709,9 +705,11 @@ function moveFigure(figure: string, to: Cell) {
             />
             <CountersBar :counters="state.campaign.counters" />
             <Message v-for="token in ai.seen.value" :key="token.key" severity="warn" size="small" class="unplaced seen">
-              <span>{{ t('table.totemSeen', { who: figureLabel(token.by), token: tokenLabel(token.key) }) }}</span>
+              <span>{{
+                t('table.totemSeen', { who: figureLabel(token.by), token: tokenLabel(token.key, t, te) })
+              }}</span>
               <Button
-                :label="t('table.activateTotem', { token: tokenLabel(token.key) })"
+                :label="t('table.activateTotem', { token: tokenLabel(token.key, t, te) })"
                 icon="pi pi-bolt"
                 size="small"
                 :disabled="reportsLocked"

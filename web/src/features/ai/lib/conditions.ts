@@ -292,9 +292,6 @@ const capitalize = (value: string) => value.charAt(0).toUpperCase() + value.slic
 const listed = (items: { figure: BoardFigure; range: number }[]) =>
   items.map((i) => `${i.figure.name} (${i.range})`).join(', ')
 
-/** "itlum-shard" → "Itlum Shard". */
-const tokenName = (id: string) => id.split('-').map(capitalize).join(' ')
-
 /** Squares a figure covers. */
 const cellsOf = (f: BoardFigure) => {
   const out: string[] = []
@@ -451,7 +448,7 @@ export function suggest(
       const n = acting.tokens?.[condition.token] ?? 0
       return {
         answer: n >= condition.min && (condition.max === undefined || n <= condition.max),
-        reason: { key: 'cardTokens', args: { n, token: tokenName(condition.token) } },
+        reason: { key: 'cardTokens', args: { n, token: condition.token } },
       }
     }
     case 'tokenOnBoard': {
@@ -462,7 +459,7 @@ export function suggest(
           (!condition.free || !taken.has(key(k.at))) &&
           (!condition.color || k.color === condition.color),
       )
-      const token = (condition.color ? `${capitalize(condition.color)} ` : '') + tokenName(condition.token)
+      const token = condition.color ? `${condition.token}:${condition.color}` : condition.token
       return found.length
         ? { answer: true, reason: { key: 'tokensOnBoard', args: { n: found.length, token } } }
         : { answer: false, reason: { key: 'noTokenOnBoard', args: { token } } }
@@ -500,7 +497,7 @@ export function suggest(
       return { answer: false, reason: { key: 'noLeapOnto', args: {} } }
     }
     case 'tokenWithin': {
-      const token = tokenName(condition.token)
+      const token = condition.token
       const near = tokenCells(board, condition.token)
         .map((at) => ({ at, range: between(acting, spot(at)) }))
         .filter((c) => c.range <= SOI && sight(board, acting, spot(c.at), true).clear)
@@ -517,7 +514,7 @@ export function suggest(
           sight(board, acting, o.figure, true).clear &&
           cells.some((at) => between(o.figure, spot(at)) <= 1),
       )
-      const token = tokenName(condition.token)
+      const token = condition.token
       return near.length >= condition.count
         ? { answer: true, reason: { key: 'opponentsNearToken', args: { token, list: listed(near) } } }
         : near.length

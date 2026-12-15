@@ -142,7 +142,7 @@ test('a GM sees the setup on the table and activates a totem from it', async ({ 
   await expect(board.locator('g.figure.combatant')).toHaveCount(6)
   await expect(board.locator('g.figure.adventurer')).toHaveCount(2)
 
-  await board.getByRole('button', { name: 'Jeton totem:blue' }).click()
+  await board.getByRole('button', { name: 'Jeton Totem bleu' }).click()
   await page.getByRole('button', { name: 'Activer' }).click()
   // The Earth Loa spawns on the totem; the 2 Gevaudan are for the GM to place
   await expect(page.getByText('Loa de terre 2', { exact: true })).toBeVisible()
@@ -150,7 +150,7 @@ test('a GM sees the setup on the table and activates a totem from it', async ({ 
   // Those that just appeared are never kept secret: listed, and offered to place at once
   await expect(page.getByRole('button', { name: 'Gevaudan grisonnant 1', exact: true })).toBeVisible()
   await expect(page.getByRole('tabpanel', { name: 'Combattants' })).toContainText('Gevaudan')
-  await expect(board.getByRole('button', { name: 'Jeton totem:blue' })).toHaveCount(0)
+  await expect(board.getByRole('button', { name: 'Jeton Totem bleu' })).toHaveCount(0)
 })
 
 test('a GM moves figures on the table, by dragging or by tapping a square', async ({ page }) => {
@@ -195,7 +195,7 @@ test('a GM drags a figure from "to place" onto the board', async ({ page }) => {
   await startBlight(page)
   await page.getByRole('button', { name: 'Continuer' }).click()
   const board = page.getByRole('img', { name: 'Plateau : À la recherche du repaire' })
-  await board.getByRole('button', { name: 'Jeton totem:blue' }).click()
+  await board.getByRole('button', { name: 'Jeton Totem bleu' }).click()
   await page.getByRole('button', { name: 'Activer' }).click()
   const toPlace = page.getByRole('button', { name: 'Gevaudan grisonnant 1', exact: true })
   await expect(toPlace).toBeVisible()

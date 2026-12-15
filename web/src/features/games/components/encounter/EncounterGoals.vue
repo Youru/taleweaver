@@ -6,6 +6,7 @@ import { storeToRefs } from 'pinia'
 import Button from 'primevue/button'
 import Tag from 'primevue/tag'
 import type { ScenarioNode } from '@/features/scenarios'
+import { tokenLabel } from '@/shared/lib/figureNames'
 import { pick } from '@/shared/lib/localized'
 import { usePreferences } from '@/shared/lib/preferences'
 import type { CampaignState, EncounterCommand, EncounterState, GameOptions } from '../../api/types'
@@ -27,7 +28,7 @@ const props = defineProps<{
 const reminders = computed(() => activeOptions(props.options).filter(playedByHand))
 const emit = defineEmits<{ command: [command: EncounterCommand] }>()
 
-const { t } = useI18n()
+const { t, te } = useI18n()
 const { language } = storeToRefs(usePreferences())
 
 const endConditions = computed(() =>
@@ -93,7 +94,7 @@ const tokens = computed(() => {
     <h3>{{ t('play.tokens') }}</h3>
     <ul>
       <li v-for="token in tokens" :key="token.key" class="token" :class="{ gone: !token.onBoard }">
-        <strong>{{ token.key }}</strong>
+        <strong>{{ tokenLabel(token.key, t, te) }}</strong>
         <span>{{ pick(token.rule.activation, language) }}</span>
         <Button
           v-for="mode in token.modes"
@@ -102,7 +103,7 @@ const tokens = computed(() => {
           size="small"
           severity="secondary"
           :disabled="locked || !token.onBoard"
-          :aria-label="t('table.token', { token: token.key })"
+          :aria-label="t('table.token', { token: tokenLabel(token.key, t, te) })"
           @click="emit('command', { type: 'activateToken', token: token.key, mode })"
         />
       </li>

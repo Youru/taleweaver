@@ -155,7 +155,7 @@ test('a GM draws the map of an encounter: tiles, tokens, enemies and the start, 
   // A blue objective, then an enemy
   await palette.getByRole('button', { name: 'Jetons', exact: true }).click()
   await palette.getByPlaceholder('Filtrer').fill('objectif')
-  await palette.getByRole('button', { name: 'Poser le jeton Objectifs · bleu' }).click()
+  await palette.getByRole('button', { name: 'Poser le jeton Objectif · bleu' }).click()
   at = await square(page, 3, 2)
   await page.mouse.click(at.x, at.y)
   // BE1's cave-style Dangerous terrain, found by the words of its picture, then shown otherwise
@@ -235,10 +235,13 @@ test('a GM draws the map of an encounter: tiles, tokens, enemies and the start, 
   await expect(table.locator('g.tile image')).toHaveCount(1)
   await expect(table.locator('g.figure.combatant')).toHaveCount(1)
   await expect(table.locator('g.figure.adventurer')).toHaveCount(1)
-  await table.getByRole('button', { name: 'Jeton objective:blue' }).click()
+  await table.getByRole('button', { name: 'Jeton Objectif bleu' }).click()
   await page.getByRole('button', { name: 'Activer' }).click()
   // The sheet of the token makes way for the tabs
-  await page.getByRole('region', { name: /^Sélection : / }).getByRole('button', { name: 'Fermer' }).click()
+  await page
+    .getByRole('region', { name: /^Sélection : / })
+    .getByRole('button', { name: 'Fermer' })
+    .click()
   await page.getByRole('tab', { name: 'Journal' }).click()
   await expect(page.getByRole('tabpanel', { name: 'Journal' })).toContainText(
     'Un coffre poussiéreux contient 15 pièces.',
