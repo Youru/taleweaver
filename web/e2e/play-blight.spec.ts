@@ -362,3 +362,31 @@ test('an action paid by mistake gives its SP back from its own button, and "+2 s
   await expect(selection.getByRole('button', { name: 'Rendre les SP de « +2 cases »' })).toHaveCount(0)
   await expect.poll(ranged).toBe(before)
 })
+
+test('a ranged adventurer shows their Range and rings the enemies they may target', async ({ page }) => {
+  await startBlight(page)
+  const id = new URL(page.url()).pathname.split('/').pop()!
+  const added = await page.request.post(`/api/games/${id}/items`, {
+    data: { item: 'ht:item/harpoon-hurler', owner: 'Rook', slot: 'equipped' },
+  })
+  expect(added.ok()).toBe(true)
+  await page.reload()
+  await page.getByRole('button', { name: 'Continuer' }).click()
+  await page
+    .getByRole('button', { name: /Commencer le round/ })
+    .first()
+    .click()
+  const board = page.getByRole('img', { name: 'Plateau : À la recherche du repaire' })
+  await board.getByRole('button', { name: 'Figurine Rook' }).click()
+  const selection = page.getByRole('region', { name: 'Sélection : Rook' })
+  await expect(selection.getByText('Portée 4')).toBeVisible()
+  await expect(board.locator('g.figure.in-range')).toHaveCount(0)
+
+  await selection.getByRole('button', { name: 'Entourer les ennemis à portée' }).click()
+  await expect(selection.getByText('Depuis sa case actuelle', { exact: false })).toBeVisible()
+  const listed = await selection.locator('.targets li').count()
+  await expect(board.locator('g.figure.in-range')).toHaveCount(listed)
+
+  await board.getByRole('button', { name: 'Figurine Nightingale' }).click()
+  await expect(page.getByRole('region', { name: 'Sélection : Nightingale' }).getByText(/^Portée/)).toHaveCount(0)
+})

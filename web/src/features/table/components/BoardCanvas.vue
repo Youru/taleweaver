@@ -34,6 +34,8 @@ const props = defineProps<{
   marks?: { attacker?: string; target?: string }
   /** The movement preview of the selected figure: the squares it may end on. */
   reach?: ReachCell[]
+  /** Opponents a Ranged Attack of the selected adventurer may target. */
+  inRange?: string[]
 }>()
 const emit = defineEmits<{
   select: [selection: Selection | null]
@@ -440,6 +442,7 @@ function select(selection: Selection) {
           figure.kind,
           {
             targeted: hint?.targets.includes(figure.id),
+            'in-range': inRange?.includes(figure.id),
             'duel-attacker': marks?.attacker === figure.id,
             'duel-target': marks?.target === figure.id,
             faded: !!marks && marks.attacker !== figure.id && marks.target !== figure.id,
@@ -700,6 +703,11 @@ svg {
   to {
     transform: rotate(360deg);
   }
+}
+.figure.in-range .ring {
+  stroke: #a78bfa;
+  stroke-width: 12;
+  stroke-dasharray: 4 6;
 }
 .figure.targeted .ring {
   stroke: #f43f5e;

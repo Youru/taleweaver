@@ -2021,6 +2021,15 @@ export const messages = {
       hideHidden: 'Masquer les combattants à placer',
       unplacedTokens: 'Jetons à placer :',
       unavailable: 'Les images du plateau ne sont pas disponibles.',
+      range: {
+        value: 'Portée {value}',
+        show: 'Entourer les ennemis à portée',
+        hide: 'Ne plus entourer les ennemis à portée',
+        at: 'à {range}',
+        penalty: '{penalty} au jet',
+        none: 'Aucun ennemi à portée et en vue depuis cette case.',
+        check: 'Depuis sa case actuelle, avec la ligne de vue. Les effets qui changent la portée sont à compter à part.',
+      },
       move: {
         show: 'Afficher la zone de déplacement',
         hide: 'Masquer la zone de déplacement',
@@ -4645,6 +4654,15 @@ export const messages = {
       hideHidden: 'Hide the combatants to place',
       unplacedTokens: 'Tokens to place:',
       unavailable: 'The board images are not available.',
+      range: {
+        value: 'Range {value}',
+        show: 'Ring the enemies in range',
+        hide: 'Stop ringing the enemies in range',
+        at: 'at {range}',
+        penalty: '{penalty} to the roll',
+        none: 'No enemy in range and in sight from this square.',
+        check: 'From where they stand, with Line of Sight. Effects that change the Range are counted apart.',
+      },
       move: {
         show: 'Show movement range',
         hide: 'Hide movement range',

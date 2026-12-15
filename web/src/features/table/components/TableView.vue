@@ -19,6 +19,7 @@ import { boardLayout, type Selection } from '../lib/layout'
 import BoardCanvas from './BoardCanvas.vue'
 import TableSelection from './TableSelection.vue'
 import { useMovePreview } from '../lib/movePreview'
+import { useRangePreview } from '../lib/rangePreview'
 
 /**
  * The table: the board, what is selected on it and what to do with it. Used alone (table page)
@@ -113,6 +114,14 @@ const moves = useMovePreview({
   party: computed(() => props.party),
 })
 const reach = computed(() => (props.forPlayers ? undefined : moves.cells.value))
+/** The GM's Ranged Attack preview of the selected adventurer (never on the players' table). */
+const ranged = useRangePreview({
+  layout,
+  encounter: computed(() => props.encounter),
+  selected,
+  party: computed(() => props.party),
+})
+const inRange = computed(() => (props.forPlayers ? undefined : ranged.targets.value.map((r) => r.id)))
 // Forget a selection that left the board (defeated, token removed, area revealed).
 watch(layout, (now) => {
   const s = selected.value
@@ -224,6 +233,7 @@ function tap(cell: Cell) {
         :hint="hint"
         :left-aligned="wide && !expanded"
         :reach="reach"
+        :in-range="inRange"
         :label="t('table.title', { name: pick(node?.name, language) })"
         @select="select"
         @move="move"

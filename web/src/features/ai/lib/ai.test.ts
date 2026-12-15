@@ -7,6 +7,7 @@ import {
   printedElevation,
   printedTerrain,
   range,
+  rangedTargets,
   reachable,
   rotate,
   sight,
@@ -779,5 +780,33 @@ describe('half its health and Flanking', () => {
     expect(ask('Is Ava Flanking an opponent?')).toBe(true)
     expect(ask('Is Ava Flanking an opponent?', { ...ava, position: { x: 0, y: 0 } })).toBe(false)
     expect(ask('Can Ezra Move and Flank an opponent?', { ...ava, position: { x: 0, y: 0 } })).toBe(true)
+  })
+})
+
+describe('rangedTargets', () => {
+  const enemy = (f: BoardFigure) => f.side === 'combatant'
+
+  it('keeps the opponents within Range and in sight, nearest first', () => {
+    const b = board(
+      fig('adventurer:Remi', 'adventurer', 0, 0),
+      fig('far', 'combatant', 5, 0),
+      fig('near', 'combatant', 2, 2),
+      fig('friend', 'adventurer', 1, 0),
+    )
+    expect(rangedTargets(b, 'adventurer:Remi', 4, enemy).map((t) => [t.id, t.range])).toEqual([['near', 2]])
+  })
+
+  it('leaves out an opponent behind Obstructing Terrain', () => {
+    const b = withTerrain(board(fig('adventurer:Remi', 'adventurer', 0, 0), fig('hidden', 'combatant', 3, 0)), {
+      '1,0': 'obstructing',
+    })
+    expect(rangedTargets(b, 'adventurer:Remi', 5, enemy)).toEqual([])
+  })
+
+  it('gives the penalty of a line through Hindering Terrain', () => {
+    const b = withTerrain(board(fig('adventurer:Remi', 'adventurer', 0, 0), fig('veiled', 'combatant', 3, 0)), {
+      '1,0': 'hindering',
+    })
+    expect(rangedTargets(b, 'adventurer:Remi', 5, enemy)[0]?.penalty).toBe(-1)
   })
 })

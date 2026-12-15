@@ -357,3 +357,33 @@ export function sight(board: Board, viewer: BoardFigure, target: BoardFigure, so
     }
   return bestSight ?? { clear: false, penalty: 0 }
 }
+
+/** An opponent a Ranged Attack may target from where the attacker stands, and the penalty to its roll. */
+export interface RangedTarget {
+  id: string
+  range: number
+  penalty: number
+}
+
+/**
+ * The opponents within `reach` squares of the attacker, base to base, that it has Line of Sight to (rulebook p. 43).
+ * A suggestion: the GM checks it on the table.
+ */
+export function rangedTargets(
+  board: Board,
+  attackerId: string,
+  reach: number,
+  isOpponent: (f: BoardFigure) => boolean,
+): RangedTarget[] {
+  const attacker = board.figures.find((f) => f.id === attackerId)
+  if (!attacker) return []
+  return board.figures
+    .filter((f) => f.id !== attackerId && isOpponent(f))
+    .flatMap((f) => {
+      const distance = between(attacker, f)
+      if (distance > reach) return []
+      const seen = sight(board, attacker, f)
+      return seen.clear ? [{ id: f.id, range: distance, penalty: seen.penalty }] : []
+    })
+    .sort((a, b) => a.range - b.range)
+}

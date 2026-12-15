@@ -30,6 +30,8 @@ import CardButton from '@/shared/components/CardButton.vue'
 import FigureMarks from './FigureMarks.vue'
 import MovePreview from './MovePreview.vue'
 import { useMovePreview } from '../lib/movePreview'
+import RangePreview from './RangePreview.vue'
+import { useRangePreview } from '../lib/rangePreview'
 
 /** What can be done with the selected figure, token or hidden area. */
 const props = defineProps<{
@@ -70,6 +72,13 @@ const summoner = computed(() =>
   ally.value?.esper ? props.party?.find((a) => a.name === ally.value?.owner) : undefined,
 )
 /** The movement range drawn on the board: its controls live here, with the figure's other details. */
+const ranged = useRangePreview({
+  layout: computed(() => props.layout),
+  encounter: computed(() => props.encounter),
+  selected: computed(() => props.selection),
+  party: computed(() => props.party),
+})
+const nameOfFigure = (id: string) => figureLabel(id)
 const moves = useMovePreview({
   layout: computed(() => props.layout),
   encounter: computed(() => props.encounter),
@@ -379,6 +388,13 @@ function pickEffect(event: SelectChangeEvent) {
         :total="moves.total.value"
         :with-sp="moves.withSp.value"
         @update:flight="moves.setFlight"
+      />
+      <RangePreview
+        v-if="ranged.weapons.value.length && !defeated"
+        v-model:shown="ranged.shown.value"
+        :weapons="ranged.weapons.value"
+        :targets="ranged.targets.value"
+        :name-of="nameOfFigure"
       />
 
       <div v-if="ally && summoner && !ally.defeated" class="esper">
