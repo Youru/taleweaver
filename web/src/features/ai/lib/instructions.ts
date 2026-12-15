@@ -673,12 +673,21 @@ function moveAdvice(
                 (!rule.name || [f.card, f.name].some((n) => !!n && bare(n).startsWith(bare(rule.name!)))),
             )
       const nearOpponent = (f: BoardFigure) => Math.min(99, ...opponents.map((o) => between(f, o)))
+      /**
+       * "Nearest" is counted with the rules of the action (rulebook p. 62): for a MOVE, the spaces to walk to a
+       * square adjacent to the figure, around walls, not the Range as the crow flies. Out of reach: after the others.
+       */
+      const paths = reachable(board, acting, 99)
+      const walk = (f: BoardFigure) =>
+        Math.min(99, ...paths.filter((s) => inReach(board, { ...acting, position: s.at }, f, 1)).map((s) => s.cost))
       const sorted =
         rule.pick === 'nearOpponent'
           ? byDistance(acting, pool).sort(
               (a, b) => nearOpponent(a.figure) - nearOpponent(b.figure) || a.range - b.range,
             )
           : byDistance(acting, pool)
+              .map((o) => ({ ...o, walk: walk(o.figure) }))
+              .sort((a, b) => a.walk - b.walk || a.range - b.range || a.figure.initiative - b.figure.initiative)
       toward = (
         rule.pick !== 'farthest'
           ? sorted[0]
