@@ -69,7 +69,7 @@ public class QuickStartTests
         game.Campaign.Party.Single(a => a.Name == "Echo").Disciplines.Should().BeEmpty();
     }
 
-    [Fact]
+    [ContentFact]
     public async Task EveryPresetOfTheBounties_DrawsAllItsCards_AndSetsOut()
     {
         var token = TestContext.Current.CancellationToken;

@@ -193,9 +193,10 @@ export function reachable(
   const occupied = (at: Cell) => footprint(at, mover.size).some((c) => owner.has(key(c)))
   /**
    * Elevation (rulebook p. 22): up a change of 1 at most, down a change of 2 at most (3 defeats). A
-   * large base needs one of its squares to make an allowed step.
+   * large base needs one of its squares to make an allowed step. FLIGHT ignores Elevation (p. 178).
    */
   const climbable = (from: Cell, to: Cell) =>
+    flight ||
     footprint(from, mover.size).some((c, i) => {
       const there = footprint(to, mover.size)[i]!
       const change = levelOf(board, there) - levelOf(board, c)

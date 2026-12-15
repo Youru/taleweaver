@@ -667,6 +667,14 @@ describe('elevation', () => {
     expect(reached(['242']).has('0,0')).toBe(true)
     expect(reached(['141']).has('1,1')).toBe(false)
   })
+
+  it('with FLIGHT, moves between any Elevation change', () => {
+    const sickle = fig('sickle-1', 'combatant', 1, 0)
+    const flying = reachable(withElevation(board(sickle), ['141']), sickle, 1, { flight: true }).map(
+      (s) => `${s.at.x},${s.at.y}`,
+    )
+    expect(flying).toEqual(expect.arrayContaining(['0,0', '2,0', '1,1']))
+  })
 })
 
 describe('LEAP and allies left out', () => {
