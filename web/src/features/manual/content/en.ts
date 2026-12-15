@@ -323,6 +323,22 @@ export const en: Manual = {
               ],
             },
             {
+              title: 'A selected figure',
+              figure: {
+                image: 'figure',
+                caption: 'An enemy touched on the board: its movement range and its sheet.',
+                legend: [
+                  'The movement range: the spaces reached with Movement, then by spending SP.',
+                  'Movement and what changes it: extra SP, bonus or penalty, FLIGHT. The eye hides the range.',
+                  'Quick damage: take off 1 to 5 HP in one touch.',
+                ],
+              },
+              list: [
+                'The range is counted from the space where the figure began its turn, even if you already moved it. Once it has moved, the SP spent no longer change.',
+                'If the combatant has a card, [[card.show]] shows it large; this button is also in the panel of the current turn.',
+              ],
+            },
+            {
               title: 'On the enemies’ turn',
               figure: {
                 image: 'enemy-turn',
@@ -331,6 +347,7 @@ export const en: Manual = {
                   'The condition of the current step, to check on the table.',
                   'The app’s suggestion, from the positions on the board.',
                   'Your answer: the app then gives the instruction to carry out.',
+                  '[[ai.auto]]: the app passes by itself the steps it finds false.',
                 ],
               },
               steps: [
@@ -359,8 +376,10 @@ export const en: Manual = {
                   '[[inventory.open]]: items, equipment and loot to hand out.',
                   '[[room.gm.button]]: the players’ phones.',
                   '[[screens.title]]: a tablet to run the game, or a screen for the table.',
+                  '[[gallery.gameTitle]]: the cards, tiles and portraits in play, to show the table.',
                   '[[sheet.open]]: campaign flags and revealed cards.',
                   '[[reference.open]]: the rules search.',
+                  '[[comfort.snag.title]]: keeps the spot you are at, to come back to it after the evening.',
                   'The ☰ menu: session, reading, corrections and the GM’s other tools.',
                 ],
               },

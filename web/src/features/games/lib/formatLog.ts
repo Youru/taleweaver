@@ -163,6 +163,7 @@ const tones: Record<string, LogTone> = {
   corrected: 'alert',
   asleep: 'ai',
   spent: 'muted',
+  refunded: 'muted',
   cardMarked: 'muted',
   abilityToken: 'muted',
   reequipped: 'muted',

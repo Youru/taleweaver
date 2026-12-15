@@ -32,6 +32,9 @@ internal sealed partial class Session
 
         public static readonly Error NoReaction = Error.Conflict("Encounters.NoReaction", "No reaction is under way.");
 
+        public static Error NothingPaid(string action) =>
+            Error.Conflict("Encounters.NothingPaid", $"No {action} paid this turn: nothing to give back.");
+
         public static readonly Error NothingToTakeBack = Error.Conflict("Encounters.NoStep", "No AI step to take back.");
 
         public static Error BreakAttackDone(string figure) =>
@@ -233,6 +236,58 @@ internal sealed partial class Session
 
         Log("spent", args: Args(("instance", id), ("action", action), ("cost", Number(cost))));
         return ally is null ? SetStamina(id, held - cost) : SetAllyStamina(id, held - cost);
+    }
+
+    /// <summary>
+    /// The last action of this kind the figure paid this turn, taken back: its SP return (as many as were paid, the
+    /// sheet's maximum kept), and a Move Action no longer counts as made.
+    /// </summary>
+    private Result Refund(string? figure, string? action)
+    {
+        var ally = FindAlly(figure);
+        var member = ally is null ? MemberOf(figure) : null;
+        if (action is null || (ally is null && member is null))
+        {
+            return GameEngine.Errors.UnknownFigure(figure);
+        }
+
+        var id = ally is null ? AdventurerCard + member!.Name : AllyPrefix + ally.Id;
+        var paid = PaidThisTurn(id, action);
+        if (paid.Count == 0)
+        {
+            return TurnErrors.NothingPaid(action);
+        }
+
+        var cost = int.TryParse(paid[^1].Args!["cost"], out var n) ? n : 0;
+        if (action == "move" && paid.Count == 1)
+        {
+            Encounter.Moved.Remove(id);
+        }
+
+        Log("refunded", args: Args(("instance", id), ("action", action), ("cost", Number(cost))));
+        var held = ally?.Stamina ?? member!.Stamina;
+        return ally is null ? SetStamina(id, held + cost) : SetAllyStamina(id, held + cost);
+    }
+
+    /// <summary>The actions of this kind paid since the turn began, those given back already left out.</summary>
+    private List<LogEntry> PaidThisTurn(string id, string action)
+    {
+        var start = State.Log.FindLastIndex(l => l.Code == "turn");
+        bool Is(LogEntry l, string code) => l.Code == code && l.Args is { } a && a.GetValueOrDefault("instance") == id && a.GetValueOrDefault("action") == action;
+        var paid = new List<LogEntry>();
+        foreach (var line in State.Log.Skip(start + 1))
+        {
+            if (Is(line, "spent"))
+            {
+                paid.Add(line);
+            }
+            else if (Is(line, "refunded") && paid.Count > 0)
+            {
+                paid.RemoveAt(paid.Count - 1);
+            }
+        }
+
+        return paid;
     }
 
     // ---- Reactions ----

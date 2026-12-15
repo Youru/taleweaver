@@ -5,8 +5,9 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig } from '@playwright/test'
 
 // End-to-end: the real API on the repository content (saves in a temporary folder) and the Vite dev server.
-const apiPort = 5146
-const webPort = 5174
+// TALEWEAVER_E2E_API_PORT / TALEWEAVER_E2E_WEB_PORT: another run (another session) may hold the usual ports.
+const apiPort = Number(process.env.TALEWEAVER_E2E_API_PORT ?? 5146)
+const webPort = Number(process.env.TALEWEAVER_E2E_WEB_PORT ?? 5174)
 const saves = mkdtempSync(join(tmpdir(), 'taleweaver-e2e-'))
 // Scenarios made in the workshop during the tests: never in the repository.
 const homebrew = mkdtempSync(join(tmpdir(), 'taleweaver-e2e-homebrew-'))
@@ -21,7 +22,7 @@ export default defineConfig({
   webServer: [
     {
       // Built apart (obj/e2e): an API already running from bin/ (the GM's own) keeps its files locked.
-      command: `dotnet run --project ../src/Taleweaver.Api --artifacts-path ../obj/e2e --no-launch-profile --urls http://localhost:${apiPort}`,
+      command: `dotnet run --project ../src/Taleweaver.Api --artifacts-path ../obj/e2e${apiPort === 5146 ? '' : `-${apiPort}`} --no-launch-profile --urls http://localhost:${apiPort}`,
       url: `http://localhost:${apiPort}/api/packs`,
       env: {
         ASPNETCORE_ENVIRONMENT: 'Development',

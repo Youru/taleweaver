@@ -189,6 +189,9 @@ public sealed record GameCommand
     /// <summary>An action's cost taken off the SP: move, extraMove, attack, encounterAction, reequip, dodge, empower, counter, counterDodged.</summary>
     public static GameCommand Spend(string figure, string action) => new() { Type = GameCommands.Spend, Instance = figure, Effect = action };
 
+    /// <summary>An action paid this turn by mistake: its SP given back (the last one of this kind).</summary>
+    public static GameCommand Refund(string figure, string action) => new() { Type = GameCommands.Refund, Instance = figure, Effect = action };
+
     /// <summary>counter, counterDodged, break, redirect, poppet.</summary>
     public static GameCommand React(string figure, string kind, string? against) =>
         new() { Type = GameCommands.React, Instance = figure, Effect = kind, Against = against };
@@ -315,6 +318,7 @@ public static class GameCommands
     public const string DealInitiative = "dealInitiative";
     public const string SummonEsper = "summonEsper";
     public const string Spend = "spend";
+    public const string Refund = "refund";
     public const string React = "react";
     public const string EndReaction = "endReaction";
     public const string NoInstruction = "noInstruction";

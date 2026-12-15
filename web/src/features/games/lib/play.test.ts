@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { EncounterState } from '../api/types'
-import { adventurerOf, healthLeft, playingNow, proposedAuthor, withAuthor } from './play'
+import { adventurerOf, healthLeft, paidThisTurn, playingNow, proposedAuthor, withAuthor } from './play'
 
 const turn = (card: string, more: Partial<EncounterState> = {}) =>
   ({ round: 1, currentTurn: 0, initiativeTrack: [card], allies: [], ...more }) as unknown as EncounterState
@@ -41,5 +41,25 @@ describe('healthLeft', () => {
     expect(healthLeft(3, 6)).toMatchObject({ text: '3 / 6', tone: 'low' })
     expect(healthLeft(8, 6)).toMatchObject({ text: '0 / 6', share: 0, tone: 'critical' })
     expect(healthLeft(2, undefined)).toMatchObject({ text: '−2' })
+  })
+})
+
+describe('paidThisTurn', () => {
+  const spent = (action: string, instance = 'adventurer:Rook') => ({ code: 'spent', args: { instance, action } })
+  it('counts what the figure paid since its turn began, those given back left out', () => {
+    const log = [
+      spent('attack'),
+      { code: 'turn', args: {} },
+      spent('extraMove'),
+      spent('extraMove'),
+      spent('attack', 'adventurer:Nightingale'),
+      { code: 'refunded', args: { instance: 'adventurer:Rook', action: 'extraMove' } },
+      spent('move'),
+    ]
+
+    expect([...paidThisTurn(log, 'adventurer:Rook')]).toEqual([
+      ['extraMove', 1],
+      ['move', 1],
+    ])
   })
 })

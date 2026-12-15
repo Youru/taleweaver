@@ -335,3 +335,30 @@ test('the movement range stays measured from where the figure began its turn', a
   expect(await reach()).toEqual(before)
   await expect(page.locator('.move-preview .p-inputnumber input').first()).toBeDisabled()
 })
+
+test('an action paid by mistake gives its SP back from its own button, and "+2 spaces" widens the range', async ({
+  page,
+}) => {
+  await startBlight(page)
+  await page.getByRole('button', { name: 'Continuer' }).click()
+  await page
+    .getByRole('button', { name: /Commencer le round/ })
+    .first()
+    .click()
+  const board = page.getByRole('img', { name: 'Plateau : À la recherche du repaire' })
+  await board.getByRole('button', { name: 'Figurine Rook' }).click()
+  const selection = page.getByRole('region', { name: 'Sélection : Rook' })
+  await expect(selection.getByText('3/5 SP')).toBeVisible()
+  const ranged = () => board.locator('g.reach rect').count()
+  const before = await ranged()
+
+  await selection.getByRole('button', { name: '+2 cases 1' }).click()
+  await expect(selection.getByText('2/5 SP')).toBeVisible()
+  await expect(selection.getByRole('button', { name: '+2 cases 1' })).toHaveAttribute('aria-pressed', 'true')
+  await expect.poll(ranged).toBeGreaterThan(before)
+
+  await selection.getByRole('button', { name: 'Rendre les SP de « +2 cases »' }).click()
+  await expect(selection.getByText('3/5 SP')).toBeVisible()
+  await expect(selection.getByRole('button', { name: 'Rendre les SP de « +2 cases »' })).toHaveCount(0)
+  await expect.poll(ranged).toBe(before)
+})

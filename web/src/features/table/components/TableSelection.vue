@@ -13,10 +13,12 @@ import Tag from 'primevue/tag'
 import { useEffects, type Combatant } from '@/features/catalog'
 import {
   actionCosts,
+  paidThisTurn,
   healthLeft,
   type AdventurerState,
   type EncounterCommand,
   type EncounterState,
+  type LogEntry,
 } from '@/features/games'
 import { ruleOfToken, useReference } from '@/features/reference'
 import type { ScenarioNode } from '@/features/scenarios'
@@ -40,6 +42,8 @@ const props = defineProps<{
   locked: boolean
   /** The party: an adventurer's Health and SP. */
   party?: AdventurerState[]
+  /** The journal: what the selected figure paid this turn. */
+  log?: LogEntry[]
 }>()
 const emit = defineEmits<{ command: [command: EncounterCommand]; close: []; duel: [figure: string] }>()
 
@@ -129,6 +133,18 @@ const spHolder = computed(() => {
     defeated: !!held.defeated,
   }
 })
+const spId = computed(() => (member.value ? `adventurer:${member.value.name}` : props.selection.id))
+/** What the selected adventurer or ally paid this turn, by action. */
+const paid = computed(() =>
+  spHolder.value && props.log ? paidThisTurn(props.log, spId.value) : new Map<string, number>(),
+)
+// "+2 spaces" paid: the movement range counts them (taken back: no longer)
+watch(
+  () => paid.value.get('extraMove') ?? 0,
+  (now, before) => {
+    if (before !== undefined && now !== before) moves.extraSp.value = now
+  },
+)
 const defeated = computed(() => combatant.value?.defeated ?? ally.value?.defeated ?? member.value?.defeated ?? false)
 
 function stamina(by: number) {
@@ -325,17 +341,30 @@ function pickEffect(event: SelectChangeEvent) {
       </div>
       <!-- What its actions cost (p. 32): one click spends it -->
       <div v-if="spHolder && !spHolder.defeated" class="costs">
-        <Button
-          v-for="[action, cost] in actionCosts"
-          :key="action"
-          :label="`${t(`turnTools.action.${action}`)} ${cost}`"
-          size="small"
-          outlined
-          :severity="spHolder.stamina < cost ? 'danger' : 'secondary'"
-          :title="spHolder.stamina < cost ? t('turnTools.short') : undefined"
-          :disabled="locked"
-          @click="emit('command', { type: 'spend', figure: selection.id, action })"
-        />
+        <span v-for="[action, cost] in actionCosts" :key="action" class="cost" :class="{ paid: paid.get(action) }">
+          <Button
+            :label="`${t(`turnTools.action.${action}`)} ${cost}`"
+            size="small"
+            :outlined="!paid.get(action)"
+            :badge="(paid.get(action) ?? 0) > 1 ? `×${paid.get(action)}` : undefined"
+            :severity="spHolder.stamina < cost ? 'danger' : 'secondary'"
+            :title="spHolder.stamina < cost ? t('turnTools.short') : undefined"
+            :aria-pressed="!!paid.get(action)"
+            :disabled="locked"
+            @click="emit('command', { type: 'spend', figure: selection.id, action })"
+          />
+          <!-- Paid this turn: given back here, without searching the journal -->
+          <Button
+            v-if="paid.get(action)"
+            icon="pi pi-times"
+            size="small"
+            text
+            :aria-label="t('turnTools.refund', { action: t(`turnTools.action.${action}`) })"
+            :title="t('turnTools.refund', { action: t(`turnTools.action.${action}`) })"
+            :disabled="locked"
+            @click="emit('command', { type: 'refund', figure: selection.id, action })"
+          />
+        </span>
       </div>
       <MovePreview
         v-if="moves.figure.value && !defeated"
@@ -635,6 +664,13 @@ header {
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem;
+}
+.cost {
+  display: inline-flex;
+  align-items: center;
+}
+.cost.paid :deep(.p-button-text) {
+  padding: 0.1rem 0.2rem;
 }
 .costs :deep(.p-button-sm) {
   padding: 0.1rem 0.35rem;

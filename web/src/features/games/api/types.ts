@@ -434,6 +434,7 @@ export type EncounterCommand =
   | { type: 'readHiddenRule'; rule: string; author?: string | null }
   | { type: 'endCondition'; endCondition: string; author?: string | null }
   | { type: 'spend'; figure: string; action: string }
+  | { type: 'refund'; figure: string; action: string }
   | { type: 'react'; figure: string; kind: string; against?: string }
   | { type: 'endReaction' }
   /** An Attack or a Spell validated from the duel, as one action. */

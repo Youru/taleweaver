@@ -645,6 +645,7 @@ function moveFigure(figure: string, to: Cell) {
             :hint="ai.hint.value"
             :arrived="arrived"
             :party="state.campaign.party"
+            :log="state.log"
             :window-url="tableUrl"
             selection-outside
             @command="encounterCommand"
@@ -730,6 +731,7 @@ function moveFigure(figure: string, to: Cell) {
               :cards="cards"
               :locked="reportsLocked"
               :party="state.campaign.party"
+              :log="state.log"
               @command="encounterCommand"
               @duel="openDuel"
               @close="selected = null"

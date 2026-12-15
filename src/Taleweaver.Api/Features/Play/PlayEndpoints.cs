@@ -75,6 +75,8 @@ public static class PlayEndpoints
         var group = app.MapGroup("/api/games/{id}/play").WithTags("Play");
         group.MapPost("/actions", (string id, SpendRequest r, GameRunner runner, CancellationToken ct) =>
             Run(id, GameCommand.Spend(r.Figure, r.Action), runner, ct)).WithName("SpendStamina");
+        group.MapPost("/actions/refund", (string id, SpendRequest r, GameRunner runner, CancellationToken ct) =>
+            Run(id, GameCommand.Refund(r.Figure, r.Action), runner, ct)).WithName("RefundStamina");
         group.MapPost("/reactions", (string id, ReactionRequest r, GameRunner runner, CancellationToken ct) =>
             Run(id, GameCommand.React(r.Figure, r.Kind, r.Against), runner, ct)).WithName("React");
         group.MapPost("/resolutions", (string id, ResolutionRequest r, GameRunner runner, CancellationToken ct) =>

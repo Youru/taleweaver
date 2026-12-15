@@ -323,6 +323,22 @@ export const fr: Manual = {
               ],
             },
             {
+              title: 'Une figurine sélectionnée',
+              figure: {
+                image: 'figure',
+                caption: 'Un ennemi touché sur le plateau : sa zone de déplacement et sa fiche.',
+                legend: [
+                  'La zone de déplacement : les cases atteintes avec le Mouvement, puis en dépensant des SP.',
+                  'Le Mouvement et ce qui le change : SP en plus, bonus ou malus, FLIGHT. L’œil masque la zone.',
+                  'Les dégâts rapides : retirez 1 à 5 PV en un geste.',
+                ],
+              },
+              list: [
+                'La zone est comptée depuis la case où la figurine a commencé son tour, même si vous l’avez déjà déplacée. Une fois qu’elle a bougé, les SP dépensés ne changent plus.',
+                'Si le combattant a une carte, [[card.show]] l’affiche en grand ; ce bouton est aussi dans le panneau du tour en cours.',
+              ],
+            },
+            {
               title: 'Au tour des ennemis',
               figure: {
                 image: 'enemy-turn',
@@ -331,6 +347,7 @@ export const fr: Manual = {
                   'La condition de l’étape en cours, à vérifier sur la table.',
                   'La suggestion de l’appli, d’après les positions sur le plateau.',
                   'Votre réponse : l’appli donne alors l’instruction à exécuter.',
+                  '[[ai.auto]] : l’appli passe seule les étapes qu’elle juge fausses.',
                 ],
               },
               steps: [
@@ -359,8 +376,10 @@ export const fr: Manual = {
                   '[[inventory.open]] : objets, équipement et butin à distribuer.',
                   '[[room.gm.button]] : les téléphones des joueurs.',
                   '[[screens.title]] : une tablette pour mener, ou un écran pour la table.',
+                  '[[gallery.gameTitle]] : cartes, tuiles et portraits en jeu, à montrer à la table.',
                   '[[sheet.open]] : drapeaux de la campagne et cartes révélées.',
                   '[[reference.open]] : la recherche de règles.',
+                  '[[comfort.snag.title]] : garde l’endroit où vous en êtes, pour y revenir après la soirée.',
                   'Le menu ☰ : session, lecture, corrections et autres outils du MJ.',
                 ],
               },

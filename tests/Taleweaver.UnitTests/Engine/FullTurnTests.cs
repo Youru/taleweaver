@@ -92,6 +92,29 @@ public class FullTurnTests
         game.Codes.Should().Contain("staminaShort");
     }
 
+    [Fact]
+    public void Refund_GivesBackTheSpOfTheLastActionOfThatKind()
+    {
+        var move = Command("""{"type":"spend","instance":"adventurer:A","effect":"extraMove"}""");
+        var game = Game().Do(move).Do(move);
+
+        game.Do(Command("""{"type":"refund","instance":"adventurer:A","effect":"extraMove"}"""));
+
+        Member(game, "A").Stamina.Should().Be(2);
+        game.Codes.Should().Contain("refunded");
+    }
+
+    [Fact]
+    public void Refund_NothingPaidThisTurn_IsRefused()
+    {
+        var game = Game();
+
+        var refund = () => game.Do(Command("""{"type":"refund","instance":"adventurer:A","effect":"attack"}"""));
+
+        refund.Should().Throw<Exception>();
+        Member(game, "A").Stamina.Should().Be(3);
+    }
+
     // ---- R3: reactions ----
 
     [Fact]

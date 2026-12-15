@@ -2328,6 +2328,7 @@ export const messages = {
     turnTools: {
       title: 'Outils du tour',
       short: 'Pas assez de SP : signalé, pas refusé',
+      refund: 'Rendre les SP de « {action} »',
       reaction: 'Réaction',
       more: 'Plus',
       who: 'Qui réagit',
@@ -2456,6 +2457,7 @@ export const messages = {
       secondMove: '{instance} : deuxième déplacement du tour, un seul est permis',
       staminaShort: '{instance} n’a que {held} SP sur les {cost} nécessaires',
       spent: '{instance} : {action}, {cost} SP',
+      refunded: '{instance} : {action} retiré, {cost} SP rendus',
       reaction: 'Réaction de {instance} ({kind})',
       poppetBreak: 'Attaque d’opportunité d’un Poppet sur {instance}',
       turnResumes: 'Le tour interrompu reprend',
@@ -4948,6 +4950,7 @@ export const messages = {
     turnTools: {
       title: 'Turn tools',
       short: 'Not enough SP: signalled, not refused',
+      refund: 'Give back the SP of “{action}”',
       reaction: 'Reaction',
       more: 'More',
       who: 'Who reacts',
@@ -5076,6 +5079,7 @@ export const messages = {
       secondMove: '{instance}: second Move of the turn, one is allowed',
       staminaShort: '{instance} has only {held} of the {cost} SP needed',
       spent: '{instance}: {action}, {cost} SP',
+      refunded: '{instance}: {action} taken back, {cost} SP returned',
       reaction: 'Reaction of {instance} ({kind})',
       poppetBreak: 'Break Attack of a Poppet on {instance}',
       turnResumes: 'The interrupted turn resumes',

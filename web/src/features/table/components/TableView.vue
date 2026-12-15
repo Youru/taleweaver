@@ -9,7 +9,7 @@ import Skeleton from 'primevue/skeleton'
 import Tag from 'primevue/tag'
 import type { TableHint } from '@/features/ai'
 import type { Combatant } from '@/features/catalog'
-import type { AdventurerState, Cell, EncounterCommand, EncounterState } from '@/features/games'
+import type { AdventurerState, Cell, EncounterCommand, EncounterState, LogEntry } from '@/features/games'
 import type { ScenarioNode } from '@/features/scenarios'
 import { figureLabel } from '@/shared/lib/figureNames'
 import { pick } from '@/shared/lib/localized'
@@ -40,6 +40,8 @@ const props = defineProps<{
   arrived?: Set<string>
   /** The party: an adventurer's Health and SP in the selection. */
   party?: AdventurerState[]
+  /** The journal: what the selected figure paid this turn. */
+  log?: LogEntry[]
   /** The board can take the whole width (the page folds its column away). */
   foldable?: boolean
   /** Address of the table alone: offered beside the full screen, for a second screen. */
@@ -265,6 +267,7 @@ function tap(cell: Cell) {
         :cards="cards"
         :locked="locked"
         :party="party"
+        :log="log"
         @command="emit('command', $event)"
         @duel="emit('duel', $event)"
         @close="selected = null"

@@ -85,6 +85,11 @@ export const gamesApi = {
         return http<GameView>(`${base}/end-conditions/${e(command.endCondition)}${by(command.author)}`, {
           method: 'POST',
         })
+      case 'refund':
+        return http<GameView>(`${play}/actions/refund`, {
+          method: 'POST',
+          body: { figure: command.figure, action: command.action },
+        })
       case 'spend':
         return http<GameView>(`${play}/actions`, {
           method: 'POST',

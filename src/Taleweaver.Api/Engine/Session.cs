@@ -161,12 +161,13 @@ internal sealed partial class Session(GameState state, GameContext context)
             GameCommands.SummonEsper when reportsAllowed => SummonEsper(command.Card, command.Instance, command.To),
             GameCommands.DealInitiative or GameCommands.SummonEsper or GameCommands.Counter => GameEngine.Errors.AwaitingAnswer,
             GameCommands.Spend when reportsAllowed => Spend(command.Instance, command.Effect),
+            GameCommands.Refund when reportsAllowed => Refund(command.Instance, command.Effect),
             GameCommands.React when reportsAllowed => React(command.Instance, command.Effect, command.Against),
             GameCommands.EndReaction when reportsAllowed => EndReaction(),
             GameCommands.NoInstruction when reportsAllowed => NoInstruction(),
             GameCommands.Tether when reportsAllowed => Tether(command.Instance, command.Against),
             GameCommands.FlipToken when reportsAllowed => FlipToken(command.Token),
-            GameCommands.Spend or GameCommands.React or GameCommands.EndReaction or GameCommands.NoInstruction or GameCommands.Tether or GameCommands.FlipToken or GameCommands.Carry
+            GameCommands.Spend or GameCommands.Refund or GameCommands.React or GameCommands.EndReaction or GameCommands.NoInstruction or GameCommands.Tether or GameCommands.FlipToken or GameCommands.Carry
                 => GameEngine.Errors.AwaitingAnswer,
             GameCommands.NextTurn => State.Prompt is null ? NextTurn() : GameEngine.Errors.AwaitingAnswer,
             GameCommands.Damage when reportsAllowed && IsAlly(command.Instance) =>

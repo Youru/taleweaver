@@ -116,9 +116,9 @@ for (const language of languages) {
       [page.getByRole('tab', { name: fr ? 'Combattants' : 'Combatants' }), 3],
       [page.getByRole('button', { name: fr ? /Commencer le round 1/ : /Start round 1/ }), 4],
     ])
-    // The bar of a game: undo, inventory, room, screens, sheet, rules, menu
+    // The bar of a game: undo, inventory, room, screens, gallery, sheet, rules, snag, menu
     const bar = page.locator('#app-bar button:visible')
-    await shot(page, language, 'game-bar', [0, 1, 2, 3, 4, 5, 6].map((i) => [bar.nth(i), i + 1] as [Locator, number]), 130)
+    await shot(page, language, 'game-bar', [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => [bar.nth(i), i + 1] as [Locator, number]), 130)
     await page.getByRole('button', { name: fr ? /Commencer le round 1/ : /Start round 1/ }).click()
 
     // An adventurer's turn, then an enemy's: the initiative is shuffled, so the turns are walked until each is seen
@@ -134,6 +134,7 @@ for (const language of languages) {
             [page.getByText(fr ? /adversaire est-il adjacent/ : /opponent adjacent/).first(), 1],
             [page.getByText(fr ? /Suggestion/ : /Suggestion/).first(), 2],
             [question, 3],
+            [page.getByText(fr ? 'IA auto' : 'Auto AI').first(), 4],
           ])
           enemy = true
         }
@@ -147,6 +148,17 @@ for (const language of languages) {
           [next, 3],
         ])
         adventurer = true
+
+        // A figure selected: its movement range on the board, and its sheet in place of the tabs
+        await page.locator('main').getByText('Bandit 1', { exact: true }).first().click()
+        const range = page.getByText(fr ? /^Mouvement \d/ : /^Movement \d/).first()
+        await range.waitFor()
+        await shot(page, language, 'figure', [
+          [board, 1],
+          [range.locator('..'), 2],
+          [page.getByRole('group', { name: fr ? 'Infliger' : 'Deal' }), 3],
+        ])
+        await page.keyboard.press('Escape')
       }
       if (await next.count()) await next.click()
     }

@@ -1,5 +1,5 @@
 import { figureLabel } from '@/shared/lib/figureNames'
-import type { EncounterCommand, EncounterState } from '../api/types'
+import type { EncounterCommand, EncounterState, LogEntry } from '../api/types'
 
 /** The actions and abilities every adventurer has, with their SP (rulebook p. 38). */
 export const actionCosts = [
@@ -11,6 +11,19 @@ export const actionCosts = [
   ['dodge', 1],
   ['empower', 1],
 ] as const
+
+/** How many times each action was paid since the turn began, those given back left out (as the engine counts them). */
+export function paidThisTurn(log: readonly LogEntry[], figure: string): Map<string, number> {
+  const paid = new Map<string, number>()
+  const start = log.map((l) => l.code).lastIndexOf('turn')
+  for (const line of log.slice(start + 1)) {
+    const action = line.args?.action
+    if (!action || line.args?.instance !== figure) continue
+    if (line.code === 'spent') paid.set(action, (paid.get(action) ?? 0) + 1)
+    else if (line.code === 'refunded' && paid.get(action)) paid.set(action, paid.get(action)! - 1)
+  }
+  return paid
+}
 
 export const reactionKinds = ['counter', 'counterDodged', 'break', 'redirect'] as const
 
