@@ -16,6 +16,8 @@ const props = defineProps<{
   /** SP the adventurer may spend beyond the Move Action; none for others. */
   spLeft: number
   adventurer: boolean
+  /** Moved this turn: the range stays measured from where it began, the SP spent are settled. */
+  moved?: boolean
   total: number
   withSp: number
 }>()
@@ -74,6 +76,8 @@ const breakdown = computed(() =>
             decrement-button-icon="pi pi-minus"
             :min="0"
             :max="spLeft"
+            :disabled="moved"
+            :title="moved ? t('table.move.spSettled') : undefined"
             size="small"
           />
         </label>
@@ -98,6 +102,7 @@ const breakdown = computed(() =>
         </label>
         <span class="legend"><i class="sw" /> {{ t('table.move.within') }}</span>
         <span class="legend"><i class="sw extra" /> {{ t('table.move.withSp') }}</span>
+        <span v-if="moved" class="legend">{{ t('table.move.fromStart') }}</span>
       </div>
     </template>
   </div>

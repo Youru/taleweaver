@@ -314,3 +314,24 @@ test('the home page lists the saved game, which can be deleted', async ({ page }
   await page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer' }).click()
   await expect(page.getByRole('button', { name: 'Reprendre' })).toHaveCount(before - 1)
 })
+
+test('the movement range stays measured from where the figure began its turn', async ({ page }) => {
+  await startBlight(page)
+  await page.getByRole('button', { name: 'Continuer' }).click()
+  await page
+    .getByRole('button', { name: /Commencer le round/ })
+    .first()
+    .click()
+  const board = page.getByRole('img', { name: 'Plateau : À la recherche du repaire' })
+  await board.getByRole('button', { name: 'Figurine Rook' }).click()
+  const squares = board.locator('g.reach rect')
+  const reach = () => squares.evaluateAll((l) => l.map((r) => `${r.getAttribute('x')},${r.getAttribute('y')}`).sort())
+  await expect(squares.first()).toBeVisible()
+  const before = await reach()
+
+  const target = (await squares.nth(3).boundingBox())!
+  await page.mouse.click(target.x + target.width / 2, target.y + target.height / 2)
+  await expect(page.getByText('Compté depuis la case de début de tour')).toBeVisible()
+  expect(await reach()).toEqual(before)
+  await expect(page.locator('.move-preview .p-inputnumber input').first()).toBeDisabled()
+})

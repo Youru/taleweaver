@@ -345,6 +345,7 @@ function pickEffect(event: SelectChangeEvent) {
         :flight="moves.flight.value"
         :base="moves.base.value"
         :sp-left="moves.spLeft.value"
+        :moved="moves.moved.value"
         :adventurer="!!moves.member.value"
         :total="moves.total.value"
         :with-sp="moves.withSp.value"
