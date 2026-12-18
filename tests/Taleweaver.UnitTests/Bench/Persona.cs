@@ -53,6 +53,9 @@ public sealed record Persona
     /// <summary>A player leaves then comes back: an adventurer set Unselectable then back, mid-Act.</summary>
     public bool Irregular { get; init; }
 
+    /// <summary>Heads for the steps no earlier game of the bench went through (spec §6): each answer is tried, the one that leads nearest is kept.</summary>
+    public bool Explores { get; init; }
+
     public GameOptions? Options { get; init; }
 
     public static readonly IReadOnlyDictionary<string, Persona> All = new[]
@@ -63,7 +66,7 @@ public sealed record Persona
         new Persona { Id = "P4", Name = "Complétistes", PassRate = 0.7, WinRate = 0.85, Shops = true, Learns = true, TokenRate = 1, TakesQuests = true, Achieves = true },
         new Persona { Id = "P5", Name = "Conteurs", PassRate = 0.5, WinRate = 0.7, Choice = "last", Learns = true, TakesQuests = true },
         new Persona { Id = "P6", Name = "Débutants", PassRate = 0.4, WinRate = 0.5, HandsOutLoot = false, TokenRate = 0.3 },
-        new Persona { Id = "P7", Name = "Famille", Players = 2, PassRate = 0.5, WinRate = 0.7, Options = new GameOptions { NoPlayerElimination = true, UrgencyLimit = 6 } },
+        new Persona { Id = "P7", Name = "Famille", Players = 2, PassRate = 0.5, WinRate = 0.7, Options = new GameOptions { NoPlayerElimination = true, UrgencyLimit = 5 } },
         new Persona { Id = "P8", Name = "Solo", Players = 1, Party = ["Nightingale", "Rook"], PassRate = 0.6, WinRate = 0.75, Learns = true },
         new Persona { Id = "P9", Name = "Duo", Players = 2, PassRate = 0.6, WinRate = 0.8, Shops = true, Chaotic = false, Learns = true },
         new Persona { Id = "P10", Name = "Vétérans", PassRate = 0.6, WinRate = 0.6, Choice = "first", Learns = true, Shops = true, Options = new GameOptions { TougherMobs = true, UrgencyLimit = 3 } },
@@ -72,6 +75,7 @@ public sealed record Persona
         new Persona { Id = "P13", Name = "Pressés", Players = 3, PassRate = 0.6, WinRate = 0.85, Choice = "first", HandsOutLoot = false, TokenRate = 0, Turns = 1 },
         new Persona { Id = "P14", Name = "Irréguliers", PassRate = 0.6, WinRate = 0.75, Irregular = true, Learns = true },
         new Persona { Id = "P15", Name = "Avares", PassRate = 0.6, WinRate = 0.8, Sells = true },
+        new Persona { Id = "P16", Name = "Explorateurs", HandsOutLoot = false, TokenRate = 0.3, Turns = 1, Explores = true },
     }.ToDictionary(p => p.Id);
 }
 
@@ -105,6 +109,7 @@ public sealed record BenchPlan(int Number, Persona Persona, int Seed, string Aim
             new(20, p["P15"], 120, "économie, ventes"),
             new(21, p["P4"] with { Choice = "last" }, 121, "dirigée : options inverses des complétistes"),
             new(22, p["P1"] with { Choice = "last", PassRate = 0.3 }, 122, "dirigée : tests ratés, autres branches"),
+            .. Enumerable.Range(23, 10).Select(n => new BenchPlan(n, p["P16"], 100 + n, "dirigée : étapes jamais visitées")),
         ];
     }
 }

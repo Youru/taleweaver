@@ -130,6 +130,32 @@ public sealed partial class RoomService(RoomStore store, TimeProvider time)
         return room;
     }
 
+    /// <summary>
+    /// The game was played again under a new id (an Ending, rulebook p. 13): its room follows it, with the same code
+    /// and the same seats, so that the phones stay in without scanning again.
+    /// </summary>
+    public async Task MoveAsync(string fromGameId, string toGameId, CancellationToken cancellationToken)
+    {
+        var room = await Locked(rooms =>
+        {
+            if (!rooms.Remove(fromGameId, out var room) || rooms.ContainsKey(toGameId))
+            {
+                return null;
+            }
+
+            room.GameId = toGameId;
+            rooms[toGameId] = room;
+            return room;
+        });
+        if (room is null)
+        {
+            return;
+        }
+
+        await SaveAndNotify(room, cancellationToken);
+        store.Delete(fromGameId);
+    }
+
     /// <summary>The game is gone: so is its room.</summary>
     public async Task ForgetAsync(string gameId)
     {

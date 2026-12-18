@@ -43,6 +43,23 @@ public sealed class JsonGameStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task ASave_SurvivesTheGameBeingRead()
+    {
+        // Windows refuses to replace a file open elsewhere: the list of the games, another program
+        await _store.SaveAsync(Numbered(1), Token);
+        Task saving;
+        await using (File.OpenRead(Path.Combine(_folder, "abc.json")))
+        {
+            saving = _store.SaveAsync(Numbered(2), Token);
+            await Task.Delay(50, Token);
+        }
+
+        await saving;
+
+        (await _store.GetAsync("abc", Token))!.Seed.Should().Be(2);
+    }
+
+    [Fact]
     public async Task OnlyTheLastTen_AreKept()
     {
         for (var i = 0; i < 15; i++)

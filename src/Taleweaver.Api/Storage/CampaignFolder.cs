@@ -111,7 +111,7 @@ public static class CampaignFolder
 
     private static async Task<T> ReadAsync<T>(string path, CancellationToken cancellationToken)
     {
-        await using var stream = File.OpenRead(path);
+        await using var stream = await AtomicFile.OpenReadAsync(path, cancellationToken);
         try
         {
             return await JsonSerializer.DeserializeAsync<T>(stream, JsonDefaults.Options, cancellationToken)

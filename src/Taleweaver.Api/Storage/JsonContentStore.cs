@@ -313,7 +313,7 @@ public sealed class JsonContentStore(IOptions<ContentOptions> options, IHostEnvi
 
     private static async Task<T> ReadAsync<T>(string path, CancellationToken cancellationToken)
     {
-        await using var stream = System.IO.File.OpenRead(path);
+        await using var stream = await AtomicFile.OpenReadAsync(path, cancellationToken);
         try
         {
             return await JsonSerializer.DeserializeAsync<T>(stream, JsonDefaults.Options, cancellationToken)

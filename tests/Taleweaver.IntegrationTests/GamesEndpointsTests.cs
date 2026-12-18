@@ -339,6 +339,26 @@ public class GamesEndpointsTests(HomebrewFactory factory) : IClassFixture<Homebr
     }
 
     [Fact]
+    public async Task AfterAnEnding_TheRoomFollowsTheGamePlayedAgain()
+    {
+        var game = await Read(await _client.PostAsJsonAsync(
+            "/api/games", new StartGame.Request("hb:scenario/meadow-ambush", ["Nightingale", "Rook"]), JsonDefaults.Options, Token));
+        var opened = await (await _client.PostAsync($"/api/games/{game.Id}/room", null, Token)).Content.ReadFromJsonAsync<Taleweaver.Api.Features.Rooms.RoomView>(JsonDefaults.Options, Token);
+        game = await PostAsync($"/api/games/{game.Id}/answer", new AnswerQuestion.Request("continue", null));
+        game = await PostAsync($"/api/games/{game.Id}/encounter/end-conditions/win");
+        while (game.State.Status != GameStatus.Finished)
+        {
+            game = await PostAsync($"/api/games/{game.Id}/answer", new AnswerQuestion.Request(game.State.Prompt!.Options[0].Id, null));
+        }
+
+        var retry = await Read(await _client.PostAsJsonAsync($"/api/games/{game.Id}/restart", new RestartGame.Request(RestartGame.FromLastEncounter), JsonDefaults.Options, Token));
+
+        var moved = await (await _client.GetAsync($"/api/games/{retry.Id}/room", Token)).Content.ReadFromJsonAsync<Taleweaver.Api.Features.Rooms.RoomView>(JsonDefaults.Options, Token);
+        moved!.Code.Should().Be(opened!.Code);
+        (await _client.GetAsync($"/api/games/{game.Id}/room", Token)).IsSuccessStatusCode.Should().BeFalse();
+    }
+
+    [Fact]
     public async Task Play_WhatTheGmKeeps_IsSavedAndUndone()
     {
         var game = await StartAsync();

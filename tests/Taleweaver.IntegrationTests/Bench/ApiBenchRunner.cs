@@ -216,19 +216,20 @@ public sealed class ApiBenchRunner : BenchRunner
         return view;
     }
 
-    /// <summary>The hidden texts of the step (GM notes, hidden rules, secret Achievements; the question asked is read aloud, often in the narrative too): none on a phone.</summary>
+    /// <summary>The hidden texts of the step (GM notes, hidden rules, secret Achievements; the question asked is read aloud, often in the narrative too): none on a phone, until the game makes it public (an Achievement completed, the end condition reached, worded like its Exit).</summary>
     private void CheckLeaks(BenchSeat seat, string json)
     {
         var node = Node(State.Encounter?.Node ?? State.Campaign.CurrentNode);
         var secrets = new List<LocalizedText?> { node?.GmNote };
         secrets.AddRange(node?.HiddenRules.Select(r => r.Text) ?? []);
-        secrets.AddRange(node?.Achievements.Select(a => a.HiddenText) ?? []);
+        secrets.AddRange(node?.Achievements.Where(a => State.Campaign.Achievements.All(c => c.Id != a.Id)).Select(a => a.HiddenText) ?? []);
         secrets.AddRange(node?.Tokens.Values.Select(t => t.Activation) ?? []);
-        var plain = JsonSerializer.Deserialize<JsonElement>(json).ToString();
-        foreach (var text in secrets.OfType<LocalizedText>().SelectMany(t => t.Values).Where(v => v.Length >= 30))
+        var ended = State.Log.Where(l => l.Code is "encounterEnd" or "encounterContinues").Select(l => l.Text).OfType<LocalizedText>().SelectMany(t => t.Values).ToHashSet();
+        var shown = Strings(JsonSerializer.Deserialize<JsonElement>(json)).ToList();
+        foreach (var text in secrets.OfType<LocalizedText>().SelectMany(t => t.Values).Where(v => v.Length >= 30 && !ended.Contains(v)))
         {
-            var sample = text[..30];
-            if (json.Contains(sample, StringComparison.Ordinal) || plain.Contains(sample, StringComparison.Ordinal))
+            // The whole text, decoded: two texts often share their first words ("An Adventurer finds and ends their turn on…")
+            if (shown.Any(s => s.Contains(text, StringComparison.Ordinal)))
             {
                 seat.Leaks++;
                 Flag(Severity.Blocking, "confidentialité", $"Texte caché de l'étape dans la vue de {seat.Name} ({text.Length} caractères).");
@@ -244,6 +245,14 @@ public sealed class ApiBenchRunner : BenchRunner
             }
         }
     }
+
+    private static IEnumerable<string> Strings(JsonElement element) => element.ValueKind switch
+    {
+        JsonValueKind.String => [element.GetString()!],
+        JsonValueKind.Array => element.EnumerateArray().SelectMany(Strings),
+        JsonValueKind.Object => element.EnumerateObject().SelectMany(p => Strings(p.Value)),
+        _ => [],
+    };
 
     /// <summary>What the phone shows equals the state (spec §5.7 "cohérence").</summary>
     private void CheckConsistency(BenchSeat seat, PlayerView view)
@@ -520,7 +529,7 @@ public sealed class ApiBenchRunner : BenchRunner
         var imported = Wait(_gm.PostAsJsonAsync("/api/games/import", game, JsonDefaults.Options));
         if (!imported.IsSuccessStatusCode)
         {
-            Flag(Severity.Wrong, "technique", $"Import refusé ({when}) : {(int)imported.StatusCode}.");
+            Flag(Severity.Wrong, "technique", $"Import refusé ({when}) : {(int)imported.StatusCode} {Wait(imported.Content.ReadAsStringAsync())}.");
             return;
         }
 

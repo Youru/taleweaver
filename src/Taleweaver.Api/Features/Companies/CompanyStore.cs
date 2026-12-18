@@ -42,7 +42,7 @@ public sealed class CompanyStore(IOptions<ContentOptions> options)
 
         try
         {
-            await using var stream = File.OpenRead(path);
+            await using var stream = await AtomicFile.OpenReadAsync(path, cancellationToken);
             return await JsonSerializer.DeserializeAsync<Company>(stream, JsonDefaults.Options, cancellationToken);
         }
         catch (JsonException)

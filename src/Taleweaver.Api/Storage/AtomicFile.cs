@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Text.Json;
@@ -9,6 +10,64 @@ namespace Taleweaver.Api.Storage;
 /// <summary>Writes a file through a temporary file and a rename, so that a crash never leaves it half written.</summary>
 internal static partial class AtomicFile
 {
+    private const int Attempts = 20;
+
+    /// <summary>One writer at a time per file: two renames onto the same file refuse each other on Windows.</summary>
+    private static readonly ConcurrentDictionary<string, SemaphoreSlim> Writers = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Opens a file that another request may be replacing: it never stands in the way of the rename, and waits its turn
+    /// when Windows refuses the opening during it.
+    /// </summary>
+    public static async Task<FileStream> OpenReadAsync(string path, CancellationToken cancellationToken)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 4096, useAsync: true);
+            }
+            catch (Exception e) when (attempt < Attempts && IsBusy(e))
+            {
+                await Task.Delay(attempt * 10, cancellationToken);
+            }
+        }
+    }
+
+    /// <summary>On Windows, a file open elsewhere (a list of the games, an antivirus, a backup) refuses to be replaced: tried again for about two seconds.</summary>
+    private static async Task ReplaceAsync(string temporary, string path, CancellationToken cancellationToken)
+    {
+        var writer = Writers.GetOrAdd(Path.GetFullPath(path), _ => new SemaphoreSlim(1, 1));
+        await writer.WaitAsync(cancellationToken);
+        try
+        {
+            await MoveAsync(temporary, path, cancellationToken);
+        }
+        finally
+        {
+            writer.Release();
+        }
+    }
+
+    private static async Task MoveAsync(string temporary, string path, CancellationToken cancellationToken)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                File.Move(temporary, path, overwrite: true);
+                return;
+            }
+            catch (Exception e) when (attempt < Attempts && IsBusy(e))
+            {
+                await Task.Delay(attempt * 10, cancellationToken);
+            }
+        }
+    }
+
+    private static bool IsBusy(Exception e) =>
+        e is UnauthorizedAccessException or IOException and not (FileNotFoundException or DirectoryNotFoundException or PathTooLongException);
+
     public static async Task WriteJsonAsync<T>(string path, T value, CancellationToken cancellationToken)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -20,7 +79,7 @@ internal static partial class AtomicFile
                 await JsonSerializer.SerializeAsync(stream, value, JsonDefaults.FileOptions, cancellationToken);
             }
 
-            File.Move(temporary, path, overwrite: true);
+            await ReplaceAsync(temporary, path, cancellationToken);
         }
         finally
         {
@@ -42,7 +101,12 @@ internal static partial class AtomicFile
             return;
         }
 
-        var text = await File.ReadAllTextAsync(path, cancellationToken);
+        string text;
+        await using (var stream = await OpenReadAsync(path, cancellationToken))
+        using (var reader = new StreamReader(stream))
+        {
+            text = await reader.ReadToEndAsync(cancellationToken);
+        }
         JsonNode? original;
         try
         {
@@ -72,7 +136,7 @@ internal static partial class AtomicFile
         try
         {
             await File.WriteAllTextAsync(temporary, output, new UTF8Encoding(text.StartsWith('﻿')), cancellationToken);
-            File.Move(temporary, path, overwrite: true);
+            await ReplaceAsync(temporary, path, cancellationToken);
         }
         finally
         {

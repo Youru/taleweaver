@@ -28,6 +28,9 @@ public class BenchRunner
     private readonly Dictionary<string, int> _visits = [];
     protected int _encounterEntered = -1;
     protected int _encounterTurns;
+
+    /// <summary>Explorers: the counters and defeats of this encounter already tried (once per encounter).</summary>
+    private bool _stirred;
     protected bool _tokensDone;
     private bool _exported;
     private bool _irregularDone;
@@ -49,6 +52,9 @@ public class BenchRunner
     }
 
     public BenchPlan Plan { get; }
+
+    /// <summary>The steps no earlier game went through: what an exploring persona heads for.</summary>
+    public IReadOnlySet<string> Uncovered { get; init; } = new HashSet<string>();
 
     public GameState State { get; protected set; }
 
@@ -134,6 +140,13 @@ public class BenchRunner
     private bool AnswerPrompt(Prompt prompt)
     {
         Count(Decisions, prompt.Kind);
+        if (_persona.Explores && prompt.Options.Count > 1
+            && prompt.Kind is PromptKinds.SkillCheck or PromptKinds.Choice or PromptKinds.Adventurer or PromptKinds.Status or PromptKinds.StoryRound
+            && Nearest(prompt.Options.Select(o => GameCommand.Answer(o.Id))) is { } answer)
+        {
+            return Try(answer, proposed: true);
+        }
+
         switch (prompt.Kind)
         {
             case PromptKinds.Continue or PromptKinds.Arrival:
@@ -203,6 +216,91 @@ public class BenchRunner
 
         Flag(Severity.Blocking, "progression", $"Aucune des réponses proposées à « {prompt.Kind} » n'est acceptée.");
         return false;
+    }
+
+    // ---- Exploring (spec §6): towards the steps never visited ----
+
+    private Dictionary<string, List<string>>? _links;
+
+    /// <summary>
+    /// Each command tried on a copy of the state (the engine's draws are the same again), then its "continue"s up to the
+    /// next step: the one that ends nearest to an uncovered step. Null when none leads there, and one time in six, so
+    /// that the Story Flags differ from a game to the next.
+    /// </summary>
+    private GameCommand? Nearest(IEnumerable<GameCommand> commands)
+    {
+        var distances = Distances();
+        if (distances.Count == 0 || _dice.Next(6) == 0)
+        {
+            return null;
+        }
+
+        var from = State.Campaign.CurrentNode;
+        return commands.OrderBy(_ => _dice.Next())
+            .Select(c => (Command: c, Score: Score(c)))
+            .Where(c => c.Score < int.MaxValue)
+            .OrderBy(c => c.Score).Select(c => c.Command).FirstOrDefault();
+
+        int Score(GameCommand command)
+        {
+            var result = GameEngine.Apply(State, command, _context);
+            for (var i = 0; i < 12 && result.IsSuccess && result.Value.Campaign.CurrentNode == from && result.Value.Prompt is { Kind: PromptKinds.Continue } next; i++)
+            {
+                result = GameEngine.Apply(result.Value, GameCommand.Answer(next.Options.FirstOrDefault()?.Id ?? "continue"), _context);
+            }
+
+            if (!result.IsSuccess)
+            {
+                return int.MaxValue;
+            }
+
+            if (result.Value.Log.Skip(State.Log.Count).Any(l => l.Code == "scene" && l.Args?.GetValueOrDefault("node") is { } read && Uncovered.Contains(read) && !_visits.ContainsKey(read)))
+            {
+                return -1;
+            }
+
+            return result.Value.Campaign.CurrentNode is { } node && distances.TryGetValue(node, out var distance)
+                ? distance + (4 * _visits.GetValueOrDefault(node))
+                : int.MaxValue;
+        }
+    }
+
+    /// <summary>Steps to the nearest uncovered one, from each step, by every step its file names (conditions ignored).</summary>
+    private Dictionary<string, int> Distances()
+    {
+        if (_links is null)
+        {
+            var ids = _context.Scenario.Nodes.Select(n => n.Id).ToHashSet();
+            _links = ids.ToDictionary(i => i, _ => new List<string>());
+            foreach (var node in _context.Scenario.Nodes)
+            {
+                foreach (var target in Named(JsonSerializer.SerializeToElement(node, JsonDefaults.Options)).Where(t => t != node.Id && ids.Contains(t)).Distinct())
+                {
+                    _links[target].Add(node.Id);
+                }
+            }
+        }
+
+        var distances = Uncovered.Where(u => _links.ContainsKey(u) && !_visits.ContainsKey(u)).ToDictionary(u => u, _ => 0);
+        var queue = new Queue<string>(distances.Keys);
+        while (queue.TryDequeue(out var id))
+        {
+            foreach (var before in _links[id].Where(b => !distances.ContainsKey(b)))
+            {
+                distances[before] = distances[id] + 1;
+                queue.Enqueue(before);
+            }
+        }
+
+        return distances;
+
+        static IEnumerable<string> Named(JsonElement element) => element.ValueKind switch
+        {
+            JsonValueKind.String => [element.GetString()!],
+            JsonValueKind.Array => element.EnumerateArray().SelectMany(Named),
+            JsonValueKind.Object => element.EnumerateObject().SelectMany(p => Named(p.Value)),
+            _ => [],
+        };
     }
 
     // ---- Story Rounds: shop, train, then explore ----
@@ -409,6 +507,32 @@ public class BenchRunner
             }
         }
 
+        if (_persona.Explores && !_stirred)
+        {
+            // What a GM does by hand at the table and the other personas skip: a counter the scenario asks to raise
+            // (an objective reached), combatants defeated, so that the events on them fire
+            _stirred = true;
+            foreach (var counter in State.Campaign.Counters.Select(c => c.Id).ToList())
+            {
+                Try(GameCommand.Counter(counter, 1), proposed: false);
+            }
+
+            if (_dice.NextDouble() < 0.5)
+            {
+                foreach (var combatant in encounter.Combatants.Select(c => c.Instance).ToList())
+                {
+                    if (State.Prompt is not null || State.Encounter is not { Ended: false })
+                    {
+                        break;
+                    }
+
+                    Try(GameCommand.Defeat(combatant), proposed: false);
+                }
+            }
+
+            return true;
+        }
+
         var ends = encounter.ActiveEndConditions
             .Select(id => Node(encounter.Node)?.EndConditions.FirstOrDefault(e => e.Id == id))
             .OfType<EndCondition>().ToList();
@@ -419,6 +543,11 @@ public class BenchRunner
         {
             Flag(Severity.Blocking, "progression", "Rencontre sans condition de fin active.");
             return false;
+        }
+
+        if (_persona.Explores && Nearest(ends.Select(e => GameCommand.ReachEndCondition(e.Id))) is { } nearest)
+        {
+            chosen = ends.First(e => e.Id == nearest.EndCondition);
         }
 
         Encounters.Add(new EncounterPlayed(encounter.Node, chosen.Kind == "win" ? "gagnée" : "perdue", _encounterTurns));
@@ -457,6 +586,7 @@ public class BenchRunner
 
         _encounterTurns = 0;
         _tokensDone = false;
+        _stirred = false;
         _logSeen = State.Log.Count;
     }
 
@@ -520,6 +650,7 @@ public class BenchRunner
             _encounterEntered = _history.Count - 1;
             _encounterTurns = 0;
             _tokensDone = false;
+            _stirred = false;
         }
 
         Observe();
@@ -550,9 +681,23 @@ public class BenchRunner
 
         foreach (var entry in State.Log.Skip(_logSeen))
         {
+            // Scenes that follow one another in a single command: read in the log, gone from CurrentNode
+            if (entry.Code == "scene" && entry.Args?.GetValueOrDefault("node") is { } read && read != node && !_visits.ContainsKey(read))
+            {
+                Path.Insert(Path.Count - 1, read);
+                Count(_visits, read);
+                CheckContent(read);
+            }
+
             if (entry.Code is "manualAction")
             {
                 Count(Cheats, $"manualAction:{entry.Args?.GetValueOrDefault("do")}");
+            }
+            else if (entry.Code is "participantMissing" && entry.Args?.GetValueOrDefault("adventurer") is { } absent
+                && !Plan.Persona.Party.Contains(absent, StringComparer.OrdinalIgnoreCase))
+            {
+                // The table left this adventurer out on purpose (a smaller party): the alert to the GM is the expected behaviour
+                Flag(Severity.Remark, "contenu", $"Rencontre jouée sans {absent}, imposé par le livre mais absent du groupe choisi : le MJ est prévenu.");
             }
             else if (entry.Code is "unknownNode" or "participantMissing")
             {

@@ -28,7 +28,7 @@ public sealed class JsonGameStore(IOptions<ContentOptions> options, TimeProvider
             return null;
         }
 
-        await using var stream = File.OpenRead(path);
+        await using var stream = await AtomicFile.OpenReadAsync(path, cancellationToken);
         return await JsonSerializer.DeserializeAsync<Game>(stream, JsonDefaults.Options, cancellationToken);
     }
 
@@ -98,7 +98,7 @@ public sealed class JsonGameStore(IOptions<ContentOptions> options, TimeProvider
 
         try
         {
-            await using var stream = File.OpenRead(Path.Combine(BackupFolder(id), $"{key}.json"));
+            await using var stream = await AtomicFile.OpenReadAsync(Path.Combine(BackupFolder(id), $"{key}.json"), cancellationToken);
             return await JsonSerializer.DeserializeAsync<Game>(stream, JsonDefaults.Options, cancellationToken);
         }
         catch (JsonException)

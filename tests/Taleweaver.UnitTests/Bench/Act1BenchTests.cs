@@ -38,11 +38,13 @@ public class Act1BenchTests
         var folder = Path.Combine(RepositoryContent.Root, "docs", "testbench");
         Directory.CreateDirectory(Path.Combine(folder, "runs"));
         var runs = new List<BenchRunner>();
+        var uncovered = scenario.Nodes.Select(n => n.Id).ToHashSet();
         foreach (var plan in plans)
         {
             var context = new GameContext(scenario, catalog, new SeededRandomSource(plan.Seed)) { Bounties = bounties, Options = plan.Persona.Options };
-            var run = new BenchRunner(context, plan);
+            var run = new BenchRunner(context, plan) { Uncovered = uncovered };
             run.Play();
+            uncovered.ExceptWith(run.Visits.Keys);
             runs.Add(run);
             var name = $"{plan.Number:00}-{plan.Persona.Id}";
             await File.WriteAllTextAsync(Path.Combine(folder, "runs", name + ".md"), BenchReport.Report(run, scenario, null));
